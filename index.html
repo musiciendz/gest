@@ -102559,6 +102559,12 @@ function printAugustList() {
             }).catch(function(e){ var m = E('pvUpM'); if(m) m.remove(); toast(errTxt(e), '#c62828'); });
         });
     };
+    /* نفس الرفع (تقدّم %، نسخة خفيفة للتلفاز، أخطاء واضحة) لبقيّة التطبيقة — مثلا 🎬 فيديو العرض في الحفلات */
+    window.pvProcess = function(f, title){
+        dlg('pvUpM', '🎬 ' + (title || 'فيديو'), progHTML(), 2147483470);
+        return process(f, 0).then(function(o){ var m = E('pvUpM'); if(m) m.remove(); return o; }, function(e){ var m = E('pvUpM'); if(m) m.remove(); toast(errTxt(e), '#c62828'); throw e; });
+    };
+    window.pvYtDur = function(id){ return ytDur(id); };
     window.pvYt = function(){
         var u = prompt('ألصق رابط YouTube (ولّا Shorts):', ''); if(!u) return;
         var id = ytId(u);
@@ -105256,19 +105262,19 @@ function printAugustList() {
     }
     window.evxXF = function(k, v){ if(XD){ XD[k] = v; if(k === 'poster') xdDraw(); } };
     window.evxXRe = function(){ xdDraw(); };
-    window.evxYtSet = function(){ var id = ytId((E('evxYt') || {}).value); if(!id) return toast('⚠️ الرابط موش YouTube', '#c62828'); XD.vid = { yt:id, d:'https://i.ytimg.com/vi/' + id + '/hqdefault.jpg', dur:60 }; xdDraw(); };
+    window.evxYtSet = function(){
+        var id = ytId((E('evxYt') || {}).value); if(!id) return toast('⚠️ الرابط موش YouTube', '#c62828');
+        var set = function(d){ XD.vid = { yt:id, d:'https://i.ytimg.com/vi/' + id + '/hqdefault.jpg', dur:d || 60 }; xdDraw(); toast('✅ الفيديو تزاد — اضغط «💾 سجّل»'); };
+        if(typeof window.pvYtDur === 'function'){ toast('⏳ نقراو المدّة…'); Promise.resolve(window.pvYtDur(id)).then(function(d){ set(+d || 60); }, function(){ set(60); }); } else set(60);
+    };
     window.evxVidUp = function(){
         var inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'video/*'; inp.style.display = 'none';
         inp.onchange = function(){
-            var f = inp.files && inp.files[0]; inp.remove(); if(!f) return;
-            if(f.size > 95 * 1024 * 1024) return toast('⚠️ الفيديو كبير برشا (أكثر من 95 Mo)', '#c62828');
-            toast('⬆️ نرفعو الفيديو… استنّى', '#6a1b9a');
-            var c = S().cld || {}, fd = new FormData(); fd.append('file', f); fd.append('upload_preset', c.preset || 'ptitange_mahf');
-            fetch('https://api.cloudinary.com/v1_1/' + (c.cloud || 'zd2fqkdb') + '/video/upload', { method:'POST', body:fd }).then(function(r){ return r.json(); }).then(function(j){
-                if(!j || !j.secure_url) throw 0;
-                XD.vid = { u:j.secure_url, d:String(j.secure_url).replace('/video/upload/', '/video/upload/so_1,w_800,c_limit/').replace(/\.[a-z0-9]+(\?.*)?$/i, '.jpg'), dur:Math.round(+j.duration || 60), vert:(+j.height || 0) > (+j.width || 0) };
+            var f = inp.files && inp.files[0]; inp.remove(); if(!f || typeof window.pvProcess !== 'function') return;
+            window.pvProcess(f, 'فيديو العرض').then(function(o){
+                XD.vid = { u:o.vid, org:o.org, d:o.d, dur:Math.round(+o.dur || 60), vert:!!o.vert };
                 xdDraw(); toast('✅ الفيديو تحمّل — اضغط «💾 سجّل»');
-            }).catch(function(){ toast('❌ الفيديو ما تحمّلش', '#c62828'); });
+            }).catch(function(){});
         };
         document.body.appendChild(inp); inp.click();
     };
