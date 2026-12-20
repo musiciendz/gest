@@ -115514,7 +115514,7 @@ function printAugustList() {
         if(!admin()) return;
         var home = E('home'), anchor = E('homeAlerts'), old = E('hkCard');
         if(!home || !anchor || !anchor.parentNode){ return; }
-        var everOn = !!(HB && HB.ts) || Object.keys(LINK).length > 0;
+        var everOn = !!(HB && HB.ts) || Object.keys(LINK).length > 0 || (cashPC() && !MOBILE);
         if(!everOn){ if(old) old.remove(); return; }
         var X = stats(), d = new Date(), g = d.getDay(), t = today(), warn = '';
         if(g >= 1 && g <= 5 && d.getHours() >= 9 && d.getHours() < 18 && !X.inN && !live() && ls('hkW9') !== t) warn = '🔌 جهاز الباب ما بعثش حتّى دخول اليوم — كمبيوتر الكاسة مشعول؟ التطبيقة محلولة فيه؟';
@@ -115532,6 +115532,18 @@ function printAugustList() {
         if(warn && !W9T[t]){ W9T[t] = 1; toast(warn, '#e65100'); }
     }
     var W9T = {};
+    /* زرّ ثابت في «👶 الأطفال» */
+    function navEntry(){
+        var g = E('navGroupModal'); if(!g || !admin() || g.querySelector('#hkNavB')) return;
+        var tx = g.textContent || ''; if(tx.indexOf('أطفالي') === -1 || tx.indexOf('ترسيم جديد') === -1) return;
+        var ref = g.querySelector('#cvNavB') || g.querySelector('#tqNavB') || g.querySelector('button[onclick*="navRun("]'); if(!ref || !ref.parentNode) return;
+        var b = document.createElement('button'); b.id = 'hkNavB'; b.type = 'button';
+        b.style.cssText = 'width:100%;display:flex;align-items:center;gap:13px;background:#eceff1;border:2px solid #37474f33;border-radius:14px;padding:12px 14px;margin-bottom:9px;cursor:pointer;font-family:Cairo;text-align:right;';
+        b.innerHTML = '<span style="font-size:24px;">🔑</span><span style="flex:1;"><span style="display:block;font-weight:900;color:#37474f;font-size:14.5px;">الباب — الحضور بالـPorte-clé</span><span style="display:block;font-size:11.5px;color:#888;">دخول • خروج • متأخّرين • ربط الجهاز</span></span><span style="color:#ccc;font-size:18px;">‹</span>';
+        b.onclick = function(){ var m = E('navGroupModal'); if(m) m.remove(); window.hkOpen(); };
+        ref.parentNode.insertBefore(b, ref.nextSibling);
+    }
+    try{ new MutationObserver(function(){ if(E('navGroupModal')) setTimeout(navEntry, 60); }).observe(document.body, { childList:true }); }catch(e){}
     window.hkW9 = function(){ ls('hkW9', today()); var c = E('hkCard'); if(c) c.remove(); homeCard(); };
 
     /* ══ ⑦ الوليّ: نافذة لطيفة كي الباب يتحلّ بصفة استثنائية ══ */
