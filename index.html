@@ -115052,7 +115052,7 @@ function printAugustList() {
         fonts(function(){ logoImg(function(lg){
             var W = 1080, H = 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H; cv.setAttribute('dir', 'rtl');
             var c = cv.getContext('2d'), th = TPL[o.t] || TPL.free;
-            if(o.t === 'menu' && o.menu) return cb(menuPoster(c, cv, W, H, lg, th, o));
+            if(o.t === 'menu' && o.menu) return menuPoster(c, cv, W, H, lg, th, o, cb);
             var y = frame(c, W, H, lg, th, o, 105);
             var top = y, bot = H - 190;
             var fs = 74; c.font = '900 ' + fs + 'px ' + F; var TL = wrap(c, o.title, W - 200);
@@ -115070,23 +115070,73 @@ function printAugustList() {
         }); });
     }
     function fitLine(c, txt, max, f0, fmin, wt){ var f = f0; c.font = wt + ' ' + f + 'px ' + F; while(c.measureText(txt).width > max && f > fmin){ f -= 1; c.font = wt + ' ' + f + 'px ' + F; } if(c.measureText(txt).width > max){ while(txt.length > 3 && c.measureText(txt + '…').width > max) txt = txt.slice(0, -1); txt += '…'; } return txt; }
-    function menuPoster(c, cv, W, H, lg, th, o){
-        var y = frame(c, W, H, lg, th, o, 72);
-        c.font = '900 64px ' + F; c.fillStyle = th.c1; c.fillText(noEmoji(o.title || 'وجبات الأسبوع'), W / 2, y + 52); y += 82;
-        if(o.chip){ chipAt(c, W, y, o.chip); y += 92; }
-        var D = o.menu || [], cols = 2, rows = Math.ceil(D.length / cols), top = y + 6, bot = H - 170, gap = 18;
-        var ch = Math.min(250, (bot - top - gap * (rows - 1)) / Math.max(1, rows)), cw = (W - 160 - gap) / 2;
-        D.forEach(function(d, i){
-            var r = Math.floor(i / cols), k = i % cols, single = (i === D.length - 1 && D.length % 2 === 1);
-            var x = single ? (W - cw) / 2 : (k === 0 ? W - 80 - cw : 80), yy = top + r * (ch + gap);
-            rr(c, x, yy, cw, ch, 26); c.fillStyle = d.closed ? '#f5f5f5' : '#fff8e1'; c.fill(); c.lineWidth = 3; c.strokeStyle = d.closed ? '#e0e0e0' : '#ffcc80'; c.stroke();
-            c.fillStyle = d.closed ? '#9e9e9e' : '#e65100'; c.font = '900 34px ' + F; c.fillText(d.d, x + cw / 2, yy + 46);
-            var L = d.closed ? ['مسكّرة' + (d.closed && d.closed !== 'مسكّرة' ? ' — ' + noEmoji(d.closed) : '')] : (d.rows || []).map(function(rw){ return MLB[rw.k] + ': ' + noEmoji(rw.text); });
-            if(!L.length) L = ['—'];
-            var lh = Math.min(46, (ch - 70) / L.length);
-            L.forEach(function(t, j){ c.fillStyle = j === 0 && !d.closed ? '#5d4037' : '#6d4c41'; var s = fitLine(c, t, cw - 34, Math.min(28, lh * 0.7), 17, '700'); c.fillText(s, x + cw / 2, yy + 70 + lh * j + lh * 0.62); });
+    /* 🍽️ وجبات الأسبوع: أفيش للفطور وحدو + أفيش للّمجات وحدهم • بنفس صور الأطباق اللي في التلفاز (mealMenu/{نهار}/{وجبة}/photo) */
+    var MPART = { b:{ t:'فطور الأسبوع', c1:'#e65100', c2:'#ffb300', bg:'#fff8e1', bd:'#ffcc80', ks:['breakfast'] }, s:{ t:'لمجات الأسبوع', c1:'#2e7d32', c2:'#9ccc65', bg:'#f1f8e9', bd:'#c5e1a5', ks:['morning','evening'] } };
+    function dish(t){ return String(t || '').replace(/\s+[-–]\s+/g, '\u00A0• '); }
+    function photoOf(day, k){ var m = (menuObj()[day] || {})[k]; return m && m.photo ? String(m.photo) : ''; }
+    function loadImgs(L, cb){
+        var out = {}, n = L.length, done = false; if(!n) return cb(out);
+        var fin = function(){ if(done) return; done = true; cb(out); };
+        L.forEach(function(src){ var im = new Image(); if(/^https?:/.test(src)) im.crossOrigin = 'anonymous'; im.onload = function(){ out[src] = im; if(--n <= 0) fin(); }; im.onerror = function(){ if(--n <= 0) fin(); }; im.src = src; });
+        setTimeout(fin, 8000);
+    }
+    function wrapN(c, txt, maxW, f0, fmin, wt, maxL){
+        var f = f0, L;
+        for(;;){ c.font = wt + ' ' + f + 'px ' + F; L = wrap(c, txt, maxW); if(L.length <= maxL || f <= fmin) break; f -= 2; }
+        if(L.length > maxL){ L = L.slice(0, maxL); var s = L[maxL - 1]; while(s.length > 2 && c.measureText(s + '…').width > maxW) s = s.slice(0, -1); L[maxL - 1] = s + '…'; }
+        return { L:L, f:f };
+    }
+    function photoBox(c, im, x, y, w, h, r, ic){
+        c.save(); rr(c, x, y, w, h, r); c.clip();
+        if(im){ var sc = Math.max(w / im.width, h / im.height), iw = im.width * sc, ih = im.height * sc; c.drawImage(im, x + (w - iw) / 2, y + (h - ih) / 2, iw, ih); }
+        else { var g = c.createLinearGradient(x, y, x + w, y + h); g.addColorStop(0, '#fff3e0'); g.addColorStop(1, '#fce4ec'); c.fillStyle = g; c.fillRect(x, y, w, h); c.font = Math.round(h * 0.42) + 'px ' + F; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(ic, x + w / 2, y + h / 2); c.textBaseline = 'alphabetic'; }
+        c.restore();
+    }
+    function menuPoster(c, cv, W, H, lg, th, o, cb){
+        var P = MPART[o.part || 'b'], D = o.menu || [], srcs = [];
+        D.forEach(function(d){ if(!d.closed) P.ks.forEach(function(k){ var p = photoOf(d.d, k); if(p && srcs.indexOf(p) === -1) srcs.push(p); }); });
+        loadImgs(srcs, function(IM){
+            try{ c.direction = 'rtl'; }catch(e){}
+            var g = c.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#fce4ec'); g.addColorStop(.55, '#fff'); g.addColorStop(1, P.bg); c.fillStyle = g; c.fillRect(0, 0, W, H);
+            rr(c, 36, 36, W - 72, H - 72, 44); c.fillStyle = 'rgba(255,255,255,.95)'; c.fill(); c.lineWidth = 5; c.strokeStyle = P.bd; c.stroke();
+            c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+            /* الرأس: الشعار + الروضة + العنوان + التاريخ */
+            var R = 58, y = 62;
+            if(lg){ c.save(); c.beginPath(); c.arc(W / 2, y + R, R + 6, 0, Math.PI * 2); c.fillStyle = '#fff'; c.fill(); c.lineWidth = 5; c.strokeStyle = '#f48fb1'; c.stroke(); c.beginPath(); c.arc(W / 2, y + R, R, 0, Math.PI * 2); c.clip(); c.drawImage(lg, W / 2 - R, y, R * 2, R * 2); c.restore(); }
+            y += 2 * R + 46; c.fillStyle = '#ad1457'; c.font = '800 30px ' + F; c.fillText('روضة الملاك الصغير • Petit Ange', W / 2, y);
+            y += 22; c.font = '900 58px ' + F; var tw = c.measureText(P.t).width + 90, gb = c.createLinearGradient(W / 2 - tw / 2, 0, W / 2 + tw / 2, 0); gb.addColorStop(0, P.c2); gb.addColorStop(1, P.c1);
+            rr(c, W / 2 - tw / 2, y, tw, 88, 44); c.fillStyle = gb; c.fill(); c.fillStyle = '#fff'; c.fillText(P.t, W / 2, y + 63);
+            y += 104; if(o.chip){ c.font = '800 30px ' + F; c.fillStyle = '#6d4c41'; c.fillText(noEmoji(o.chip), W / 2, y + 26); y += 44; }
+            /* البطاقات: زوز في السطر */
+            var top = y + 6, bot = H - 110, gap = 16, n = D.length, rows = Math.ceil(n / 2), cw = (W - 120 - gap) / 2, ch = (bot - top - gap * (rows - 1)) / Math.max(1, rows);
+            D.forEach(function(d, i){
+                var r = Math.floor(i / 2), single = (i === n - 1 && n % 2 === 1), x = single ? (W - cw) / 2 : (i % 2 === 0 ? W - 60 - cw : 60), yy = top + r * (ch + gap);
+                rr(c, x, yy, cw, ch, 24); c.fillStyle = d.closed ? '#f5f5f5' : P.bg; c.fill(); c.lineWidth = 3; c.strokeStyle = d.closed ? '#e0e0e0' : P.bd; c.stroke();
+                c.textAlign = 'center';
+                if(d.closed){ c.fillStyle = '#9e9e9e'; c.font = '900 36px ' + F; c.fillText(d.d, x + cw / 2, yy + ch / 2 - 10); c.font = '800 28px ' + F; c.fillText('مسكّرة' + (d.closed !== 'مسكّرة' ? ' — ' + noEmoji(d.closed) : ''), x + cw / 2, yy + ch / 2 + 32); return; }
+                if(o.part !== 's'){
+                    /* الفطور: الصورة على اليمين و النهار و الطبق على اليسار */
+                    var ps = Math.min(ch - 24, cw * 0.46), px = x + cw - 12 - ps, py = yy + (ch - ps) / 2, rw = (d.rows || []).filter(function(z){ return z.k === 'breakfast'; })[0], tx = x + (cw - ps - 12) / 2, mw = cw - ps - 40;
+                    photoBox(c, IM[photoOf(d.d, 'breakfast')], px, py, ps, ps, 18, '🥐');
+                    c.textAlign = 'center'; c.fillStyle = P.c1; c.font = '900 36px ' + F; c.fillText(d.d, tx, yy + 56);
+                    var T = wrapN(c, rw ? dish(rw.text) : '—', mw, 30, 20, '800', 4), lh = T.f * 1.35, y0 = yy + 56 + (ch - 56 - T.L.length * lh) / 2 + T.f * 0.9;
+                    c.fillStyle = '#4e342e'; c.font = '800 ' + T.f + 'px ' + F; T.L.forEach(function(l, j){ c.fillText(l, tx, y0 + j * lh); });
+                } else {
+                    /* اللمجات: النهار فوق، و صورتين: الصباح (يمين) • العشية (يسار) */
+                    c.fillStyle = P.c1; c.font = '900 32px ' + F; c.fillText(d.d, x + cw / 2, yy + 40);
+                    var tw2 = (cw - 36) / 2, ph = Math.max(60, ch - 52 - 74);
+                    [['morning', 'الصباح', '🍎'], ['evening', 'العشية', '🌙']].forEach(function(K, j){
+                        var bx = j === 0 ? x + cw - 12 - tw2 : x + 12, by = yy + 52, rw2 = (d.rows || []).filter(function(z){ return z.k === K[0]; })[0];
+                        photoBox(c, IM[photoOf(d.d, K[0])], bx, by, tw2, ph, 14, K[2]);
+                        c.font = '900 19px ' + F; var lw = c.measureText(K[1]).width + 20; rr(c, bx + tw2 - lw - 6, by + 6, lw, 30, 15); c.fillStyle = 'rgba(46,125,50,.88)'; c.fill(); c.fillStyle = '#fff'; c.fillText(K[1], bx + tw2 - 6 - lw / 2, by + 28);
+                        var T2 = wrapN(c, rw2 ? dish(rw2.text) : '—', tw2 - 8, 23, 16, '800', 2), lh2 = T2.f * 1.28;
+                        c.fillStyle = '#33691e'; c.font = '800 ' + T2.f + 'px ' + F; T2.L.forEach(function(l, q2){ c.fillText(l, bx + tw2 / 2, by + ph + 8 + T2.f + q2 * lh2); });
+                    });
+                }
+            });
+            c.textAlign = 'center'; c.fillStyle = '#7b1fa2'; c.font = '900 30px ' + F; c.fillText('التفاصيل في تطبيقة الروضة • Petit Ange • ' + (S().instPhone || '20273210'), W / 2, H - 66);
+            cb(cv);
         });
-        return cv;
     }
     function msgText(o){
         var link = '\n\n📲 التفاصيل في التطبيقة: ' + location.origin + '\n— روضة الملاك الصغير Petit Ange';
@@ -115095,8 +115145,10 @@ function printAugustList() {
                 + dayParts(o).map(function(p){ return p.ic + ' ' + p.title + ':\n' + p.body; }).join('\n\n') + link;
         }
         if(o.t === 'menu'){
-            return '🍽️ ' + (o.title || 'وجبات الأسبوع') + (o.chip ? '\n🗓️ ' + o.chip : '') + '\n\n'
-                + (o.menu || []).map(function(d){ return '▪️ ' + d.d + ': ' + (d.closed ? '🔒 مسكّرة' : (d.rows || []).map(function(r){ return MLB[r.k] + ' ' + r.text; }).join(' • ') || '—'); }).join('\n')
+            var M = o.menu || [], one = function(d, k){ var z = (d.rows || []).filter(function(r){ return r.k === k; })[0]; return z ? z.text : '—'; };
+            return '🍽️ ' + (o.title || 'وجبات الأسبوع') + (o.chip ? '\n🗓️ ' + o.chip : '')
+                + '\n\n🥐 الفطور:\n' + M.map(function(d){ return '▪️ ' + d.d + ': ' + (d.closed ? '🔒 مسكّرة' : one(d, 'breakfast')); }).join('\n')
+                + '\n\n🍎 اللمجات:\n' + M.map(function(d){ return '▪️ ' + d.d + ': ' + (d.closed ? '🔒 مسكّرة' : 'الصباح ' + one(d, 'morning') + ' • العشية ' + one(d, 'evening')); }).join('\n')
                 + (o.body ? '\n\n' + o.body : '') + link;
         }
         if(o.t === 'album') return '📸 ' + (o.title || 'من أنشطتنا') + (o.body ? '\n\n' + o.body : '') + link;
@@ -115118,7 +115170,8 @@ function printAugustList() {
             Promise.all(U.map(function(u){ return fetch(u).then(function(r){ return r.blob(); }).catch(function(){ return null; }); })).then(function(L){ B.blobs = L.filter(Boolean); fin(); });
             return;
         }
-        var list = o.t === 'day' ? dayParts(o).map(function(p){ return { t:'d_' + p.k, title:p.ic + ' ' + p.title, chip:o.chip, body:p.body, cls:o.cls }; }) : [o];
+        var list = o.t === 'day' ? dayParts(o).map(function(p){ return { t:'d_' + p.k, title:p.ic + ' ' + p.title, chip:o.chip, body:p.body, cls:o.cls }; })
+            : o.t === 'menu' ? ['b', 's'].filter(function(pt){ return (o.menu || []).some(function(d){ return (d.rows || []).some(function(z){ return MPART[pt].ks.indexOf(z.k) !== -1; }); }); }).map(function(pt){ return Object.assign({}, o, { part:pt }); }) : [o];
         if(!list.length) return fin();
         var i = 0;
         (function next(){
