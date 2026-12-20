@@ -84527,14 +84527,57 @@ function printAugustList() {
 (function(){
   var auth = firebase.auth();
   var scr = document.getElementById('loginScreen'), btn = document.getElementById('loginBtn'), err = document.getElementById('loginError');
+  /* ── الغلطات بالدارجة + تنبيه الكلافيي العربي / الحروف الكبار + «نسيت كلمة السرّ؟» بعد 3 محاولات ── */
+  var ADM_TEL = '20273210';
+  (function(){ var st=document.createElement('style'); st.textContent='@keyframes lgShake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}.lgBad{border-color:#ef5350!important;background:#fff5f5!important;animation:lgShake .4s}'; document.head.appendChild(st); })();
+  var _em=document.getElementById('loginEmail'), _pw=document.getElementById('loginPass'), _emBox=_em.parentNode;
+  var _lgM = {};
+  function lgFails(u, v){ var k='lgFail_'+(u||''); if(v===undefined){ var x=0; try{ x=+(sessionStorage.getItem(k)||0); }catch(e){} return Math.max(x, _lgM[k]||0); } _lgM[k]=v||0; try{ if(v) sessionStorage.setItem(k, v); else sessionStorage.removeItem(k); }catch(e){} }
+  function bad(el){ if(!el) return; el.classList.remove('lgBad'); void el.offsetWidth; el.classList.add('lgBad'); setTimeout(function(){ el.classList.remove('lgBad'); }, 2600); }
+  function showErr(icon, msg, el, user){
+    var n = user ? lgFails(user) : 0, wa = 'https://wa.me/216' + ADM_TEL + '?text=' + encodeURIComponent('السلام عليكم، نسيت كلمة السرّ متاع تطبيقة الروضة' + (user ? ' — اسم الدخول: ' + user : '') + ' 🙏');
+    err.innerHTML = '<div style="background:#ffebee;border:2px solid #ffcdd2;border-radius:14px;padding:10px 12px;color:#c62828;font-size:13.5px;line-height:1.8;text-align:right;direction:rtl;">' + icon + ' ' + msg + '</div>'
+      + (n >= 3 ? '<div style="background:#fff8e1;border:2px solid #ffe082;border-radius:14px;padding:11px 12px;margin-top:8px;text-align:center;direction:rtl;"><div style="font-weight:900;color:#e65100;font-size:14px;">🤔 نسيت كلمة السرّ؟</div><div style="font-size:12px;color:#8d6e63;margin:3px 0 8px;">الإدارة تبعثهالك في دقيقة</div>'
+        + '<div style="display:flex;gap:8px;"><a href="tel:' + ADM_TEL + '" style="flex:1;background:#fff;border:2px solid #ffcc80;color:#e65100;border-radius:12px;padding:10px;font-weight:900;text-decoration:none;font-size:14px;">📞 اتّصل</a>'
+        + '<a href="' + wa + '" target="_blank" style="flex:1;background:linear-gradient(135deg,#25d366,#128c7e);color:#fff;border-radius:12px;padding:10px;font-weight:900;text-decoration:none;font-size:14px;">💬 واتساب</a></div></div>' : '');
+    bad(el);
+  }
+  window._lgErr = function(icon, msg){ showErr(icon, msg, null, ''); };
+  function arabic(t){ return /[\u0600-\u06FF]/.test(t || ''); }
+  function hint(){
+    var h=document.getElementById('loginHint'); if(!h){ h=document.createElement('div'); h.id='loginHint'; h.style.cssText='font-size:12.5px;font-weight:900;color:#e65100;margin:-14px 4px 14px;text-align:right;direction:rtl;min-height:0;'; _pw.parentNode.parentNode.insertBefore(h, _pw.parentNode.nextSibling); }
+    return h;
+  }
+  var capsOn = false;
+  function hintPaint(){
+    var t = [];
+    if(arabic(_pw.value) || arabic(_em.value)) t.push('⌨️ الكلافيي بالعربي — بدّلو للفرنسي (اسم الدخول و كلمة السرّ بالحروف اللاتينية)');
+    if(capsOn) t.push('⇪ الحروف الكبار (Majuscule) مشعولة');
+    hint().innerHTML = t.join('<br>');
+  }
+  ['keydown','keyup'].forEach(function(ev){ _pw.addEventListener(ev, function(e){ try{ if(e.getModifierState) capsOn = e.getModifierState('CapsLock'); }catch(x){} hintPaint(); }); });
+  _pw.addEventListener('input', hintPaint); _em.addEventListener('input', hintPaint);
+  _pw.addEventListener('blur', function(){ capsOn = false; hintPaint(); });
   function doLogin(){
     err.textContent='';
-    var raw=document.getElementById('loginEmail').value.trim().toLowerCase();
+    var raw=_em.value.trim().toLowerCase().replace(/\s+/g,'');
+    _em.value = raw;
     var email = (raw.indexOf('@')!==-1) ? raw : (raw + '@ptitange.tn');
-    var pass=document.getElementById('loginPass').value;
-    btn.disabled=true; btn.textContent='جاري الدخول...';
-    auth.signInWithEmailAndPassword(email, pass).catch(function(e){
-      err.textContent = e.code + ' — ' + e.message; btn.disabled=false; btn.textContent='دخول';
+    var pass=_pw.value.replace(/^\s+|\s+$/g,'');
+    if(!raw){ showErr('✍️', 'اكتب اسم الدخول', _emBox, ''); _em.focus(); return; }
+    if(!pass){ showErr('✍️', 'اكتب كلمة السرّ', _pw, ''); _pw.focus(); return; }
+    if(arabic(raw) || arabic(pass)){ showErr('⌨️', 'الكلافيي بالعربي — بدّلو للفرنسي و اكتب من جديد (اسم الدخول و كلمة السرّ بالحروف اللاتينية)', arabic(raw) ? _emBox : _pw, ''); return; }
+    btn.disabled=true; btn.textContent='⏳ جاري الدخول...';
+    auth.signInWithEmailAndPassword(email, pass).then(function(){ lgFails(raw, 0); }).catch(function(e){
+      btn.disabled=false; btn.textContent='دخول';
+      var c=(e && e.code)||'';
+      if(c==='auth/wrong-password' || c==='auth/invalid-credential' || c==='auth/invalid-login-credentials'){ lgFails(raw, lgFails(raw)+1); showErr('🔑', 'اسم الدخول ولّا كلمة السرّ غالطين — ثبّت فيهم (الحروف الكبار و الصغار يفرقو)', _pw, raw); }
+      else if(c==='auth/user-not-found'){ lgFails(raw, lgFails(raw)+1); showErr('😕', 'اسم الدخول «' + raw.replace(/[<>&"]/g,'') + '» ما لقيناهوش — ثبّت فيه ولّا اطلبو من الإدارة', _emBox, raw); }
+      else if(c==='auth/too-many-requests'){ lgFails(raw, Math.max(3, lgFails(raw))); showErr('⏳', 'برشا محاولات — استنّى 5 دقايق و عاود', _pw, raw); }
+      else if(c==='auth/user-disabled') showErr('🔒', 'الحساب هذا موقوف — اتّصل بالإدارة 📞 ' + ADM_TEL, null, '');
+      else if(c==='auth/network-request-failed') showErr('📶', 'ما فماش إنترنات — ثبّت في الكونيكسيون و عاود', null, '');
+      else if(c==='auth/invalid-email') showErr('✍️', 'اسم الدخول فيه حروف موش مقبولة — اكتبو بالحروف اللاتينية بلا فراغات', _emBox, '');
+      else showErr('⚠️', 'ما نجمناش ندخلو توّا — عاود بعد شويّة', null, '');
     });
   }
   btn.onclick=doLogin;
@@ -84611,10 +84654,10 @@ function printAugustList() {
         _openRole(); return;
       }
       /* ما لقيناش الدور */
-      alert('هذا الحساب غير مصرّح له بالدخول.');
+      if(window._lgErr) window._lgErr('🚫', 'الحساب هذا ما عندوش صلاحية الدخول — اتّصل بالإدارة 📞 20273210'); else alert('هذا الحساب غير مصرّح له بالدخول.');
       auth.signOut();
     }).catch(function(e){
-      alert('خطأ في التحقق: '+(e.message||e));
+      if(window._lgErr) window._lgErr('📶', 'ما نجمناش نثبّتو في الحساب — ثبّت في الإنترنات و عاود'); else alert('خطأ في التحقق: '+(e.message||e));
       btn.disabled=false; btn.textContent='دخول';
     });
   });
