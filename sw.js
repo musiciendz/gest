@@ -1,34 +1,36 @@
-const CACHE_NAME = 'ptit-ange-decor-v1';
+/* P'tit Ange V5 service worker */
+const CACHE='pta-v5-shell-v1';
+self.addEventListener('install',()=>self.skipWaiting());
+self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()));
 
-// الملفات اللي نحبو نخبيوها في المتصفح
-const ASSETS_TO_CACHE = [
-    '/',
-    '/index.html',
-    '/logo.png'
-];
-
-// 1. وقت تشغيل التطبيقة لأول مرة: نخبّيو الديكور
-self.addEventListener('install', event => {
-    event.waitUntil(
-        caches.open(CACHE_NAME).then(cache => {
-            console.log('تم حفظ الديكور بنجاح 📦');
-            return cache.addAll(ASSETS_TO_CACHE);
-        })
-    );
+self.addEventListener('push',event=>{
+  let data={};
+  try{data=event.data?event.data.json():{};}catch(e){try{data={body:event.data?event.data.text():''};}catch(_) {}}
+  const title=data.title||'P\'tit Ange';
+  const options={
+    body:data.body||'عندك إشعار جديد',
+    icon:data.icon||'/icons/icon-192.png',
+    badge:data.badge||'/icons/icon-192.png',
+    tag:data.tag||'pta-v5-notification',
+    renotify:true,
+    data:data.data||{}
+  };
+  event.waitUntil(self.registration.showNotification(title,options));
 });
 
-// 2. وقت الاستعمال: نراقبو الإنترنيت
-self.addEventListener('fetch', event => {
-    // نتجاوزو طلبات فايربيس (باش ما نخبوش البيانات القديمة متاع التلامذة والفلوس)
-    if (event.request.url.includes('firebase')) return;
+self.addEventListener('notificationclick',event=>{
+  event.notification.close();
+  event.waitUntil(clients.matchAll({type:'window',includeUncontrolled:true}).then(list=>{
+    for(const c of list){ if('focus' in c) return c.focus(); }
+    if(clients.openWindow) return clients.openWindow('/');
+  }));
+});
 
-    event.respondWith(
-        // نجربو نجيبو النسخة الجديدة من الإنترنيت
-        fetch(event.request).catch(() => {
-            // إذا قصت الإنترنيت، نخرجو الديكور المخبي (لا لصفحة الديناصور 🦖)
-            return caches.match(event.request).then(response => {
-                return response || caches.match('/index.html');
-            });
-        })
-    );
+/* 📲 كي تضغط على الإشعار: تتحلّ التطبيقة */
+self.addEventListener('notificationclick', function(e){
+    e.notification.close();
+    e.waitUntil(clients.matchAll({ type:'window', includeUncontrolled:true }).then(function(list){
+        for(var i = 0; i < list.length; i++){ if('focus' in list[i]) return list[i].focus(); }
+        return clients.openWindow('/');
+    }));
 });
