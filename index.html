@@ -105689,6 +105689,52 @@ function printAugustList() {
     }
     window.addEventListener('resize', function(){ fit(E('tvBoard2')); fit(E('mtvPvBox')); });
 
+    /* ══ ⑤ 📲 نفس الأفيشات كصورة (للواتساب): mtvShot('L'|'S', الإثنين, cb(canvas|null))
+       • نفس التصميم متاع التلفاز بالضبط (1600×900) • html2canvas (cdnjs) • الصور تتحوّل dataURL قبل (iPhone/CORS) */
+    function weekFor(mon){
+        var M = menuAll(), days = [], n = 0;
+        for(var i = 0; i < 5; i++){
+            var d = addD(mon, i), m = M[DN[i]] || {}, row = { d:d, i:i, name:DN[i], hol:holName(d), m:{} };
+            MK.forEach(function(k){ var x = m[k]; if(x && (x.text || x.photo)){ row.m[k] = { text:String(x.text || ''), photo:String(x.photo || '') }; n++; } });
+            days.push(row);
+        }
+        return n ? { mon:mon, fri:addD(mon, 4), days:days, ti:-1 } : null;
+    }
+    var H2C = null;
+    function h2c(cb){
+        if(window.html2canvas) return cb(window.html2canvas);
+        if(H2C) return H2C.push(cb); H2C = [cb];
+        var s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
+        var fin = function(){ var L = H2C || []; H2C = null; L.forEach(function(f){ try{ f(window.html2canvas || null); }catch(e){} }); };
+        s.onload = fin; s.onerror = fin; document.head.appendChild(s);
+    }
+    var DU = {};
+    function toDU(src){
+        if(!src || /^data:/.test(src)) return Promise.resolve(src);
+        if(DU[src]) return Promise.resolve(DU[src]);
+        var u = src + (src.indexOf('?') === -1 ? '?' : '&') + 'wa=1';
+        return fetch(u, { mode:'cors' }).then(function(r){ if(!r.ok) throw 0; return r.blob(); }).then(function(b){
+            return new Promise(function(res){ var fr = new FileReader(); fr.onload = function(){ DU[src] = fr.result; res(fr.result); }; fr.onerror = function(){ res(''); }; fr.readAsDataURL(b); });
+        }).catch(function(){ return ''; });
+    }
+    window.mtvShot = function(kind, mon, cb){
+        var W = weekFor(mon || mondayOf(today()));
+        if(!W || (kind === 'L' && !has(W, ['breakfast'])) || (kind === 'S' && !has(W, ['morning','evening']))) return cb(null);
+        h2c(function(lib){
+            if(!lib) return cb(null);
+            var box = document.createElement('div');
+            box.style.cssText = 'position:fixed;left:-20000px;top:0;width:1600px;height:900px;overflow:hidden;z-index:-1;';
+            box.innerHTML = '<style>.mtvSc,.mtvSc *{box-sizing:border-box;}</style><div class="mtvSc" style="position:relative;width:1600px;height:900px;overflow:hidden;' + FONT + '">' + design(kind, W) + '</div>';
+            document.body.appendChild(box);
+            var imgs = [].slice.call(box.querySelectorAll('img'));
+            Promise.all(imgs.map(function(im){ var s = im.getAttribute('src') || ''; if(/^https?:/.test(s) && s.indexOf(location.origin) !== 0) return toDU(s).then(function(d){ if(d) im.setAttribute('src', d); else im.style.visibility = 'hidden'; }); return Promise.resolve(); }))
+            .then(function(){ return Promise.all(imgs.map(function(im){ return im.complete ? 0 : new Promise(function(r){ im.onload = im.onerror = r; setTimeout(r, 6000); }); })); })
+            .then(function(){ return document.fonts && document.fonts.ready ? document.fonts.ready : 0; })
+            .then(function(){ return lib(box.querySelector('.mtvSc'), { width:1600, height:900, scale:1, backgroundColor:'#ffffff', useCORS:true, logging:false }); })
+            .then(function(cv){ box.remove(); cb(cv); }, function(){ box.remove(); cb(null); });
+        });
+    };
+
     /* ══ ④ الإدارة: الإعدادات في «لوحات التلفاز» + «👁️ شوف كيف التلفاز» ══ */
     function setCfg(k, v){ var u = {}; u[k] = v; try{ db.ref(P + 'settings/mealTv').update(u).then(function(){ try{ settings.mealTv = Object.assign({}, settings.mealTv || {}, u); }catch(e){} secDraw(true); }).catch(function(){ toast('❌ ما تسجّلش', '#c62828'); }); }catch(e){} }
     window.mtvSet = function(k, v){
@@ -115077,7 +115123,7 @@ function printAugustList() {
     function loadImgs(L, cb){
         var out = {}, n = L.length, done = false; if(!n) return cb(out);
         var fin = function(){ if(done) return; done = true; cb(out); };
-        L.forEach(function(src){ var im = new Image(); if(/^https?:/.test(src)) im.crossOrigin = 'anonymous'; im.onload = function(){ out[src] = im; if(--n <= 0) fin(); }; im.onerror = function(){ if(--n <= 0) fin(); }; im.src = src; });
+        L.forEach(function(src){ var im = new Image(); if(/^https?:/.test(src)) im.crossOrigin = 'anonymous'; im.onload = function(){ out[src] = im; if(--n <= 0) fin(); }; im.onerror = function(){ if(--n <= 0) fin(); }; im.src = /^https?:/.test(src) ? src + (src.indexOf('?') === -1 ? '?' : '&') + 'wa=1' : src; });
         setTimeout(fin, 8000);
     }
     function wrapN(c, txt, maxW, f0, fmin, wt, maxL){
@@ -115170,17 +115216,29 @@ function printAugustList() {
             Promise.all(U.map(function(u){ return fetch(u).then(function(r){ return r.blob(); }).catch(function(){ return null; }); })).then(function(L){ B.blobs = L.filter(Boolean); fin(); });
             return;
         }
+        if(o.t === 'menu' && typeof window.mtvShot === 'function'){
+            /* 🍽️ نفس أفيشات التلفاز (الفطور • اللمجات) — كان ما خدمش، الأفيشات العادية */
+            var mon = (X.pub && X.pub.monday) || menuMon(), ks = ['L', 'S'], j = 0, got = 0;
+            return (function nx(){
+                if(j >= ks.length){ if(got) return fin(); return tvFallback(); }
+                window.mtvShot(ks[j++], mon, function(cv){ if(!cv) return nx(); got++; try{ B.urls.push(cv.toDataURL('image/jpeg', 0.9)); }catch(e){ return nx(); } try{ cv.toBlob(function(b){ if(b) B.blobs.push(b); nx(); }, 'image/jpeg', 0.9); }catch(e){ nx(); } });
+            })();
+        }
+        function tvFallback(){ B.urls = []; B.blobs = []; run(['b', 's'].map(function(pt){ return Object.assign({}, o, { part:pt }); })); }
         var list = o.t === 'day' ? dayParts(o).map(function(p){ return { t:'d_' + p.k, title:p.ic + ' ' + p.title, chip:o.chip, body:p.body, cls:o.cls }; })
             : o.t === 'menu' ? ['b', 's'].filter(function(pt){ return (o.menu || []).some(function(d){ return (d.rows || []).some(function(z){ return MPART[pt].ks.indexOf(z.k) !== -1; }); }); }).map(function(pt){ return Object.assign({}, o, { part:pt }); }) : [o];
-        if(!list.length) return fin();
-        var i = 0;
-        (function next(){
-            if(i >= list.length) return fin();
-            poster(list[i], function(cv){ B.urls.push(cv.toDataURL('image/png')); toBlob(cv, function(b){ if(b) B.blobs.push(b); i++; next(); }); });
-        })();
+        run(list);
+        function run(list){
+            if(!list.length) return fin();
+            var i = 0;
+            (function next(){
+                if(i >= list.length) return fin();
+                poster(list[i], function(cv){ B.urls.push(cv.toDataURL('image/png')); toBlob(cv, function(b){ if(b) B.blobs.push(b); i++; next(); }); });
+            })();
+        }
     }
     function share(key, o, onDone){
-        var B = BLOB[key], txt = msgText(o), jpg = o.t === 'album';
+        var B = BLOB[key], txt = msgText(o), jpg = o.t === 'album' || (o.t === 'menu' && B && B.blobs[0] && B.blobs[0].type === 'image/jpeg');
         try{ if(navigator.clipboard) navigator.clipboard.writeText(txt).catch(function(){}); }catch(e){}
         var files = [];
         try{ (B && B.blobs || []).forEach(function(b, i){ files.push(new File([b], 'petit-ange-' + (i + 1) + (jpg ? '.jpg' : '.png'), { type:jpg ? (b.type || 'image/jpeg') : 'image/png' })); }); }catch(e){ files = []; }
