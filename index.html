@@ -5498,7 +5498,7 @@ function viewProfile(id) {
     let legalLabel = s.legal === 'كفيل' ? `كفيل (${s.relation})` : s.legal;
     let cinDisplay = s.guardianDetails?.cin ? `${s.guardianDetails.cin}` : '---';
 
-    let photoHtml = s.photo ? `<img src="${s.photo}" style="width:110px; height:110px; border-radius:50%; cursor:pointer; object-fit:cover; border:4px solid var(--secondary-color); box-shadow:0 4px 10px rgba(0,0,0,0.1);" onclick="zoomImg('${s.photo}')">` : `<div style="width:110px; height:110px; border-radius:50%; background:#e1f5fe; color:var(--primary-color); line-height:110px; font-size:50px; margin:0 auto; border:4px dashed #81d4fa;">👦</div>`;
+    let photoHtml = s.photo ? `<img src="${s.photo}" style="width:110px; height:110px; border-radius:50%; cursor:pointer; object-fit:cover; border:4px solid var(--secondary-color); box-shadow:0 4px 10px rgba(0,0,0,0.1);" onclick="kidPhoto(${JSON.stringify(String(s.id)).replace(/"/g,'&quot;')})">` : `<div onclick="kidPhoto(${JSON.stringify(String(s.id)).replace(/"/g,'&quot;')})" style="cursor:pointer; width:110px; height:110px; border-radius:50%; background:#e1f5fe; color:var(--primary-color); line-height:110px; font-size:50px; margin:0 auto; border:4px dashed #81d4fa;">👦</div>`;
     
     // جلب أسماء الأنشطة المختارة للطفل ديناميكياً (قبل بناء كود الـ HTML)
     let childActivitiesStr = "لا يوجد";
@@ -20262,6 +20262,7 @@ function adminLogout(){
         try{
             db.ref('GestionPetitAnge/photos').on('value', function(s){
                 window._photos = s.val() || {};
+                try{ fillPhotos(); }catch(e){}
                 try{ if(typeof render==='function' && window._isAdmin) render(); }catch(e){}
                 try{ if(document.getElementById('anissaApp') && typeof renderAnissaApp==='function') renderAnissaApp(); }catch(e){}
                 try{ if(document.getElementById('parentApp') && typeof renderParentApp==='function') renderParentApp(); }catch(e){}
@@ -20282,9 +20283,10 @@ function adminLogout(){
             var list=(typeof students!=='undefined'?students:[])||[];
             var ph=window._photos||{}; var ch=false;
             list.forEach(function(s){
-                if(s && !s.photo && s.id!=null){
-                    var p=ph[s.id];
-                    if(p){ s.photo=(typeof p==='string')?p:(p.d||''); ch=true; }
+                if(s && s.id!=null){
+                    var p=ph[s.id], v=p?((typeof p==='string')?p:(p.d||'')):'', fr=window._phFrom||(window._phFrom={});
+                    if(v && s.photo!==v && (!s.photo || fr[s.id]===s.photo || /^https:/.test(v))){ s.photo=v; fr[s.id]=v; ch=true; }
+                    else if(!v && s.photo && fr[s.id]===s.photo){ s.photo=''; delete fr[s.id]; ch=true; }
                 }
             });
             return ch;
@@ -46547,9 +46549,10 @@ function sendCampaignMsg(phone, name, type) {
         var s = x.s, id = jsArg(s.id);
         var resp = (typeof famResponsible === 'function') ? famResponsible(s) : { phone:(s.f && s.f.p) || '' };
         var ph = String(resp.phone || '').replace(/\s/g, '');
+        var avc = ' onclick="event.stopPropagation();kidPhoto(' + id + ')" title="📸 الصورة"';
         var av = s.photo
-            ? '<img src="' + s.photo + '" style="width:46px;height:46px;border-radius:50%;object-fit:cover;border:2px solid #e0e0e0;flex-shrink:0;">'
-            : '<div style="width:46px;height:46px;border-radius:50%;background:' + (s.gen === 'ذكر' ? '#e3f2fd' : '#fce4ec') + ';text-align:center;line-height:46px;font-size:23px;flex-shrink:0;">' + (s.gen === 'ذكر' ? '👦' : '👧') + '</div>';
+            ? '<img' + avc + ' src="' + s.photo + '" style="width:46px;height:46px;border-radius:50%;object-fit:cover;border:2px solid #e0e0e0;flex-shrink:0;cursor:pointer;">'
+            : '<div' + avc + ' style="width:46px;height:46px;border-radius:50%;background:' + (s.gen === 'ذكر' ? '#e3f2fd' : '#fce4ec') + ';text-align:center;line-height:46px;font-size:23px;flex-shrink:0;cursor:pointer;position:relative;">' + (s.gen === 'ذكر' ? '👦' : '👧') + '<span style="position:absolute;bottom:-3px;left:-3px;font-size:13px;line-height:1;background:#fff;border-radius:50%;padding:2px;">📷</span></div>';
         var chips = '';
         if(x.att) chips += chip(x.att.t, x.att.c, x.att.b);
         if(x.med) chips += chip('💊 دواء' + (x.med > 1 ? ' ×' + x.med : ''), '#2e7d32', '#e8f5e9');
@@ -98026,7 +98029,7 @@ function printAugustList() {
     if(window._cashFixV1) return;
     window._cashFixV1 = 1;
     var P = 'GestionPetitAnge/', N = P + 'cashDrawer/', URL0 = 'http://127.0.0.1:9123';
-    var PS1 = "# ==============================================================\r\n#  Jisr el-Kasa v3 - P'tit Ange\r\n#  Yekhdem fil PC elli 7dha el-kasa. El-tatbi9a t9ollou \"7ell\" w howa\r\n#  yeb3eth lel-imprimante thermique (fil reseau) el-amr mta3 fat7 el-kasa.\r\n#  v3: zeda jhez el-beb Hikvision (porte-cle / basma): el-7odhour,\r\n#      tewgif / raja3 el-porte-cle, fat7 el-beb.\r\n#  Ma y9bel ken men tatbi9et el-rawdha, w ma yesma3 ken men nafs el-PC.\r\n#  ASCII bark: Windows PowerShell 5.1 ya9ra el-fichier b ANSI.\r\n# ==============================================================\r\n$Dir = Join-Path $env:LOCALAPPDATA 'PtitAnge'\r\nif (-not (Test-Path $Dir)) { New-Item -ItemType Directory -Path $Dir -Force | Out-Null }\r\n$LogF = Join-Path $Dir 'jisr_kasa.log'\r\n$IpF  = Join-Path $Dir 'printer_ip.txt'\r\n$HikF = Join-Path $Dir 'hik.txt'\r\n$PrinterIP   = '192.168.1.100'\r\n$PrinterPort = 9100\r\n$Port        = 9123\r\n$Allowed     = @('https://ptit-ange-admin.web.app', 'https://ptit-ange-admin.firebaseapp.com')\r\nif (Test-Path $IpF) { $x = ((Get-Content $IpF -Raw) + '').Trim(); if ($x -match '^\\d{1,3}(\\.\\d{1,3}){3}$') { $PrinterIP = $x } }\r\n\r\nfunction Log([string]$m) {\r\n    try {\r\n        Add-Content -Path $LogF -Value ((Get-Date -Format 'yyyy-MM-dd HH:mm:ss') + '  ' + $m)\r\n        if ((Get-Item $LogF).Length -gt 200KB) { $t = Get-Content $LogF -Tail 400; Set-Content -Path $LogF -Value $t }\r\n    } catch { }\r\n}\r\n\r\nfunction Send-Printer([byte[]]$bytes) {\r\n    $t = New-Object System.Net.Sockets.TcpClient\r\n    try {\r\n        $a = $t.BeginConnect($PrinterIP, $PrinterPort, $null, $null)\r\n        if (-not $a.AsyncWaitHandle.WaitOne(1500)) { return $false }\r\n        $t.EndConnect($a)\r\n        if ($bytes.Length -gt 0) { $s = $t.GetStream(); $s.Write($bytes, 0, $bytes.Length); $s.Flush(); Start-Sleep -Milliseconds 150 }\r\n        return $true\r\n    } catch { return $false } finally { $t.Close() }\r\n}\r\n\r\n# ---------------- jhez el-beb Hikvision (ISAPI + Digest) ----------------\r\ntry {\r\n    Add-Type -TypeDefinition @\"\r\nusing System.Net; using System.Security.Cryptography.X509Certificates;\r\npublic class PaTrustAll : ICertificatePolicy { public bool CheckValidationResult(ServicePoint s, X509Certificate c, WebRequest r, int p) { return true; } }\r\n\"@\r\n    [System.Net.ServicePointManager]::CertificatePolicy = New-Object PaTrustAll\r\n} catch { }\r\ntry { [System.Net.ServicePointManager]::SecurityProtocol = [System.Net.SecurityProtocolType]::Tls12 -bor [System.Net.SecurityProtocolType]::Tls11 -bor [System.Net.SecurityProtocolType]::Tls } catch { }\r\n[System.Net.ServicePointManager]::Expect100Continue = $false\r\n\r\n$HikBase = ''; $HikUser = 'admin'; $HikPass = ''\r\nfunction Hik-Load {\r\n    if (-not (Test-Path $HikF)) { return }\r\n    try {\r\n        $l = Get-Content $HikF\r\n        $script:HikBase = ($l[0] + '').Trim(); $script:HikUser = ($l[1] + '').Trim()\r\n        $sec = ConvertTo-SecureString (($l[2] + '').Trim())\r\n        $script:HikPass = (New-Object System.Management.Automation.PSCredential('x', $sec)).GetNetworkCredential().Password\r\n    } catch { Log ('hik.txt ma tet9rach: ' + $_.Exception.Message) }\r\n}\r\nfunction Hik-Save {\r\n    try {\r\n        $enc = ConvertFrom-SecureString (ConvertTo-SecureString $HikPass -AsPlainText -Force)\r\n        Set-Content -Path $HikF -Value @($HikBase, $HikUser, $enc)\r\n    } catch { Log ('hik.txt ma tsajjelch: ' + $_.Exception.Message) }\r\n}\r\nfunction Hik([string]$m, [string]$p, [string]$b, [string]$ct) {\r\n    $r = @{ ok = $false; code = 0; txt = '' }\r\n    if (-not $HikBase) { $r.txt = 'cfg'; return $r }\r\n    try {\r\n        $req = [System.Net.HttpWebRequest]::Create($HikBase + $p)\r\n        $req.Method = $m; $req.Timeout = 7000; $req.ReadWriteTimeout = 7000; $req.KeepAlive = $false\r\n        $cc = New-Object System.Net.CredentialCache\r\n        $cc.Add((New-Object System.Uri ($HikBase + '/')), 'Digest', (New-Object System.Net.NetworkCredential($HikUser, $HikPass)))\r\n        $req.Credentials = $cc\r\n        if ($b) {\r\n            $req.ContentType = $ct\r\n            $bytes = [System.Text.Encoding]::UTF8.GetBytes($b)\r\n            $req.ContentLength = $bytes.Length\r\n            $rs = $req.GetRequestStream(); $rs.Write($bytes, 0, $bytes.Length); $rs.Close()\r\n        }\r\n        $resp = $null\r\n        try { $resp = $req.GetResponse() } catch [System.Net.WebException] { $resp = $_.Exception.Response; if (-not $resp) { $r.txt = 'net'; return $r } }\r\n        $r.code = [int]$resp.StatusCode\r\n        $sr = New-Object System.IO.StreamReader($resp.GetResponseStream(), [System.Text.Encoding]::UTF8)\r\n        $r.txt = $sr.ReadToEnd(); $sr.Close(); $resp.Close()\r\n        $r.ok = ($r.code -ge 200 -and $r.code -lt 300)\r\n    } catch { $r.txt = 'net' }\r\n    return $r\r\n}\r\nfunction JS([string]$x) { return ($x | ConvertTo-Json -Compress) }\r\nfunction Raw($t) { $v = ($t + '').Trim(); if ($v.StartsWith('{') -or $v.StartsWith('[')) { return $v } return (JS $v) }\r\nfunction Q([string]$path, [string]$k) {\r\n    if ($path -match ('[?&]' + $k + '=([^&]*)')) { return [System.Uri]::UnescapeDataString($Matches[1].Replace('+', ' ')) }\r\n    return ''\r\n}\r\nfunction Hik-Time {\r\n    $r = Hik 'GET' '/ISAPI/System/time' '' ''\r\n    $t = ''; if ($r.ok -and $r.txt -match '<localTime>([^<]+)</localTime>') { $t = $Matches[1] }\r\n    return @{ r = $r; t = $t }\r\n}\r\nHik-Load\r\n\r\n$listener = New-Object System.Net.Sockets.TcpListener ([System.Net.IPAddress]::Loopback), $Port\r\ntry { $listener.Start() } catch { Log 'port 9123 ma7joub: el-jisr yekhdem deja'; exit }\r\nLog ('start v3 -> imprimante ' + $PrinterIP + ':' + $PrinterPort + ' | beb ' + $(if ($HikBase) { $HikBase } else { '(mouch mrabbet)' }))\r\n\r\nwhile ($true) {\r\n    $c = $null\r\n    try {\r\n        $c = $listener.AcceptTcpClient()\r\n        $c.ReceiveTimeout = 3000\r\n        $s = $c.GetStream()\r\n        $r = New-Object System.IO.StreamReader($s, [System.Text.Encoding]::ASCII)\r\n        $line = $r.ReadLine()\r\n        if ($line) {\r\n            $origin = ''\r\n            while ($true) { $h = $r.ReadLine(); if ($h -eq $null -or $h -eq '') { break }; if ($h -match '^(?i)Origin:\\s*(.+)$') { $origin = $Matches[1].Trim() } }\r\n            $p = $line -split ' '; $method = $p[0]; $path = if ($p.Length -gt 1) { $p[1] } else { '/' }\r\n            $code = '200 OK'; $body = '{\"ok\":true}'\r\n            if ($Allowed -notcontains $origin) { $code = '403 Forbidden'; $body = '{\"ok\":false,\"err\":\"origin\"}' }\r\n            elseif ($method -eq 'OPTIONS') { $code = '204 No Content'; $body = '' }\r\n            elseif ($path -like '/ping*') {\r\n                $prn = Send-Printer ([byte[]]@())\r\n                $body = '{\"ok\":true,\"v\":3,\"prn\":' + $(if ($prn) { 'true' } else { 'false' }) + ',\"ip\":\"' + $PrinterIP + '\",\"hik\":' + $(if ($HikBase) { 'true' } else { 'false' }) + '}'\r\n            }\r\n            elseif ($path -like '/kick*') {\r\n                $pin = 0; if ($path -match 'pin=5') { $pin = 1 }\r\n                $ok = Send-Printer ([byte[]](0x1B, 0x70, $pin, 0x19, 0xFA))\r\n                Log ('kick pin=' + $(if ($pin) { '5' } else { '2' }) + ' -> ' + $(if ($ok) { 'OK' } else { 'imprimante ma jawbetch (' + $PrinterIP + ')' }))\r\n                $body = if ($ok) { '{\"ok\":true}' } else { '{\"ok\":false,\"err\":\"printer\"}' }\r\n            }\r\n            elseif ($path -match '^/setip\\?ip=(\\d{1,3}(\\.\\d{1,3}){3})$') {\r\n                $PrinterIP = $Matches[1]\r\n                try { Set-Content -Path $IpF -Value $PrinterIP } catch { }\r\n                $prn = Send-Printer ([byte[]]@())\r\n                Log ('IP jdid: ' + $PrinterIP + ' -> ' + $(if ($prn) { 'OK' } else { 'ma jawbetch' }))\r\n                $body = '{\"ok\":true,\"v\":3,\"prn\":' + $(if ($prn) { 'true' } else { 'false' }) + ',\"ip\":\"' + $PrinterIP + '\"}'\r\n            }\r\n            elseif ($path -like '/hik/ping*') {\r\n                $x = Hik-Time\r\n                $body = '{\"ok\":true,\"v\":3,\"cfg\":' + $(if ($HikBase) { 'true' } else { 'false' }) + ',\"dev\":' + $(if ($x.r.ok) { 'true' } else { 'false' }) + ',\"code\":' + $x.r.code + ',\"base\":' + (JS $HikBase) + ',\"user\":' + (JS $HikUser) + ',\"time\":' + (JS $x.t) + '}'\r\n            }\r\n            elseif ($path -like '/hik/set?*') {\r\n                $ip = Q $path 'ip'; $u = Q $path 'u'; $pw = Q $path 'p'\r\n                $ip = $ip -replace '^(?i)https?://', '' -replace '/.*$', ''\r\n                if ($ip -notmatch '^[A-Za-z0-9\\.\\-:]+$') { $body = '{\"ok\":false,\"err\":\"ip\"}' }\r\n                else {\r\n                    if ($u) { $HikUser = $u }\r\n                    if ($pw) { $HikPass = $pw }\r\n                    $res = $null\r\n                    foreach ($sc in @('http://', 'https://')) {\r\n                        $HikBase = $sc + $ip\r\n                        $res = Hik-Time\r\n                        if ($res.r.code -gt 0) { break }\r\n                    }\r\n                    if ($res.r.code -eq 0) { $HikBase = 'http://' + $ip }\r\n                    Hik-Save\r\n                    Log ('beb: ' + $HikBase + ' -> ' + $res.r.code)\r\n                    $body = '{\"ok\":true,\"dev\":' + $(if ($res.r.ok) { 'true' } else { 'false' }) + ',\"code\":' + $res.r.code + ',\"base\":' + (JS $HikBase) + ',\"time\":' + (JS $res.t) + '}'\r\n                }\r\n            }\r\n            elseif ($path -like '/hik/ev?*') {\r\n                $f = Q $path 'from'; $t2 = Q $path 'to'; $pos = [int]('0' + (Q $path 'pos'))\r\n                $rx = '^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d[+-]\\d\\d:\\d\\d$'\r\n                if ($f -notmatch $rx -or $t2 -notmatch $rx) { $body = '{\"ok\":false,\"err\":\"time\"}' }\r\n                else {\r\n                    $q = '{\"AcsEventCond\":{\"searchID\":\"pa' + [DateTime]::Now.Ticks + '\",\"searchResultPosition\":' + $pos + ',\"maxResults\":30,\"major\":5,\"minor\":0,\"startTime\":\"' + $f + '\",\"endTime\":\"' + $t2 + '\"}}'\r\n                    $x = Hik 'POST' '/ISAPI/AccessControl/AcsEvent?format=json' $q 'application/json'\r\n                    $body = '{\"ok\":' + $(if ($x.ok) { 'true' } else { 'false' }) + ',\"code\":' + $x.code + ',\"d\":' + (Raw $x.txt) + '}'\r\n                }\r\n            }\r\n            elseif ($path -like '/hik/users*') {\r\n                $pos = [int]('0' + (Q $path 'pos'))\r\n                $q = '{\"UserInfoSearchCond\":{\"searchID\":\"pu' + [DateTime]::Now.Ticks + '\",\"searchResultPosition\":' + $pos + ',\"maxResults\":30}}'\r\n                $x = Hik 'POST' '/ISAPI/AccessControl/UserInfo/Search?format=json' $q 'application/json'\r\n                $body = '{\"ok\":' + $(if ($x.ok) { 'true' } else { 'false' }) + ',\"code\":' + $x.code + ',\"d\":' + (Raw $x.txt) + '}'\r\n            }\r\n            elseif ($path -like '/hik/user?*') {\r\n                $emp = Q $path 'emp'; $on = (Q $path 'on') -eq '1'\r\n                if ($emp -notmatch '^[A-Za-z0-9_\\-]{1,32}$') { $body = '{\"ok\":false,\"err\":\"emp\"}' }\r\n                else {\r\n                    $q = '{\"UserInfoSearchCond\":{\"searchID\":\"pe' + [DateTime]::Now.Ticks + '\",\"searchResultPosition\":0,\"maxResults\":1,\"EmployeeNoList\":[{\"employeeNo\":\"' + $emp + '\"}]}}'\r\n                    $x = Hik 'POST' '/ISAPI/AccessControl/UserInfo/Search?format=json' $q 'application/json'\r\n                    $nm = ''; $ut = 'normal'\r\n                    try { $o = $x.txt | ConvertFrom-Json; $ui = @($o.UserInfoSearch.UserInfo)[0]; if ($ui) { $nm = [string]$ui.name; if ($ui.userType) { $ut = [string]$ui.userType } } } catch { }\r\n                    if (-not $x.ok -or -not $nm) { $body = '{\"ok\":false,\"err\":\"nouser\",\"code\":' + $x.code + '}' }\r\n                    else {\r\n                        $v = if ($on) { '{\"enable\":true,\"beginTime\":\"2020-01-01T00:00:00\",\"endTime\":\"2037-12-31T23:59:59\",\"timeType\":\"local\"}' } else { '{\"enable\":false,\"beginTime\":\"2020-01-01T00:00:00\",\"endTime\":\"2020-01-02T00:00:00\",\"timeType\":\"local\"}' }\r\n                        $q = '{\"UserInfo\":{\"employeeNo\":\"' + $emp + '\",\"name\":' + (JS $nm) + ',\"userType\":\"' + $ut + '\",\"Valid\":' + $v + '}}'\r\n                        $x = Hik 'PUT' '/ISAPI/AccessControl/UserInfo/Modify?format=json' $q 'application/json'\r\n                        Log ('porte-cle ' + $emp + ' -> ' + $(if ($on) { 'ye7ell' } else { 'mewgouf' }) + ' : ' + $x.code)\r\n                        $body = '{\"ok\":' + $(if ($x.ok) { 'true' } else { 'false' }) + ',\"code\":' + $x.code + ',\"d\":' + (Raw $x.txt) + '}'\r\n                    }\r\n                }\r\n            }\r\n            elseif ($path -like '/hik/open*') {\r\n                $q = '<?xml version=\"1.0\" encoding=\"UTF-8\"?><RemoteControlDoor version=\"2.0\" xmlns=\"http://www.isapi.org/ver20/XMLSchema\"><cmd>open</cmd></RemoteControlDoor>'\r\n                $x = Hik 'PUT' '/ISAPI/AccessControl/RemoteControl/door/1' $q 'application/xml'\r\n                Log ('fat7 el-beb -> ' + $x.code)\r\n                $body = '{\"ok\":' + $(if ($x.ok) { 'true' } else { 'false' }) + ',\"code\":' + $x.code + '}'\r\n            }\r\n            else { $code = '404 Not Found'; $body = '{\"ok\":false}' }\r\n            $ao = if ($origin) { $origin } else { 'null' }\r\n            $enc = [System.Text.Encoding]::UTF8\r\n            $hdr = \"HTTP/1.1 $code`r`nContent-Type: application/json; charset=utf-8`r`nAccess-Control-Allow-Origin: $ao`r`nAccess-Control-Allow-Methods: GET, POST, OPTIONS`r`nAccess-Control-Allow-Headers: *`r`nAccess-Control-Allow-Private-Network: true`r`nVary: Origin`r`nCache-Control: no-store`r`nContent-Length: $($enc.GetByteCount($body))`r`nConnection: close`r`n`r`n\"\r\n            $out = $enc.GetBytes($hdr + $body)\r\n            $s.Write($out, 0, $out.Length); $s.Flush()\r\n        }\r\n    } catch { Log ('erreur: ' + $_.Exception.Message) } finally { if ($c) { $c.Close() } }\r\n}\r\n", CMD = "@echo off\r\ntitle Jisr el-Kasa v3 - P'tit Ange\r\necho.\r\necho   ==============================================\r\necho      Jisr el-Kasa v3 - P'tit Ange (installation)\r\necho   ==============================================\r\necho.\r\nset \"D=%LOCALAPPDATA%\\PtitAnge\"\r\nset \"SU=%APPDATA%\\Microsoft\\Windows\\Start Menu\\Programs\\Startup\"\r\nif not exist \"%D%\" mkdir \"%D%\"\r\nif not exist \"%~dp0jisr_kasa.ps1\" (\r\n  echo   [X] jisr_kasa.ps1 ma l9inech - 7ottou fi nafs el-dossier m3a hal-fichier\r\n  echo.\r\n  pause\r\n  exit /b\r\n)\r\ncopy /y \"%~dp0jisr_kasa.ps1\" \"%D%\\jisr_kasa.ps1\" >nul\r\necho   [1] el-jisr t7at fi %D%\r\n\r\nrem -- n7iw el-jisr el-9dim (v1/v2) w el-raccourcis el-9dom mta3 el-demarrage\r\npowershell -NoProfile -Command \"Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'powershell.exe' -and $_.ProcessId -ne $PID -and $_.CommandLine -like '*jisr_kasa*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }\" >nul 2>&1\r\nfor %%F in (\"%SU%\\*jisr*\") do if /i not \"%%~nxF\"==\"jisr_kasa_start.cmd\" del /q \"%%F\" >nul 2>&1\r\n\r\nrem -- yechte3el wa7dou m3a Windows\r\n> \"%SU%\\jisr_kasa_start.cmd\" echo @echo off\r\n>> \"%SU%\\jisr_kasa_start.cmd\" echo start \"\" /min powershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"%D%\\jisr_kasa.ps1\"\r\necho   [2] yechte3el wa7dou m3a Windows\r\nstart \"\" /min powershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"%D%\\jisr_kasa.ps1\"\r\necho   [3] el-jisr yekhdem tawa\r\necho.\r\necho   [OK] Ro7 lel-tatbi9a: \"Kasa\" - lazem yetla3 \"jisr 7ay\"\r\necho.\r\ntimeout /t 8\r\n";
+    var PS1 = "# ==============================================================\r\n#  Jisr el-Kasa v3 - P'tit Ange\r\n#  Yekhdem fil PC elli 7dha el-kasa. El-tatbi9a t9ollou \"7ell\" w howa\r\n#  yeb3eth lel-imprimante thermique (fil reseau) el-amr mta3 fat7 el-kasa.\r\n#  v3: zeda jhez el-beb Hikvision (porte-cle / basma): el-7odhour,\r\n#      tewgif / raja3 el-porte-cle, fat7 el-beb.\r\n#  Ma y9bel ken men tatbi9et el-rawdha, w ma yesma3 ken men nafs el-PC.\r\n#  ASCII bark: Windows PowerShell 5.1 ya9ra el-fichier b ANSI.\r\n# ==============================================================\r\n$Dir = Join-Path $env:LOCALAPPDATA 'PtitAnge'\r\nif (-not (Test-Path $Dir)) { New-Item -ItemType Directory -Path $Dir -Force | Out-Null }\r\n$LogF = Join-Path $Dir 'jisr_kasa.log'\r\n$IpF  = Join-Path $Dir 'printer_ip.txt'\r\n$HikF = Join-Path $Dir 'hik.txt'\r\n$PrinterIP   = '192.168.1.100'\r\n$PrinterPort = 9100\r\n$Port        = 9123\r\n$Allowed     = @('https://ptit-ange-admin.web.app', 'https://ptit-ange-admin.firebaseapp.com')\r\nif (Test-Path $IpF) { $x = ((Get-Content $IpF -Raw) + '').Trim(); if ($x -match '^\\d{1,3}(\\.\\d{1,3}){3}$') { $PrinterIP = $x } }\r\n\r\nfunction Log([string]$m) {\r\n    try {\r\n        Add-Content -Path $LogF -Value ((Get-Date -Format 'yyyy-MM-dd HH:mm:ss') + '  ' + $m)\r\n        if ((Get-Item $LogF).Length -gt 200KB) { $t = Get-Content $LogF -Tail 400; Set-Content -Path $LogF -Value $t }\r\n    } catch { }\r\n}\r\n\r\nfunction Send-Printer([byte[]]$bytes) {\r\n    $t = New-Object System.Net.Sockets.TcpClient\r\n    try {\r\n        $a = $t.BeginConnect($PrinterIP, $PrinterPort, $null, $null)\r\n        if (-not $a.AsyncWaitHandle.WaitOne(1500)) { return $false }\r\n        $t.EndConnect($a)\r\n        if ($bytes.Length -gt 0) { $s = $t.GetStream(); $s.Write($bytes, 0, $bytes.Length); $s.Flush(); Start-Sleep -Milliseconds 150 }\r\n        return $true\r\n    } catch { return $false } finally { $t.Close() }\r\n}\r\n\r\n# ---------------- jhez el-beb Hikvision (ISAPI + Digest) ----------------\r\ntry {\r\n    Add-Type -TypeDefinition @\"\r\nusing System.Net; using System.Security.Cryptography.X509Certificates;\r\npublic class PaTrustAll : ICertificatePolicy { public bool CheckValidationResult(ServicePoint s, X509Certificate c, WebRequest r, int p) { return true; } }\r\n\"@\r\n    [System.Net.ServicePointManager]::CertificatePolicy = New-Object PaTrustAll\r\n} catch { }\r\ntry { [System.Net.ServicePointManager]::SecurityProtocol = [System.Net.SecurityProtocolType]::Tls12 -bor [System.Net.SecurityProtocolType]::Tls11 -bor [System.Net.SecurityProtocolType]::Tls } catch { }\r\n[System.Net.ServicePointManager]::Expect100Continue = $false\r\n\r\n$HikBase = ''; $HikUser = 'admin'; $HikPass = ''\r\nfunction Hik-Load {\r\n    if (-not (Test-Path $HikF)) { return }\r\n    try {\r\n        $l = Get-Content $HikF\r\n        $script:HikBase = ($l[0] + '').Trim(); $script:HikUser = ($l[1] + '').Trim()\r\n        $sec = ConvertTo-SecureString (($l[2] + '').Trim())\r\n        $script:HikPass = (New-Object System.Management.Automation.PSCredential('x', $sec)).GetNetworkCredential().Password\r\n    } catch { Log ('hik.txt ma tet9rach: ' + $_.Exception.Message) }\r\n}\r\nfunction Hik-Save {\r\n    try {\r\n        $enc = ConvertFrom-SecureString (ConvertTo-SecureString $HikPass -AsPlainText -Force)\r\n        Set-Content -Path $HikF -Value @($HikBase, $HikUser, $enc)\r\n    } catch { Log ('hik.txt ma tsajjelch: ' + $_.Exception.Message) }\r\n}\r\nfunction Hik([string]$m, [string]$p, [string]$b, [string]$ct) {\r\n    $bytes = $null; if ($b) { $bytes = [System.Text.Encoding]::UTF8.GetBytes($b) }\r\n    return (HikB $m $p $bytes $ct)\r\n}\r\nfunction HikB([string]$m, [string]$p, [byte[]]$bytes, [string]$ct) {\r\n    $r = @{ ok = $false; code = 0; txt = '' }\r\n    if (-not $HikBase) { $r.txt = 'cfg'; return $r }\r\n    try {\r\n        $req = [System.Net.HttpWebRequest]::Create($HikBase + $p)\r\n        $req.Method = $m; $req.Timeout = 7000; $req.ReadWriteTimeout = 7000; $req.KeepAlive = $false\r\n        $cc = New-Object System.Net.CredentialCache\r\n        $cc.Add((New-Object System.Uri ($HikBase + '/')), 'Digest', (New-Object System.Net.NetworkCredential($HikUser, $HikPass)))\r\n        $req.Credentials = $cc\r\n        if ($bytes) {\r\n            $req.ContentType = $ct\r\n            $req.ContentLength = $bytes.Length\r\n            $rs = $req.GetRequestStream(); $rs.Write($bytes, 0, $bytes.Length); $rs.Close()\r\n        }\r\n        $resp = $null\r\n        try { $resp = $req.GetResponse() } catch [System.Net.WebException] { $resp = $_.Exception.Response; if (-not $resp) { $r.txt = 'net'; return $r } }\r\n        $r.code = [int]$resp.StatusCode\r\n        $sr = New-Object System.IO.StreamReader($resp.GetResponseStream(), [System.Text.Encoding]::UTF8)\r\n        $r.txt = $sr.ReadToEnd(); $sr.Close(); $resp.Close()\r\n        $r.ok = ($r.code -ge 200 -and $r.code -lt 300)\r\n    } catch { $r.txt = 'net' }\r\n    return $r\r\n}\r\nfunction JS([string]$x) { return ($x | ConvertTo-Json -Compress) }\r\nfunction Raw($t) { $v = ($t + '').Trim(); if ($v.StartsWith('{') -or $v.StartsWith('[')) { return $v } return (JS $v) }\r\nfunction Q([string]$path, [string]$k) {\r\n    if ($path -match ('[?&]' + $k + '=([^&]*)')) { return [System.Uri]::UnescapeDataString($Matches[1].Replace('+', ' ')) }\r\n    return ''\r\n}\r\nfunction Hik-Time {\r\n    $r = Hik 'GET' '/ISAPI/System/time' '' ''\r\n    $t = ''; if ($r.ok -and $r.txt -match '<localTime>([^<]+)</localTime>') { $t = $Matches[1] }\r\n    return @{ r = $r; t = $t }\r\n}\r\nHik-Load\r\n\r\n$listener = New-Object System.Net.Sockets.TcpListener ([System.Net.IPAddress]::Loopback), $Port\r\ntry { $listener.Start() } catch { Log 'port 9123 ma7joub: el-jisr yekhdem deja'; exit }\r\nLog ('start v3 -> imprimante ' + $PrinterIP + ':' + $PrinterPort + ' | beb ' + $(if ($HikBase) { $HikBase } else { '(mouch mrabbet)' }))\r\n\r\nwhile ($true) {\r\n    $c = $null\r\n    try {\r\n        $c = $listener.AcceptTcpClient()\r\n        $c.ReceiveTimeout = 3000\r\n        $s = $c.GetStream()\r\n        $r = New-Object System.IO.StreamReader($s, [System.Text.Encoding]::ASCII)\r\n        $line = $r.ReadLine()\r\n        if ($line) {\r\n            $origin = ''\r\n            while ($true) { $h = $r.ReadLine(); if ($h -eq $null -or $h -eq '') { break }; if ($h -match '^(?i)Origin:\\s*(.+)$') { $origin = $Matches[1].Trim() } }\r\n            $p = $line -split ' '; $method = $p[0]; $path = if ($p.Length -gt 1) { $p[1] } else { '/' }\r\n            $code = '200 OK'; $body = '{\"ok\":true}'\r\n            if ($Allowed -notcontains $origin) { $code = '403 Forbidden'; $body = '{\"ok\":false,\"err\":\"origin\"}' }\r\n            elseif ($method -eq 'OPTIONS') { $code = '204 No Content'; $body = '' }\r\n            elseif ($path -like '/ping*') {\r\n                $prn = Send-Printer ([byte[]]@())\r\n                $body = '{\"ok\":true,\"v\":3,\"f\":1,\"prn\":' + $(if ($prn) { 'true' } else { 'false' }) + ',\"ip\":\"' + $PrinterIP + '\",\"hik\":' + $(if ($HikBase) { 'true' } else { 'false' }) + '}'\r\n            }\r\n            elseif ($path -like '/kick*') {\r\n                $pin = 0; if ($path -match 'pin=5') { $pin = 1 }\r\n                $ok = Send-Printer ([byte[]](0x1B, 0x70, $pin, 0x19, 0xFA))\r\n                Log ('kick pin=' + $(if ($pin) { '5' } else { '2' }) + ' -> ' + $(if ($ok) { 'OK' } else { 'imprimante ma jawbetch (' + $PrinterIP + ')' }))\r\n                $body = if ($ok) { '{\"ok\":true}' } else { '{\"ok\":false,\"err\":\"printer\"}' }\r\n            }\r\n            elseif ($path -match '^/setip\\?ip=(\\d{1,3}(\\.\\d{1,3}){3})$') {\r\n                $PrinterIP = $Matches[1]\r\n                try { Set-Content -Path $IpF -Value $PrinterIP } catch { }\r\n                $prn = Send-Printer ([byte[]]@())\r\n                Log ('IP jdid: ' + $PrinterIP + ' -> ' + $(if ($prn) { 'OK' } else { 'ma jawbetch' }))\r\n                $body = '{\"ok\":true,\"v\":3,\"prn\":' + $(if ($prn) { 'true' } else { 'false' }) + ',\"ip\":\"' + $PrinterIP + '\"}'\r\n            }\r\n            elseif ($path -like '/hik/ping*') {\r\n                $x = Hik-Time\r\n                $body = '{\"ok\":true,\"v\":3,\"cfg\":' + $(if ($HikBase) { 'true' } else { 'false' }) + ',\"dev\":' + $(if ($x.r.ok) { 'true' } else { 'false' }) + ',\"code\":' + $x.r.code + ',\"base\":' + (JS $HikBase) + ',\"user\":' + (JS $HikUser) + ',\"time\":' + (JS $x.t) + '}'\r\n            }\r\n            elseif ($path -like '/hik/set?*') {\r\n                $ip = Q $path 'ip'; $u = Q $path 'u'; $pw = Q $path 'p'\r\n                $ip = $ip -replace '^(?i)https?://', '' -replace '/.*$', ''\r\n                if ($ip -notmatch '^[A-Za-z0-9\\.\\-:]+$') { $body = '{\"ok\":false,\"err\":\"ip\"}' }\r\n                else {\r\n                    if ($u) { $HikUser = $u }\r\n                    if ($pw) { $HikPass = $pw }\r\n                    $res = $null\r\n                    foreach ($sc in @('http://', 'https://')) {\r\n                        $HikBase = $sc + $ip\r\n                        $res = Hik-Time\r\n                        if ($res.r.code -gt 0) { break }\r\n                    }\r\n                    if ($res.r.code -eq 0) { $HikBase = 'http://' + $ip }\r\n                    Hik-Save\r\n                    Log ('beb: ' + $HikBase + ' -> ' + $res.r.code)\r\n                    $body = '{\"ok\":true,\"dev\":' + $(if ($res.r.ok) { 'true' } else { 'false' }) + ',\"code\":' + $res.r.code + ',\"base\":' + (JS $HikBase) + ',\"time\":' + (JS $res.t) + '}'\r\n                }\r\n            }\r\n            elseif ($path -like '/hik/ev?*') {\r\n                $f = Q $path 'from'; $t2 = Q $path 'to'; $pos = [int]('0' + (Q $path 'pos'))\r\n                $rx = '^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d[+-]\\d\\d:\\d\\d$'\r\n                if ($f -notmatch $rx -or $t2 -notmatch $rx) { $body = '{\"ok\":false,\"err\":\"time\"}' }\r\n                else {\r\n                    $q = '{\"AcsEventCond\":{\"searchID\":\"pa' + [DateTime]::Now.Ticks + '\",\"searchResultPosition\":' + $pos + ',\"maxResults\":30,\"major\":5,\"minor\":0,\"startTime\":\"' + $f + '\",\"endTime\":\"' + $t2 + '\"}}'\r\n                    $x = Hik 'POST' '/ISAPI/AccessControl/AcsEvent?format=json' $q 'application/json'\r\n                    $body = '{\"ok\":' + $(if ($x.ok) { 'true' } else { 'false' }) + ',\"code\":' + $x.code + ',\"d\":' + (Raw $x.txt) + '}'\r\n                }\r\n            }\r\n            elseif ($path -like '/hik/users*') {\r\n                $pos = [int]('0' + (Q $path 'pos'))\r\n                $q = '{\"UserInfoSearchCond\":{\"searchID\":\"pu' + [DateTime]::Now.Ticks + '\",\"searchResultPosition\":' + $pos + ',\"maxResults\":30}}'\r\n                $x = Hik 'POST' '/ISAPI/AccessControl/UserInfo/Search?format=json' $q 'application/json'\r\n                $body = '{\"ok\":' + $(if ($x.ok) { 'true' } else { 'false' }) + ',\"code\":' + $x.code + ',\"d\":' + (Raw $x.txt) + '}'\r\n            }\r\n            elseif ($path -like '/hik/user?*') {\r\n                $emp = Q $path 'emp'; $on = (Q $path 'on') -eq '1'\r\n                if ($emp -notmatch '^[A-Za-z0-9_\\-]{1,32}$') { $body = '{\"ok\":false,\"err\":\"emp\"}' }\r\n                else {\r\n                    $q = '{\"UserInfoSearchCond\":{\"searchID\":\"pe' + [DateTime]::Now.Ticks + '\",\"searchResultPosition\":0,\"maxResults\":1,\"EmployeeNoList\":[{\"employeeNo\":\"' + $emp + '\"}]}}'\r\n                    $x = Hik 'POST' '/ISAPI/AccessControl/UserInfo/Search?format=json' $q 'application/json'\r\n                    $nm = ''; $ut = 'normal'\r\n                    try { $o = $x.txt | ConvertFrom-Json; $ui = @($o.UserInfoSearch.UserInfo)[0]; if ($ui) { $nm = [string]$ui.name; if ($ui.userType) { $ut = [string]$ui.userType } } } catch { }\r\n                    if (-not $x.ok -or -not $nm) { $body = '{\"ok\":false,\"err\":\"nouser\",\"code\":' + $x.code + '}' }\r\n                    else {\r\n                        $v = if ($on) { '{\"enable\":true,\"beginTime\":\"2020-01-01T00:00:00\",\"endTime\":\"2037-12-31T23:59:59\",\"timeType\":\"local\"}' } else { '{\"enable\":false,\"beginTime\":\"2020-01-01T00:00:00\",\"endTime\":\"2020-01-02T00:00:00\",\"timeType\":\"local\"}' }\r\n                        $q = '{\"UserInfo\":{\"employeeNo\":\"' + $emp + '\",\"name\":' + (JS $nm) + ',\"userType\":\"' + $ut + '\",\"Valid\":' + $v + '}}'\r\n                        $x = Hik 'PUT' '/ISAPI/AccessControl/UserInfo/Modify?format=json' $q 'application/json'\r\n                        Log ('porte-cle ' + $emp + ' -> ' + $(if ($on) { 'ye7ell' } else { 'mewgouf' }) + ' : ' + $x.code)\r\n                        $body = '{\"ok\":' + $(if ($x.ok) { 'true' } else { 'false' }) + ',\"code\":' + $x.code + ',\"d\":' + (Raw $x.txt) + '}'\r\n                    }\r\n                }\r\n            }\r\n            elseif ($path -like '/hik/face?*') {\r\n                $emp = Q $path 'emp'; $url = Q $path 'url'\r\n                if ($emp -notmatch '^[A-Za-z0-9_\\-]{1,32}$' -or -not $url.StartsWith('https://res.cloudinary.com/')) { $body = '{\"ok\":false,\"err\":\"arg\"}' }\r\n                else {\r\n                    $img = $null\r\n                    try { $wc = New-Object System.Net.WebClient; $img = $wc.DownloadData($url); $wc.Dispose() } catch { $img = $null }\r\n                    if (-not $img -or $img.Length -lt 500) { $body = '{\"ok\":false,\"err\":\"img\"}' }\r\n                    else {\r\n                        $bd = 'pa' + [DateTime]::Now.Ticks\r\n                        $js = '{\"faceLibType\":\"blackFD\",\"FDID\":\"1\",\"FPID\":\"' + $emp + '\"}'\r\n                        $a = [System.Text.Encoding]::UTF8.GetBytes(\"--$bd`r`nContent-Disposition: form-data; name=`\"FaceDataRecord`\";`r`nContent-Type: application/json`r`nContent-Length: $($js.Length)`r`n`r`n$js`r`n--$bd`r`nContent-Disposition: form-data; name=`\"img`\"; filename=`\"face.jpg`\";`r`nContent-Type: image/jpeg`r`nContent-Length: $($img.Length)`r`n`r`n\")\r\n                        $z = [System.Text.Encoding]::UTF8.GetBytes(\"`r`n--$bd--`r`n\")\r\n                        $ms = New-Object System.IO.MemoryStream\r\n                        $ms.Write($a, 0, $a.Length); $ms.Write($img, 0, $img.Length); $ms.Write($z, 0, $z.Length)\r\n                        $all = $ms.ToArray(); $ms.Dispose()\r\n                        $x = HikB 'PUT' '/ISAPI/Intelligent/FDLib/FDSetUp?format=json' $all ('multipart/form-data; boundary=' + $bd)\r\n                        if (-not $x.ok) { $x = HikB 'POST' '/ISAPI/Intelligent/FDLib/FaceDataRecord?format=json' $all ('multipart/form-data; boundary=' + $bd) }\r\n                        Log ('wejh ' + $emp + ' -> ' + $x.code)\r\n                        $body = '{\"ok\":' + $(if ($x.ok) { 'true' } else { 'false' }) + ',\"code\":' + $x.code + ',\"d\":' + (Raw $x.txt) + '}'\r\n                    }\r\n                }\r\n            }\r\n            elseif ($path -like '/hik/open*') {\r\n                $q = '<?xml version=\"1.0\" encoding=\"UTF-8\"?><RemoteControlDoor version=\"2.0\" xmlns=\"http://www.isapi.org/ver20/XMLSchema\"><cmd>open</cmd></RemoteControlDoor>'\r\n                $x = Hik 'PUT' '/ISAPI/AccessControl/RemoteControl/door/1' $q 'application/xml'\r\n                Log ('fat7 el-beb -> ' + $x.code)\r\n                $body = '{\"ok\":' + $(if ($x.ok) { 'true' } else { 'false' }) + ',\"code\":' + $x.code + '}'\r\n            }\r\n            else { $code = '404 Not Found'; $body = '{\"ok\":false}' }\r\n            $ao = if ($origin) { $origin } else { 'null' }\r\n            $enc = [System.Text.Encoding]::UTF8\r\n            $hdr = \"HTTP/1.1 $code`r`nContent-Type: application/json; charset=utf-8`r`nAccess-Control-Allow-Origin: $ao`r`nAccess-Control-Allow-Methods: GET, POST, OPTIONS`r`nAccess-Control-Allow-Headers: *`r`nAccess-Control-Allow-Private-Network: true`r`nVary: Origin`r`nCache-Control: no-store`r`nContent-Length: $($enc.GetByteCount($body))`r`nConnection: close`r`n`r`n\"\r\n            $out = $enc.GetBytes($hdr + $body)\r\n            $s.Write($out, 0, $out.Length); $s.Flush()\r\n        }\r\n    } catch { Log ('erreur: ' + $_.Exception.Message) } finally { if ($c) { $c.Close() } }\r\n}\r\n", CMD = "@echo off\r\ntitle Jisr el-Kasa v3 - P'tit Ange\r\necho.\r\necho   ==============================================\r\necho      Jisr el-Kasa v3 - P'tit Ange (installation)\r\necho   ==============================================\r\necho.\r\nset \"D=%LOCALAPPDATA%\\PtitAnge\"\r\nset \"SU=%APPDATA%\\Microsoft\\Windows\\Start Menu\\Programs\\Startup\"\r\nif not exist \"%D%\" mkdir \"%D%\"\r\nif not exist \"%~dp0jisr_kasa.ps1\" (\r\n  echo   [X] jisr_kasa.ps1 ma l9inech - 7ottou fi nafs el-dossier m3a hal-fichier\r\n  echo.\r\n  pause\r\n  exit /b\r\n)\r\ncopy /y \"%~dp0jisr_kasa.ps1\" \"%D%\\jisr_kasa.ps1\" >nul\r\necho   [1] el-jisr t7at fi %D%\r\n\r\nrem -- n7iw el-jisr el-9dim (v1/v2) w el-raccourcis el-9dom mta3 el-demarrage\r\npowershell -NoProfile -Command \"Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'powershell.exe' -and $_.ProcessId -ne $PID -and $_.CommandLine -like '*jisr_kasa*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }\" >nul 2>&1\r\nfor %%F in (\"%SU%\\*jisr*\") do if /i not \"%%~nxF\"==\"jisr_kasa_start.cmd\" del /q \"%%F\" >nul 2>&1\r\n\r\nrem -- yechte3el wa7dou m3a Windows\r\n> \"%SU%\\jisr_kasa_start.cmd\" echo @echo off\r\n>> \"%SU%\\jisr_kasa_start.cmd\" echo start \"\" /min powershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"%D%\\jisr_kasa.ps1\"\r\necho   [2] yechte3el wa7dou m3a Windows\r\nstart \"\" /min powershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"%D%\\jisr_kasa.ps1\"\r\necho   [3] el-jisr yekhdem tawa\r\necho.\r\necho   [OK] Ro7 lel-tatbi9a: \"Kasa\" - lazem yetla3 \"jisr 7ay\"\r\necho.\r\ntimeout /t 8\r\n";
     var OUT = { expense:1, refund:1, withdraw:1 }, IN = { deposit:1 };
     function E(id){ return document.getElementById(id); }
     function esc(x){ return String(x == null ? '' : x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
@@ -115099,7 +115102,7 @@ function printAugustList() {
     var BRH = { at:0, ok:false, v:0, cfg:false, dev:false, time:'', base:'', user:'' }, R = { on:false, busy:false, st:null, seen:{}, dc:{}, tried:{}, uAt:0, sAt:0, pAt:0, cmdB:false, abB:false };
     function probe(){
         if(!admin() || MOBILE || !cashPC()) return Promise.resolve(BRH);
-        return get('/ping', 4000).then(function(j){ BRH.v = +j.v || 1; if(BRH.v < 3){ BRH.ok = true; BRH.cfg = false; BRH.dev = false; return null; } return get('/hik/ping', 12000); })
+        return get('/ping', 4000).then(function(j){ BRH.v = +j.v || 1; BRH.f = +j.f || 0; if(BRH.v < 3){ BRH.ok = true; BRH.cfg = false; BRH.dev = false; return null; } return get('/hik/ping', 12000); })
             .then(function(j){ if(j){ BRH.ok = true; BRH.cfg = !!j.cfg; BRH.dev = !!j.dev; BRH.time = j.time || ''; BRH.base = j.base || ''; BRH.user = j.user || ''; BRH.code = j.code || 0; } }, function(){ BRH.ok = false; BRH.v = 0; BRH.dev = false; })
             .then(function(){ BRH.at = Date.now(); if(E('hkM')) hkDraw(); return BRH; });
     }
@@ -115124,6 +115127,7 @@ function printAugustList() {
         if(!R.busy && now - R.pAt >= gapMs){ R.pAt = now; poll(); }
         if(!R.busy && now - R.uAt > 600000){ R.uAt = now; syncUsers(); }
         if(!R.busy && now - R.sAt > 60000 && R.uOk){ R.sAt = now; syncBlocks(); }
+        if(!R.busy && now - (R.fAt || 0) > 120000 && R.uOk && BRH.f){ R.fAt = now; syncFaces(); }
         if(now - (R.prAt || 0) > 6 * 3600000){ R.prAt = now; prune(); }
     }
 
@@ -115194,7 +115198,7 @@ function printAugustList() {
             if(i === today()) await absCheck(s, cid, i, hm);
             if(fresh){
                 once(H + 'day/' + i + '/' + cid + '/nIn', function(){ try{ pushParentNotif(famOf(s), '✅ وصول ' + (s.name || '') + ' للروضة', '🕒 ' + hm + ' — نهارك زين 🌸', '🏫'); }catch(e){} });
-                try{ db.ref(P + 'tah/_tvx/hello').set({ n:s.name || '', f:first(s.name), id:cid + '_' + ts, at:Date.now() }); }catch(e){}
+                try{ var ph = kidPh(s); db.ref(P + 'tah/_tvx/hello').set({ n:s.name || '', f:first(s.name), id:cid + '_' + ts, at:Date.now(), p:(ph && s.photoConsent === 'all') ? ph.replace('/upload/', '/upload/c_fill,g_face,w_360,h_360,q_auto/') : null }); }catch(e){}
             }
             return;
         }
@@ -115205,6 +115209,7 @@ function printAugustList() {
             if(fresh) once(H + 'day/' + i + '/' + cid + '/nOut', function(){ try{ pushParentNotif(famOf(s), '👋 خروج ' + (s.name || '') + ' من الروضة', '🕒 ' + hm + ' — بالسلامة 🌸', '🏠'); }catch(e){} });
         }
     }
+    function kidPh(s){ var p = ''; try{ p = (typeof photoOf === 'function') ? photoOf(s) : (s.photo || ''); }catch(e){} return /^https:\/\/res\.cloudinary\.com\//.test(p || '') ? p : ''; }
     /* علامة وحدة برك (حتّى كان زوز كمبيوترات) */
     function once(path, fn){ return db.ref(path).transaction(function(v){ return v ? undefined : Date.now(); }).then(function(r){ if(r && r.committed) fn(); }).catch(function(){}); }
     async function attIn(s, cid, i, hm, ts){
@@ -115297,6 +115302,23 @@ function printAugustList() {
                 var j = await get('/hik/user?emp=' + encodeURIComponent(l.e) + '&on=' + (want ? 1 : 0), 15000).catch(function(){ return null; });
                 if(j && j.ok){ u.en = want; await db.ref(H + 'users/' + ks[n] + '/en').set(want); }
                 db.ref(H + 'dsync/' + key(l.id)).set({ on:want, ok:!!(j && j.ok), code:(j && j.code) || 0, at:Date.now() }).catch(function(){});
+            }
+        }catch(e){}
+        R.busy = false;
+    }
+    /* ── 🙂 صورة الطفل (Cloudinary) ← وجهو في الجهاز ── */
+    async function syncFaces(){
+        R.busy = true;
+        try{
+            var F = (await db.ref(H + 'face').once('value')).val() || {}, ks = Object.keys(LINK), n = 0;
+            for(var k = 0; k < ks.length && n < 10; k++){
+                var l = LINK[ks[k]]; if(!l || l.t !== 'k') continue;
+                var s = kid(l.id), u = s && kidPh(s); if(!u) continue;
+                var f = F[key(l.id)];
+                if(f && f.u === u && (f.ok || Date.now() - (+f.at || 0) < 6 * 3600000)) continue;
+                n++;
+                var j = await get('/hik/face?emp=' + encodeURIComponent(l.e) + '&url=' + encodeURIComponent(u.replace('/upload/', '/upload/c_fill,g_face,w_480,h_640,q_80,f_jpg/')), 25000).catch(function(){ return null; });
+                await db.ref(H + 'face/' + key(l.id)).set({ u:u, ok:!!(j && j.ok), code:(j && j.code) || 0, at:Date.now() });
             }
         }catch(e){}
         R.busy = false;
@@ -115616,7 +115638,7 @@ function printAugustList() {
         var o = document.createElement('div'); o.id = 'hkTvHi';
         o.style.cssText = 'position:fixed;inset:0;z-index:2147483600;display:flex;align-items:center;justify-content:center;background:rgba(40,10,60,.55);font-family:Cairo,sans-serif;direction:rtl;opacity:0;transition:opacity .4s;';
         o.innerHTML = '<div style="background:linear-gradient(135deg,#fff,#fde7f3);border-radius:40px;padding:40px 70px;text-align:center;box-shadow:0 30px 80px rgba(0,0,0,.4);transform:scale(.85);transition:transform .5s cubic-bezier(.2,1.6,.4,1);">'
-            + '<div style="font-size:90px;line-height:1.1;">🎈👋</div>'
+            + (v.p ? '<img src="' + esc(v.p) + '" style="width:190px;height:190px;border-radius:50%;object-fit:cover;border:8px solid #fff;box-shadow:0 10px 30px rgba(173,20,87,.35);">' : '<div style="font-size:90px;line-height:1.1;">🎈👋</div>')
             + '<div style="font-size:46px;font-weight:900;color:#ad1457;margin-top:6px;">مرحبا</div>'
             + '<div style="font-size:72px;font-weight:900;color:#4a148c;line-height:1.3;">' + esc(v.n || v.f) + '</div>'
             + '<div style="font-size:30px;color:#7b1fa2;margin-top:6px;">نهارك زين 🌸</div></div>';
@@ -115638,6 +115660,235 @@ function printAugustList() {
     setInterval(function(){ try{ if(admin()){ homeCard(); alertPop(); } }catch(e){} }, 30000);
     try{ firebase.auth().onAuthStateChanged(function(){ PB.fam = ''; R.on = false; R.st = null; }); }catch(e){}
     window._hikDbg = function(){ return { BRH:BRH, R:R, HB:HB, LINK:LINK, USERS:USERS, DAY:DAY }; };
+})();
+</script>
+<!-- ══ 📸 صورة الطفل v1: تضغط على الصورة ← 📷 صوّر / 🖼️ اختار / 🔍 كبّر / ↩️ القديمة / 🗑️ • ✂️ قصّ في دائرة • ☁️ Cloudinary (Firebase ياخو الرابط برك) • 📸 جلسة تصوير للقسم • ☁️ نقل الصور القديمة • الإدارة برك ══ -->
+<script>
+(function(){
+    if(window._kidPhV1) return;
+    window._kidPhV1 = 1;
+    /* photos/{id}          = رابط Cloudinary (قبل كان data:image)
+       tah/_kph/{id}        = { prev:[روابط قديمة], at, by }   ← ↩️ رجّع القديمة
+       الوليّ: إشعار «📸 تصويرة … تبدّلت» • التلفاز: «مرحبا» بالصورة (كان موافق) • جهاز الباب: الوجه يتبعث وحدو (🔑 الباب) */
+    var P = 'GestionPetitAnge/';
+    function E(id){ return document.getElementById(id); }
+    function esc(x){ return String(x == null ? '' : x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+    function q(x){ return esc(JSON.stringify(String(x == null ? '' : x))); }
+    function S(){ try{ return (typeof settings !== 'undefined' && settings) || {}; }catch(e){ return {}; } }
+    function stu(){ try{ return (typeof students !== 'undefined' && students) || []; }catch(e){ return []; } }
+    function kid(id){ return stu().filter(function(s){ return s && String(s.id) === String(id); })[0] || null; }
+    function clsOf(s){ return (s && s.life && s.life.cls) || 'بلا قسم'; }
+    function famOf(s){ try{ if(typeof famKeyOf === 'function') return String(famKeyOf(s)); }catch(e){} return String((s && (s.familyId || s.id)) || ''); }
+    function admin(){ return !!window._isAdmin; }
+    function CLD(){ var c = S().cld || {}; return { cloud:c.cloud || 'zd2fqkdb', preset:c.preset || 'ptitange_mahf' }; }
+    function phOf(s){ try{ return (typeof photoOf === 'function' ? photoOf(s) : s && s.photo) || ''; }catch(e){ return (s && s.photo) || ''; } }
+    function isUrl(x){ return /^https:\/\//.test(String(x || '')); }
+    function toast(t, c){ var d = document.createElement('div'); d.style.cssText = 'position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:2147483647;background:' + (c || '#2e7d32') + ';color:#fff;padding:12px 20px;border-radius:14px;font-family:Cairo,sans-serif;font-weight:900;font-size:14px;direction:rtl;box-shadow:0 6px 20px rgba(0,0,0,.25);max-width:92vw;text-align:center;'; d.innerHTML = t; document.body.appendChild(d); setTimeout(function(){ d.remove(); }, 3200); }
+    function sheet(id, inner, z){
+        var old = E(id); if(old) old.remove();
+        var m = document.createElement('div'); m.id = id;
+        m.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:' + (z || 2147483450) + ';display:flex;align-items:flex-end;justify-content:center;font-family:Cairo,sans-serif;direction:rtl;';
+        m.onclick = function(e){ if(e.target === m) m.remove(); };
+        m.innerHTML = '<div style="background:#fff;border-radius:24px 24px 0 0;width:520px;max-width:100%;max-height:94vh;overflow:auto;padding:14px 16px calc(18px + env(safe-area-inset-bottom));box-sizing:border-box;">' + inner + '</div>';
+        document.body.appendChild(m); return m;
+    }
+    function avatar(s, sz){
+        var p = phOf(s);
+        return p ? '<img src="' + esc(p) + '" style="width:' + sz + 'px;height:' + sz + 'px;border-radius:50%;object-fit:cover;border:3px solid #fff;box-shadow:0 3px 12px rgba(0,0,0,.15);">'
+                 : '<div style="width:' + sz + 'px;height:' + sz + 'px;border-radius:50%;background:' + (s && s.gen === 'ذكر' ? '#e3f2fd' : '#fce4ec') + ';display:flex;align-items:center;justify-content:center;font-size:' + Math.round(sz / 2) + 'px;margin:auto;">' + (s && s.gen === 'ذكر' ? '👦' : '👧') + '</div>';
+    }
+    function rowBtn(ic, t, js, col, bg){ return '<button type="button" onclick="' + js + '" style="width:100%;display:flex;align-items:center;gap:12px;background:' + (bg || '#f7f7f9') + ';border:none;border-radius:14px;padding:13px 14px;margin-top:8px;cursor:pointer;font-family:Cairo;font-size:15px;font-weight:900;color:' + (col || '#333') + ';text-align:right;"><span style="font-size:22px;">' + ic + '</span>' + t + '</button>'; }
+
+    /* ══ ① الورقة: تضغط على صورة الطفل ══ */
+    var PREV = {};
+    window.kidPhoto = function(id){
+        if(!admin()){ var s0 = kid(id), p0 = s0 && phOf(s0); if(p0 && typeof zoomImg === 'function') zoomImg(p0); return; }
+        var s = kid(id); if(!s) return;
+        db.ref(P + 'tah/_kph/' + s.id + '/prev').once('value').then(function(sn){ PREV[s.id] = (sn.val() || []).filter(isUrl); if(E('kphS')) draw(s); }).catch(function(){});
+        draw(s);
+    };
+    function draw(s){
+        var id = q(s.id), p = phOf(s), pv = (PREV[s.id] || []).filter(function(u){ return u !== p; });
+        sheet('kphS', '<div style="width:44px;height:5px;background:#ddd;border-radius:9px;margin:0 auto 12px;"></div>'
+            + '<div style="text-align:center;">' + avatar(s, 110) + '<div style="font-weight:900;font-size:17px;color:#1a365d;margin-top:8px;">' + esc(s.name) + '</div><div style="font-size:12px;color:#999;">' + esc(clsOf(s)) + '</div></div>'
+            + rowBtn('📷', 'صوّر توّا', 'kphPick(' + id + ',1)', '#1565c0', '#e3f2fd')
+            + rowBtn('🖼️', 'اختار من الصور', 'kphPick(' + id + ',0)', '#6a1b9a', '#f3e5f5')
+            + (p ? rowBtn('🔍', 'شوف الصورة بالكبير', 'kphZoom(' + id + ')') : '')
+            + (pv.length ? rowBtn('↩️', 'رجّع القديمة', 'kphUndo(' + id + ')', '#e65100', '#fff3e0') : '')
+            + (p ? rowBtn('🗑️', 'نحّي الصورة', 'kphDel(' + id + ')', '#c62828', '#ffebee') : '')
+            + rowBtn('📸', 'جلسة تصوير للقسم «' + esc(clsOf(s)) + '»', 'kphSess(' + q(clsOf(s)) + ')', '#2e7d32', '#e8f5e9'));
+    }
+    window.kphZoom = function(id){ var s = kid(id), p = s && phOf(s); if(!p) return; var m = E('kphS'); if(m) m.remove(); if(typeof zoomImg === 'function') zoomImg(p); else window.open(p, '_blank'); };
+    window.kphPick = function(id, cam){
+        var i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; if(cam) i.setAttribute('capture', 'environment');
+        i.style.cssText = 'position:fixed;left:-9999px;'; document.body.appendChild(i);
+        i.onchange = function(){ var f = i.files && i.files[0]; i.remove(); if(f) crop(id, f); };
+        i.click();
+    };
+
+    /* ══ ② ✂️ القصّ في دائرة (تحرّك بصبعك + تكبير) ══ */
+    var CR = null;
+    function crop(id, file){
+        var s = kid(id); if(!s) return;
+        var url = URL.createObjectURL(file), im = new Image();
+        im.onload = function(){
+            CR = { id:String(id), im:im, url:url, z:1, x:0, y:0, D:300 };
+            var m = sheet('kphC', '<div style="font-weight:900;font-size:16px;color:#1a365d;text-align:center;">✂️ ' + esc(s.name) + '</div>'
+                + '<div style="font-size:12px;color:#888;text-align:center;margin-bottom:8px;">حرّك الصورة بصبعك باش الوجه يجي في الوسط</div>'
+                + '<div style="position:relative;width:300px;height:300px;margin:auto;touch-action:none;border-radius:18px;overflow:hidden;background:#222;">'
+                + '<canvas id="kphCv" width="600" height="600" style="width:300px;height:300px;display:block;"></canvas>'
+                + '<div style="position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at center,transparent 0,transparent 148px,rgba(0,0,0,.55) 150px);"></div>'
+                + '<div style="position:absolute;inset:2px;border:3px dashed rgba(255,255,255,.8);border-radius:50%;pointer-events:none;"></div></div>'
+                + '<div style="display:flex;align-items:center;gap:10px;margin:12px 6px 0;"><span>➖</span><input id="kphZ" type="range" min="1" max="4" step="0.01" value="1" style="flex:1;"><span>➕</span></div>'
+                + '<div style="display:flex;gap:8px;margin-top:14px;">'
+                + '<button type="button" id="kphOk" onclick="kphSave()" style="flex:2;background:linear-gradient(135deg,#2e7d32,#1b5e20);color:#fff;border:none;border-radius:14px;padding:14px;font-weight:900;font-family:Cairo;font-size:15.5px;cursor:pointer;">✅ احفظ</button>'
+                + '<button type="button" onclick="kphCancel()" style="flex:1;background:#eceff1;color:#455a64;border:none;border-radius:14px;padding:14px;font-weight:900;font-family:Cairo;font-size:15px;cursor:pointer;">إلغاء</button></div>', 2147483460);
+            m.onclick = null;
+            var cv = E('kphCv'), z = E('kphZ'), drag = null;
+            z.oninput = function(){ CR.z = +z.value; paint(); };
+            cv.onpointerdown = function(e){ drag = { x:e.clientX, y:e.clientY, ox:CR.x, oy:CR.y }; try{ cv.setPointerCapture(e.pointerId); }catch(er){} };
+            cv.onpointermove = function(e){ if(!drag) return; CR.x = drag.ox + (e.clientX - drag.x) * 2; CR.y = drag.oy + (e.clientY - drag.y) * 2; paint(); };
+            cv.onpointerup = cv.onpointercancel = function(){ drag = null; };
+            cv.addEventListener('wheel', function(e){ e.preventDefault(); CR.z = Math.max(1, Math.min(4, CR.z * (e.deltaY < 0 ? 1.06 : 0.94))); z.value = CR.z; paint(); }, { passive:false });
+            paint();
+        };
+        im.onerror = function(){ toast('❌ الصورة ما تحلّتش', '#c62828'); };
+        im.src = url;
+    }
+    function geo(){
+        var im = CR.im, b = Math.max(600 / im.naturalWidth, 600 / im.naturalHeight) * CR.z, w = im.naturalWidth * b, h = im.naturalHeight * b;
+        var mx = (w - 600) / 2, my = (h - 600) / 2; CR.x = Math.max(-mx, Math.min(mx, CR.x)); CR.y = Math.max(-my, Math.min(my, CR.y));
+        return { x:(600 - w) / 2 + CR.x, y:(600 - h) / 2 + CR.y, w:w, h:h };
+    }
+    function paint(){ var cv = E('kphCv'); if(!cv || !CR) return; var g = geo(), c = cv.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, 600, 600); c.drawImage(CR.im, g.x, g.y, g.w, g.h); }
+    window.kphCancel = function(){ var m = E('kphC'); if(m) m.remove(); if(CR) URL.revokeObjectURL(CR.url); CR = null; };
+    window.kphSave = function(){
+        if(!CR) return; var cv = E('kphCv'), b = E('kphOk'); if(b){ b.disabled = true; b.textContent = '⏳ يتحمّل…'; }
+        var id = CR.id;
+        cv.toBlob(function(blob){
+            save(id, blob, 'new').then(function(u){
+                window.kphCancel(); var m = E('kphS'); if(m) m.remove();
+                toast('📸 الصورة تبدّلت ✅');
+                if(SESS && SESS.on) sessNext(1);
+            }, function(e){ if(b){ b.disabled = false; b.textContent = '✅ احفظ'; } toast('❌ ما تحمّلتش (' + esc(e && e.message || 'réseau') + ') — عاود', '#c62828'); });
+        }, 'image/jpeg', 0.86);
+    };
+
+    /* ══ ③ ☁️ Cloudinary ← photos/{id} = الرابط ══ */
+    function upload(blob, id){
+        var c = CLD(), fd = new FormData();
+        fd.append('file', blob, 'kid_' + id + '.jpg'); fd.append('upload_preset', c.preset); fd.append('folder', 'ptitange/kids');
+        return fetch('https://api.cloudinary.com/v1_1/' + c.cloud + '/image/upload', { method:'POST', body:fd }).then(function(r){ return r.json(); }).then(function(j){
+            if(!j || !j.secure_url) throw new Error((j && j.error && j.error.message) || 'cloudinary');
+            return j.secure_url;
+        });
+    }
+    function setLocal(s, u){ if(!s) return; s.photo = u || ''; try{ (window._photos || (window._photos = {}))[s.id] = u || null; }catch(e){} refresh(); }
+    function refresh(){ try{ if(typeof window.renderChildrenModalData === 'function' && E('children-container')) window.renderChildrenModalData(); }catch(e){} if(SESS && SESS.on) sessDraw(); }
+    function save(id, blob, kind){
+        var s = kid(id); if(!s) return Promise.reject(new Error('?'));
+        var old = phOf(s);
+        return upload(blob, id).then(function(u){
+            var prev = (PREV[s.id] || []).slice(); if(isUrl(old) && prev.indexOf(old) === -1) prev.unshift(old); prev = prev.filter(function(x){ return x !== u; }).slice(0, 3); PREV[s.id] = prev;
+            var up = {}; up[P + 'photos/' + s.id] = u; up[P + 'tah/_kph/' + s.id] = { prev:prev, at:Date.now(), by:'الإدارة' };
+            if(s.firebaseKey) up[P + 'students/' + s.firebaseKey + '/photo'] = null;
+            return db.ref().update(up).then(function(){
+                setLocal(s, u);
+                if(kind === 'new'){ try{ if(typeof pushParentNotif === 'function') pushParentNotif(famOf(s), '📸 تصويرة ' + (s.name || '') + ' تبدّلت', 'شوفها في تطبيقتك 🌸', '📸'); }catch(e){} }
+                return u;
+            });
+        });
+    }
+    window.kphUndo = function(id){
+        var s = kid(id), pv = (PREV[id] || []).filter(function(u){ return u !== phOf(s); }); if(!s || !pv.length) return;
+        var u = pv[0], cur = phOf(s), rest = pv.slice(1); if(isUrl(cur)) rest.unshift(cur); PREV[id] = rest.slice(0, 3);
+        var up = {}; up[P + 'photos/' + s.id] = u; up[P + 'tah/_kph/' + s.id + '/prev'] = PREV[id];
+        db.ref().update(up).then(function(){ setLocal(s, u); var m = E('kphS'); if(m) m.remove(); toast('↩️ رجعت القديمة'); });
+    };
+    window.kphDel = function(id){
+        var s = kid(id); if(!s || !confirm('نحّيو تصويرة ' + (s.name || '') + '؟')) return;
+        var cur = phOf(s), pv = (PREV[id] || []).slice(); if(isUrl(cur) && pv.indexOf(cur) === -1) pv.unshift(cur); PREV[id] = pv.slice(0, 3);
+        var up = {}; up[P + 'photos/' + s.id] = null; up[P + 'tah/_kph/' + s.id + '/prev'] = PREV[id]; if(s.firebaseKey) up[P + 'students/' + s.firebaseKey + '/photo'] = null;
+        db.ref().update(up).then(function(){ setLocal(s, ''); var m = E('kphS'); if(m) m.remove(); toast('🗑️ تنحّات'); });
+    };
+
+    /* ══ ④ 📸 جلسة تصوير للقسم ══ */
+    var SESS = null;
+    function classes(){ var o = {}; stu().forEach(function(s){ if(!s || s.archived) return; var c = clsOf(s); o[c] = o[c] || { n:0, miss:0 }; o[c].n++; if(!phOf(s)) o[c].miss++; }); return o; }
+    window.kphSess = function(cls){
+        var m = E('kphS'); if(m) m.remove();
+        if(!cls){
+            var C = classes(), ks = Object.keys(C).sort();
+            sheet('kphSS', '<div style="font-weight:900;font-size:17px;color:#2e7d32;text-align:center;margin-bottom:6px;">📸 جلسة تصوير</div><div style="font-size:12.5px;color:#888;text-align:center;">اختار القسم — الأطفال اللي ما عندهمش صورة يجيو الأوّلين</div>'
+                + ks.map(function(c){ return rowBtn('🏫', esc(c) + ' <span style="font-weight:400;color:#888;font-size:12.5px;margin-right:auto;">' + C[c].n + ' طفل' + (C[c].miss ? ' • <b style="color:#e65100;">' + C[c].miss + ' بلا صورة</b>' : ' • ✅') + '</span>', 'kphSess(' + q(c) + ')'); }).join('')
+                + mig());
+            return;
+        }
+        var L = stu().filter(function(s){ return s && !s.archived && clsOf(s) === cls; }).sort(function(a, b){ var x = phOf(a) ? 1 : 0, y = phOf(b) ? 1 : 0; return x - y || String(a.name).localeCompare(String(b.name), 'ar'); });
+        if(!L.length) return;
+        var o = E('kphSS'); if(o) o.remove();
+        SESS = { on:true, cls:cls, ids:L.map(function(s){ return String(s.id); }), i:0, done:{} };
+        sessDraw();
+    };
+    function sessDraw(){
+        if(!SESS || !SESS.on) return;
+        var s = kid(SESS.ids[SESS.i]); if(!s) return;
+        var n = SESS.ids.length, dn = Object.keys(SESS.done).length, id = q(s.id);
+        var m = sheet('kphSE', '<div style="display:flex;justify-content:space-between;align-items:center;"><b style="color:#2e7d32;">📸 ' + esc(SESS.cls) + '</b><span style="font-size:13px;color:#888;">' + (SESS.i + 1) + ' / ' + n + ' • ✅ ' + dn + '</span><span onclick="kphSessEnd()" style="cursor:pointer;font-size:24px;color:#999;">×</span></div>'
+            + '<div style="height:6px;background:#eee;border-radius:9px;margin:8px 0 14px;overflow:hidden;"><div style="height:100%;width:' + Math.round((SESS.i + 1) * 100 / n) + '%;background:#66bb6a;"></div></div>'
+            + '<div style="text-align:center;">' + avatar(s, 150) + '<div style="font-weight:900;font-size:22px;color:#1a365d;margin-top:10px;">' + esc(s.name) + '</div>'
+            + '<div style="font-size:12.5px;color:' + (phOf(s) ? '#2e7d32' : '#e65100') + ';">' + (SESS.done[s.id] ? '✅ تصوّر توّا' : phOf(s) ? 'عندو صورة' : 'ما عندوش صورة') + '</div></div>'
+            + '<button type="button" onclick="kphPick(' + id + ',1)" style="width:100%;background:linear-gradient(135deg,#1565c0,#0d47a1);color:#fff;border:none;border-radius:16px;padding:16px;margin-top:16px;font-weight:900;font-family:Cairo;font-size:17px;cursor:pointer;">📷 صوّر</button>'
+            + '<div style="display:flex;gap:8px;margin-top:8px;">'
+            + '<button type="button" onclick="kphSessGo(-1)" ' + (SESS.i ? '' : 'disabled ') + 'style="flex:1;background:#eceff1;color:#455a64;border:none;border-radius:14px;padding:12px;font-weight:900;font-family:Cairo;font-size:14px;cursor:pointer;">⏮️ اللي قبلو</button>'
+            + '<button type="button" onclick="kphPick(' + id + ',0)" style="flex:1;background:#f3e5f5;color:#6a1b9a;border:none;border-radius:14px;padding:12px;font-weight:900;font-family:Cairo;font-size:14px;cursor:pointer;">🖼️ الصور</button>'
+            + '<button type="button" onclick="kphSessGo(1)" style="flex:1;background:#e8f5e9;color:#2e7d32;border:none;border-radius:14px;padding:12px;font-weight:900;font-family:Cairo;font-size:14px;cursor:pointer;">' + (SESS.i + 1 < n ? 'التالي ⏭️' : 'كمّلنا ✅') + '</button></div>', 2147483440);
+        m.onclick = null;
+    }
+    function sessNext(saved){ if(!SESS) return; if(saved) SESS.done[SESS.ids[SESS.i]] = 1; window.kphSessGo(1); }
+    window.kphSessGo = function(d){
+        if(!SESS) return; var j = SESS.i + d;
+        if(j >= SESS.ids.length){ var n = Object.keys(SESS.done).length; window.kphSessEnd(); toast('🎉 كمّلنا القسم — ' + n + ' صورة جديدة'); return; }
+        SESS.i = Math.max(0, j); sessDraw();
+    };
+    window.kphSessEnd = function(){ if(SESS) SESS.on = false; SESS = null; var m = E('kphSE'); if(m) m.remove(); };
+
+    /* ══ ⑤ ☁️ نقل الصور القديمة (data:image في Firebase) لـCloudinary ══ */
+    function oldOnes(){ var ph = window._photos || {}; return stu().filter(function(s){ if(!s) return false; var p = ph[s.id]; p = (typeof p === 'string') ? p : (p && p.d) || ''; if(!p && /^data:image\//.test(s.photo || '')) p = s.photo; return /^data:image\//.test(p); }); }
+    var MIG = null;
+    function mig(){
+        var n = oldOnes().length; if(!n && !MIG) return '';
+        return '<div id="kphMig" style="background:#e3f2fd;border-radius:14px;padding:11px 12px;margin-top:14px;font-size:13px;color:#0d47a1;line-height:1.8;">'
+            + (MIG ? '☁️ نقل الصور… <b>' + MIG.i + ' / ' + MIG.n + '</b>' + (MIG.err ? ' • ❌ ' + MIG.err : '') + (MIG.i >= MIG.n ? ' — ✅ كمّل' : '')
+                   : '☁️ <b>' + n + '</b> صورة قديمة مخزّنة داخل Firebase (تثقّل التطبيقة). ننقلوهم لـCloudinary؟' + '<button type="button" onclick="kphMig()" style="width:100%;margin-top:6px;background:#1565c0;color:#fff;border:none;border-radius:11px;padding:11px;font-weight:900;font-family:Cairo;font-size:14px;cursor:pointer;">☁️ انقل الكلّ</button>')
+            + '</div>';
+    }
+    function migPaint(){ var d = E('kphMig'); if(d) d.outerHTML = mig(); }
+    window.kphMig = function(){
+        if(MIG && MIG.run) return;
+        var L = oldOnes(); MIG = { run:true, n:L.length, i:0, err:0 }; migPaint();
+        var step = function(){
+            if(MIG.i >= L.length){ MIG.run = false; migPaint(); toast('☁️ الصور الكلّ في Cloudinary ✅'); return; }
+            var s = L[MIG.i], ph = (window._photos || {})[s.id]; ph = (typeof ph === 'string') ? ph : (ph && ph.d) || s.photo;
+            fetch(ph).then(function(r){ return r.blob(); }).then(function(b){ return save(s.id, b, 'mig'); }).catch(function(){ MIG.err++; })
+                .then(function(){ MIG.i++; migPaint(); setTimeout(step, 150); });
+        };
+        step();
+    };
+
+    /* ══ ⑥ زرّ «📸 جلسة تصوير» في «👶 الأطفال» ══ */
+    function navEntry(){
+        var g = E('navGroupModal'); if(!g || !admin() || g.querySelector('#kphNavB')) return;
+        var tx = g.textContent || ''; if(tx.indexOf('أطفالي') === -1 || tx.indexOf('ترسيم جديد') === -1) return;
+        var ref = g.querySelector('#hkNavB') || g.querySelector('#cvNavB') || g.querySelector('#tqNavB'); if(!ref || !ref.parentNode) return;
+        var miss = stu().filter(function(s){ return s && !s.archived && !phOf(s); }).length, old = oldOnes().length;
+        var b = document.createElement('button'); b.id = 'kphNavB'; b.type = 'button';
+        b.style.cssText = 'width:100%;display:flex;align-items:center;gap:13px;background:#e8f5e9;border:2px solid #2e7d3233;border-radius:14px;padding:12px 14px;margin-bottom:9px;cursor:pointer;font-family:Cairo;text-align:right;';
+        b.innerHTML = '<span style="font-size:24px;">📸</span><span style="flex:1;"><span style="display:block;font-weight:900;color:#2e7d32;font-size:14.5px;">جلسة تصوير</span><span style="display:block;font-size:11.5px;color:#888;">' + (miss ? miss + ' طفل بلا صورة' : 'كل الأطفال عندهم صورة ✅') + (old ? ' • ☁️ ' + old + ' للنقل' : '') + '</span></span><span style="color:#ccc;font-size:18px;">‹</span>';
+        b.onclick = function(){ var m = E('navGroupModal'); if(m) m.remove(); window.kphSess(''); };
+        ref.parentNode.insertBefore(b, ref.nextSibling);
+    }
+    try{ new MutationObserver(function(){ if(E('navGroupModal')) setTimeout(navEntry, 120); }).observe(document.body, { childList:true }); }catch(e){}
 })();
 </script>
 </body>
