@@ -114817,7 +114817,9 @@ function printAugustList() {
        • كل قطعة أفيش وحدها (1080×1350) و يتبعثو مع بعضهم في رسالة وحدة + نصّ فيه رابط التطبيقة
        • الإدارة تبعث مباشرة • الأنيسة/المسؤولة: «📨 ابعث للإدارة» → الإدارة توافق/تبدّل/ترفض → «📲 ابعث توّا»
        • 🏷️ الختم (20/12): شعار الروضة فوق على اليمين + إسم النشاط + التاريخ على كل صورة/فيديو • «لمن تبعث؟» قبل كل مشاركة
-       • 📸 الألبوم: الأنيسة تختار الأطفال مرّة للألبوم الكلّ • موافقة التصوير (students/{id}/photoConsent):
+       • 📸 صور/فيديو (20/12 v2): الواتساب برك (الافتراضي، ما يترفع شي) • الزوز • التطبيقة برك — «تبعث» تتسجّل كان بعد المشاركة الفعلية • 📜 السجلّ (r.dest, ni, nv, toG) بلا صور و يتمسح
+       • الأنيسة: want = اقتراحها، ck = ثبّتت ما فمّا حدّ بلا موافقة، vids/wvids = روابط الفيديو
+       • موافقة التصوير (students/{id}/photoConsent):
            الكلّ ✅ → القروب + التطبيقة • عايلتو/❔ → التطبيقة برك (parentPhotos + podImg + podLog، يتمسحو بعد 30 يوم) • 🚫 → لازم تتنحّى
        • 📝 ملخّص اليوم (بعد settings.waDayAt، 16:30): نشاط اليوم • الوجبة • النادي • المحفوظة • تذكير غدوة — بلا أسماء، تختار شنوّة يدخل
        • 🍽️ وجبات الأسبوع (mealMenu): أفيش وحدو • الإدارة: كارت من الأحد للإثنين 12:00 كان مازال ما تبعثش (tah/_wa/menuSent/{mon})
@@ -114835,7 +114837,7 @@ function printAugustList() {
     var TPL = {
         free:  { ic:'📢', n:'إعلان', c1:'#7b1fa2', c2:'#ec407a' },
         day:   { ic:'📝', n:'ملخّص اليوم', c1:'#00838f', c2:'#4dd0e1' },
-        album: { ic:'📸', n:'ألبوم صور', c1:'#c2185b', c2:'#ff8a65' },
+        album: { ic:'📸', n:'صور / فيديو', c1:'#c2185b', c2:'#ff8a65' },
         menu:  { ic:'🍽️', n:'وجبات الأسبوع', c1:'#ef6c00', c2:'#ffca28' },
         close: { ic:'🏖️', n:'تسكير / عطلة', c1:'#e65100', c2:'#ffb300' },
         meet:  { ic:'🤝', n:'لقاء الأولياء', c1:'#00695c', c2:'#26a69a' },
@@ -114885,16 +114887,16 @@ function printAugustList() {
     function ls(k, v){ try{ if(v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); }catch(e){ return null; } }
     function toast(t, c){
         var d = document.createElement('div');
-        d.style.cssText = 'position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:2147483647;background:' + (c || '#2e7d32') + ';color:#fff;padding:12px 20px;border-radius:14px;font-family:Cairo,sans-serif;font-weight:900;font-size:14px;direction:rtl;box-shadow:0 6px 20px rgba(0,0,0,.25);max-width:92vw;text-align:center;';
+        d.style.cssText = 'position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:2147483647;background:' + (c || '#2e7d32') + ';color:#fff;padding:12px 20px;border-radius:14px;font-family:Cairo,sans-serif;font-weight:900;font-size:14px;direction:rtl;box-shadow:0 6px 20px rgba(0,0,0,.25);max-width:92vw;text-align:center;pointer-events:none;';
         d.innerHTML = t; document.body.appendChild(d); setTimeout(function(){ d.remove(); }, 4500);
     }
-    function modal(id, title, html, w){
+    function modal(id, title, html, w, cl){ /* cl = شنوّة يصير كي تسكّر بالـ× (و الكبسة على برّا ما تسكّرش) */
         var old = E(id), sc = old && old.firstChild ? old.firstChild.scrollTop : 0; if(old) old.remove();
         var m = document.createElement('div'); m.id = id;
         m.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:2147483430;display:flex;align-items:center;justify-content:center;font-family:Cairo,sans-serif;direction:rtl;padding:10px;';
-        m.onclick = function(e){ if(e.target === m) m.remove(); };
+        m.onclick = function(e){ if(e.target === m && !cl) m.remove(); };
         m.innerHTML = '<div style="background:#fff;border-radius:20px;width:' + (w || 520) + 'px;max-width:100%;max-height:94vh;overflow:auto;">'
-            + '<div style="background:linear-gradient(135deg,#25d366,#128c7e);color:#fff;padding:13px 16px;display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:2;"><b style="flex:1;font-size:16px;">' + title + '</b><span onclick="document.getElementById(\'' + id + '\').remove()" style="cursor:pointer;font-size:26px;line-height:1;">×</span></div>'
+            + '<div style="background:linear-gradient(135deg,#25d366,#128c7e);color:#fff;padding:13px 16px;display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:2;"><b style="flex:1;font-size:16px;">' + title + '</b><span onclick="' + (cl || 'document.getElementById(\'' + id + '\').remove()') + '" style="cursor:pointer;font-size:26px;line-height:1;padding:0 4px;">×</span></div>'
             + '<div style="padding:12px 14px 16px;">' + html + '</div></div>';
         document.body.appendChild(m);
         if(sc) m.firstChild.scrollTop = sc;
@@ -115203,25 +115205,19 @@ function printAugustList() {
                 + '\n\n🍎 اللمجات:\n' + M.map(function(d){ return '▪️ ' + d.d + ': ' + (d.closed ? '🔒 مسكّرة' : 'الصباح ' + one(d, 'morning') + ' • العشية ' + one(d, 'evening')); }).join('\n')
                 + (o.body ? '\n\n' + o.body : '') + link;
         }
-        if(o.t === 'album') return '📸 ' + (o.title || o.lab || 'من أنشطتنا') + (o.lab && o.title ? '\n🏷️ ' + o.lab : '') + (o.body ? '\n\n' + o.body : '') + link;
+        if(o.t === 'album') return '📸 ' + (o.lab || o.title || 'من أنشطتنا') + (o.ds ? ' • ' + o.ds : '') + (o.lab && o.title ? '\n' + o.title : '') + (o.dest === 'wa' ? '\n— روضة الملاك الصغير Petit Ange' : link);
         return (TPL[o.t] || TPL.free).ic + ' ' + o.title + (o.chip ? '\n🗓️ ' + o.chip : '') + (o.body ? '\n\n' + o.body : '') + link;
     }
 
     /* ══ ⑤ التحضير و البعث (أكثر من صورة في رسالة وحدة) ══ */
     var BLOB = {};
-    function sigOf(o){ return JSON.stringify([o.t, o.title, o.chip, o.body, o.cls, o.parts, o.menu, o.imgs, o.vid, o.local ? o.local.length : 0]); }
+    function sigOf(o){ return JSON.stringify([o.t, o.title, o.chip, o.body, o.cls, o.parts, o.menu, o.imgs]); }
     function toBlob(cv, cb){ try{ cv.toBlob(function(b){ cb(b); }, 'image/png'); }catch(e){ cb(null); } }
     function prep(key, o, cb){
         var sig = sigOf(o);
         if(BLOB[key] && BLOB[key].sig === sig && BLOB[key].ready) return cb && cb(BLOB[key]);
         var B = { sig:sig, blobs:[], urls:[], ready:false }; BLOB[key] = B;
         var fin = function(){ if(BLOB[key] !== B) return; B.ready = true; if(cb) cb(B); };
-        if(o.t === 'album'){
-            if(o.local && o.local.length){ B.blobs = o.local.map(function(x){ return x.blob; }); B.urls = o.local.map(function(x){ return x.du; }); return fin(); }
-            var U = (o.imgs || []).slice(); B.urls = U.slice(); if(o.vid) U.push(o.vid);
-            Promise.all(U.map(function(u){ return blobOf(u).catch(function(){ return null; }); })).then(function(L){ B.blobs = L.filter(Boolean); fin(); });
-            return;
-        }
         if(o.t === 'menu' && typeof window.mtvShot === 'function'){
             /* 🍽️ نفس أفيشات التلفاز (الفطور • اللمجات) — كان ما خدمش، الأفيشات العادية */
             var mon = (X.pub && X.pub.monday) || menuMon(), ks = ['L', 'S'], j = 0, got = 0;
@@ -115243,37 +115239,26 @@ function printAugustList() {
             })();
         }
     }
-    function share(key, o, onDone){
-        var B = BLOB[key], txt = msgText(o), jpg = o.t === 'album' || (o.t === 'menu' && B && B.blobs[0] && B.blobs[0].type === 'image/jpeg');
-        var ext = function(b){ var t = (b && b.type) || ''; return /video\/webm/.test(t) ? '.webm' : /video/.test(t) ? '.mp4' : /jpe?g/.test(t) || jpg ? '.jpg' : '.png'; };
-        try{ if(navigator.clipboard) navigator.clipboard.writeText(txt).catch(function(){}); }catch(e){}
-        var files = [];
-        try{ (B && B.blobs || []).forEach(function(b, i){ files.push(new File([b], 'petit-ange-' + (i + 1) + ext(b), { type:b.type || (jpg ? 'image/jpeg' : 'image/png') })); }); }catch(e){ files = []; }
+    /* onDone كان كي المشاركة تكمل بالحقّ • bad('abort'|'tap'|'manual') كي لا */
+    function share(key, o, onDone, bad){
+        var B = BLOB[key], txt = msgText(o), alb = o.t === 'album', files = [];
+        var ext = function(b){ var t = (b && b.type) || ''; return /video\/webm/.test(t) ? '.webm' : /quicktime/.test(t) ? '.mov' : /video/.test(t) ? '.mp4' : /jpe?g/.test(t) ? '.jpg' : '.png'; };
+        if(!alb){ try{ if(navigator.clipboard) navigator.clipboard.writeText(txt).catch(function(){}); }catch(e){} }
+        try{ (B && B.blobs || []).forEach(function(b, i){ files.push(new File([b], 'petit-ange-' + (i + 1) + ext(b), { type:b.type || 'image/jpeg' })); }); }catch(e){ files = []; }
+        var man = function(){ fallback(files, txt); bad('manual'); };
         if(files.length && navigator.canShare && navigator.canShare({ files:files })){
-            navigator.share({ files:files, text:txt }).then(function(){ if(onDone) onDone(); toast('✅ تبعث — كان النصّ ما طلعش مع الصور، راهو منسوخ: الصقو'); }).catch(function(e){ if(e && e.name === 'AbortError') return; fallback(B, txt, onDone, jpg); });
+            navigator.share({ files:files, text:txt }).then(function(){ onDone(); if(!alb) toast('✅ تبعث — كان النصّ ما طلعش مع الصور، راهو منسوخ: الصقو'); }).catch(function(e){ var n = e && e.name; if(n === 'AbortError') return bad('abort'); if(n === 'NotAllowedError') return bad('tap'); man(); });
             return;
         }
-        fallback(B, txt, onDone, jpg);
+        man();
     }
-    function fallback(B, txt, onDone, jpg){
-        ((B && B.urls) || []).forEach(function(u, i){ setTimeout(function(){ var a = document.createElement('a'); a.href = u; a.download = 'petit-ange-' + (i + 1) + (jpg ? '.jpg' : '.png'); a.target = '_blank'; document.body.appendChild(a); a.click(); a.remove(); }, i * 350); });
+    function fallback(files, txt){
+        files.forEach(function(f, i){ setTimeout(function(){ var a = document.createElement('a'), u = URL.createObjectURL(f); a.href = u; a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(u); }, 60000); }, i * 350); });
         window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank');
-        toast('📥 الصور تحمّلت و النصّ منسوخ — في واتساب اختار القروب، و زيد الصور 📎', '#128c7e');
-        if(onDone) onDone();
     }
 
     /* ══ ⑥ 📸 الصور: تصغير + رفع (Cloudinary) + الموافقة ══ */
     function CLD(){ var c = S().cld || {}; return { cloud:c.cloud || 'zd2fqkdb', preset:c.preset || 'ptitange_mahf' }; }
-    function upload(blob, cb){
-        var c = CLD(), fd = new FormData(), x = new XMLHttpRequest(), done = false;
-        function fin(err, url){ if(done) return; done = true; cb(err, url); }
-        try{ fd.append('file', blob, 'album.jpg'); }catch(e){ return fin('file'); }
-        fd.append('upload_preset', c.preset);
-        x.open('POST', 'https://api.cloudinary.com/v1_1/' + c.cloud + '/image/upload'); x.timeout = 90000;
-        x.onload = function(){ var j = {}; try{ j = JSON.parse(x.responseText || '{}'); }catch(e){} if(x.status < 300 && j.secure_url) fin(null, j.secure_url); else fin((j.error && j.error.message) || ('HTTP ' + x.status)); };
-        x.onerror = function(){ fin('net'); }; x.ontimeout = function(){ fin('timeout'); };
-        x.send(fd);
-    }
     function shrink(f, cb){
         var rd = new FileReader();
         rd.onload = function(ev){
@@ -115290,14 +115275,6 @@ function printAugustList() {
         };
         rd.onerror = function(){ cb(null, ''); };
         rd.readAsDataURL(f);
-    }
-    function uploadAll(L, prog, cb){
-        var out = [], i = 0;
-        (function next(){
-            if(i >= L.length) return cb(null, out);
-            prog(i + 1, L.length);
-            upload(L[i].blob, function(err, url){ if(err) return cb(err); out.push(url); i++; next(); });
-        })();
     }
     /* ══ 🏷️ ختم الروضة على الصور و الفيديو: الشعار فوق على اليمين + إسم النشاط + التاريخ ══ */
     function clubLab(n){ n = String(n || '').trim(); return /^نادي/.test(n) ? n : 'نادي ' + n; }
@@ -115336,48 +115313,64 @@ function printAugustList() {
         var u = String(src || ''); if(/^https?:/.test(u)) u += (u.indexOf('?') === -1 ? '?' : '&') + 'wa=1';
         return fetch(u, { mode:'cors' }).then(function(r){ if(!r.ok) throw 'HTTP ' + r.status; return r.blob(); });
     }
-    function imgOf(b){ return new Promise(function(res, rej){ var u = URL.createObjectURL(b), im = new Image(); im.onload = function(){ res(im); }; im.onerror = function(){ rej('img'); }; im.src = u; }); }
+    function imgOf(b){ return new Promise(function(res, rej){ var u = URL.createObjectURL(b), im = new Image(); im.onload = function(){ res(im); setTimeout(function(){ URL.revokeObjectURL(u); }, 4000); }; im.onerror = function(){ URL.revokeObjectURL(u); rej('img'); }; im.src = u; }); }
+    function thumb(src, w, h){ var k = Math.min(1, 420 / Math.max(w, h)), t = document.createElement('canvas'); t.width = Math.max(1, Math.round(w * k)); t.height = Math.max(1, Math.round(h * k)); t.getContext('2d').drawImage(src, 0, 0, t.width, t.height); return t.toDataURL('image/jpeg', 0.7); }
     function stampImg(src, lab, ds){
         return Promise.all([blobOf(src).then(imgOf), logoP()]).then(function(a){
             var im = a[0], lg = a[1], sc = Math.min(1, 1600 / Math.max(im.width, im.height)), cv = document.createElement('canvas');
             cv.width = Math.round(im.width * sc); cv.height = Math.round(im.height * sc);
             var c = cv.getContext('2d'); c.drawImage(im, 0, 0, cv.width, cv.height); stampOn(c, cv.width, cv.height, lg, lab, ds);
-            return new Promise(function(res){ cv.toBlob(function(b){ res({ blob:b, du:cv.toDataURL('image/jpeg', 0.6) }); }, 'image/jpeg', 0.88); });
+            return new Promise(function(res, rej){ var du = thumb(cv, cv.width, cv.height); cv.toBlob(function(b){ cv.width = cv.height = 0; if(b) res({ blob:b, du:du }); else rej('canvas'); }, 'image/jpeg', 0.88); });
         });
     }
     /* الفيديو: يتعاود يتسجّل بالختم (المدّة = طول الفيديو) • لازم يبدا بكبسة (الصوت) */
     function vidPrep(src){
         return blobOf(src).then(function(b){ return new Promise(function(res, rej){
             var v = document.createElement('video'); v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto';
-            v.onloadedmetadata = function(){ res({ v:v, blob:b, dur:v.duration || 0 }); }; v.onerror = function(){ rej('video'); };
+            v.onloadedmetadata = function(){ res({ v:v, blob:b, dur:v.duration || 0 }); }; v.onerror = function(){ rej('video'); }; setTimeout(function(){ rej('timeout'); }, 30000);
             v.src = URL.createObjectURL(b);
         }); });
     }
+    /* تصويرة صغيرة من الفيديو للمعاينة (كان iPhone ما عطاهاش: مربّع رمادي برك) */
+    function vidPic(V){ return new Promise(function(res){
+        var v = V.v, done = false, fin = function(u){ if(done) return; done = true; v.onseeked = null; res(u || ''); };
+        v.onseeked = function(){ try{ fin(thumb(v, v.videoWidth, v.videoHeight)); }catch(e){ fin(''); } };
+        try{ v.currentTime = Math.min(0.3, (V.dur || 1) / 2); }catch(e){ fin(''); } setTimeout(fin, 1500);
+    }); }
+    /* صوت واحد للصفحة الكلّ (iPhone يحدّد عددهم) • vSrc: صوت الفيديو يمشي للتسجيل موش للسمّاعة */
+    var GAC = null;
+    function GA(){ if(!GAC){ var AC = window.AudioContext || window.webkitAudioContext; GAC = new AC(); } if(GAC.state !== 'running' && GAC.resume) GAC.resume(); return GAC; }
+    function vSrc(v){ if(!v._sn){ try{ v._sn = GA().createMediaElementSource(v); }catch(e){} } return v._sn; }
     function recType(){ var L = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp8,opus', 'video/webm']; for(var i = 0; i < L.length; i++){ try{ if(window.MediaRecorder && MediaRecorder.isTypeSupported(L[i])) return L[i]; }catch(e){} } return ''; }
-    function stampVid(V, lg, lab, ds, prog){
-        /* يتنادى مباشرة من الكبسة (iPhone: الصوت يحتاج كبسة) */
+    function stampVid(V, lg, lab, ds, prog, live){
         return new Promise(function(res, rej){
             var v = V.v, sc = Math.min(1, 1280 / Math.max(v.videoWidth || 1280, v.videoHeight || 720)), W = Math.round((v.videoWidth || 1280) * sc / 2) * 2, H = Math.round((v.videoHeight || 720) * sc / 2) * 2;
             var cv = document.createElement('canvas'); cv.width = W; cv.height = H; var c = cv.getContext('2d');
             if(!cv.captureStream || !window.MediaRecorder) return rej('المتصفّح هذا ما يعرفش يسجّل الفيديو');
-            var st = cv.captureStream(30), ac = null;
-            try{ var AC = window.AudioContext || window.webkitAudioContext; ac = new AC(); var sn = ac.createMediaElementSource(v), dn = ac.createMediaStreamDestination(); sn.connect(dn); dn.stream.getAudioTracks().forEach(function(t){ st.addTrack(t); }); if(ac.resume) ac.resume(); }catch(e){}
-            var mt = recType(), rec, ch = [], done = false;
+            var st = cv.captureStream(30), dn = null, sn = null;
+            try{ sn = vSrc(v); dn = GA().createMediaStreamDestination(); sn.connect(dn); dn.stream.getAudioTracks().forEach(function(t){ st.addTrack(t); }); }catch(e){}
+            var mt = recType(), rec, ch = [], done = false, drop = false;
             try{ rec = new MediaRecorder(st, mt ? { mimeType:mt, videoBitsPerSecond:2500000 } : {}); }catch(e){ return rej('rec'); }
+            var off = function(){ done = true; v._rec = 0; v.onended = v.onpause = v.onplay = null; document.removeEventListener('visibilitychange', vis); try{ if(sn && dn) sn.disconnect(dn); }catch(e){} };
+            var kill = function(w){ if(done) return; off(); drop = true; try{ v.pause(); }catch(e){} try{ rec.stop(); }catch(e){} rej(w); };
+            var go = function(){ var p = v.play(); if(p && p.catch) p.catch(function(){ kill('tap'); }); };
+            var vis = function(){ if(!done && document.visibilityState === 'visible' && v.paused && !v.ended) go(); };
             rec.ondataavailable = function(e){ if(e.data && e.data.size) ch.push(e.data); };
-            rec.onstop = function(){ try{ if(ac) ac.close(); }catch(e){} res(new Blob(ch, { type:String(rec.mimeType || mt || 'video/mp4').split(';')[0] })); };
-            var draw = function(){ if(done) return; try{ c.drawImage(v, 0, 0, W, H); stampOn(c, W, H, lg, lab, ds); }catch(e){} if(prog && v.duration) prog(Math.min(1, v.currentTime / v.duration)); requestAnimationFrame(draw); };
-            v.onended = function(){ if(done) return; done = true; setTimeout(function(){ try{ rec.stop(); }catch(e){ rej('stop'); } }, 250); };
-            v.currentTime = 0; c.drawImage(v, 0, 0, W, H); stampOn(c, W, H, lg, lab, ds);
-            rec.start(1000);
-            var p = v.play(); if(p && p.catch) p.catch(function(){ v.muted = true; v.play().catch(function(){ done = true; try{ rec.stop(); }catch(e){} rej('play'); }); });
-            draw();
+            rec.onstop = function(){ st.getTracks().forEach(function(t){ t.stop(); }); cv.width = cv.height = 0; if(drop) return; var b = new Blob(ch, { type:String(rec.mimeType || mt || 'video/mp4').split(';')[0] }); if(b.size) res(b); else rej('rec'); };
+            var draw = function(){ if(done) return; if(live && !live()) return kill('x'); try{ c.drawImage(v, 0, 0, W, H); stampOn(c, W, H, lg, lab, ds); }catch(e){} if(prog && v.duration) prog(Math.min(1, v.currentTime / v.duration)); requestAnimationFrame(draw); };
+            v.onended = function(){ if(done) return; off(); setTimeout(function(){ try{ rec.stop(); }catch(e){ rej('stop'); } }, 250); };
+            /* خرج من الشاشة: التسجيل يستنّى و يكمّل كي يرجع */
+            v.onpause = function(){ if(!done && !v.ended) try{ rec.pause(); }catch(e){} }; v.onplay = function(){ if(!done && rec.state === 'paused') try{ rec.resume(); }catch(e){} };
+            document.addEventListener('visibilitychange', vis);
+            v._rec = 1; v.muted = false; try{ v.currentTime = 0; }catch(e){}
+            c.drawImage(v, 0, 0, W, H); stampOn(c, W, H, lg, lab, ds);
+            rec.start(1000); go(); draw();
         });
     }
     function uploadX(blob, kind, prog, cb){
         var c = CLD(), fd = new FormData(), x = new XMLHttpRequest(), done = false;
         function fin(err, url){ if(done) return; done = true; cb(err, url); }
-        try{ fd.append('file', blob, kind === 'video' ? 'video.' + (/webm/.test(blob.type) ? 'webm' : 'mp4') : 'album.jpg'); }catch(e){ return fin('file'); }
+        try{ fd.append('file', blob, kind === 'video' ? 'video.' + (/webm/.test(blob.type) ? 'webm' : /quicktime/.test(blob.type) ? 'mov' : 'mp4') : 'album.jpg'); }catch(e){ return fin('file'); }
         fd.append('upload_preset', c.preset);
         x.open('POST', 'https://api.cloudinary.com/v1_1/' + c.cloud + '/' + kind + '/upload'); x.timeout = kind === 'video' ? 600000 : 90000;
         if(x.upload && prog) x.upload.onprogress = function(e){ if(e.lengthComputable) prog(e.loaded / e.total); };
@@ -115387,78 +115380,109 @@ function printAugustList() {
     }
     function vPoster(u){ return String(u || '').replace('/video/upload/', '/video/upload/so_1,w_800,c_limit/').replace(/\.[a-z0-9]+(\?.*)?$/i, '.jpg'); }
 
-    /* ══ 🏷️ الختم + الرفع + البعث (ألبوم): الإدارة (مباشرة ولّا كي توافق على طلب أنيسة) ══
-       الأنيسة ترفع الأصل (صور + فيديو) • الإدارة تحطّ الختم بالإسم اللي تختارو و ترفع النسخة المختومة (wimgs/wvid) */
-    var FN = null;
-    function finFlow(o){
-        FN = { o:o, st:'photos', ph:[], V:null, vb:null, vidApp:ls('waVidApp') === '1', err:'', msg:'' };
-        finDraw(); finPhotos();
+    /* ══ 🏷️ الختم + البعث (ألبوم) — 20/12 v2
+       • dest: 'wa' الواتساب برك (ما يترفع شي) • 'both' الواتساب ثمّ التطبيقة • 'app' التطبيقة برك
+       • m = [{ k:'i'|'v', blob|src, V, dur, pv, sb, sdu, sl }] • الختم المحضّر يتخزّن في sb (sl = الإسم اللي تختم بيه)
+       • «تبعث» تتسجّل كان بعد ما المشاركة تكمل بالحقّ */
+    var DEST = { wa:['💬','واتساب برك'], both:['💬📱','الزوز'], app:['📱','التطبيقة برك'] };
+    var VMAX = 130, FN = null, PENDS = [], albN = 0;
+    function vstOn(){ return ls('waVst') !== '0'; }
+    function vidsOf(r){ return r.vids || (r.vid ? [r.vid] : []); }
+    function wvidsOf(r){ return r.wvids || (r.wvid ? [r.wvid] : []); }
+    function cnt(m){ var i = m.filter(function(x){ return x.k === 'i'; }).length, v = m.length - i; return [i ? i + ' صورة' : '', v ? v + ' فيديو' : ''].filter(Boolean).join(' + '); }
+    function bar(p){ return '<div style="height:10px;background:#eee;border-radius:6px;overflow:hidden;margin:8px 0;"><div id="waBar" style="height:100%;width:' + Math.round((p || 0) * 100) + '%;background:linear-gradient(90deg,#25d366,#128c7e);"></div></div>'; }
+    /* لازم يتنادى مباشرة من الكبسة: iPhone ما يخلّيش الصوت يبدا وحدو */
+    function unlock(m){
+        try{ GA(); }catch(e){}
+        m.forEach(function(x){
+            if(x.k !== 'v' || !x.V || x.sb) return; var v = x.V.v; if(v._ul) return; v._ul = 1; vSrc(v);
+            try{ var p = v.play(); if(p && p.then) p.then(function(){ if(!v._rec) v.pause(); }, function(){ v._ul = 0; }); }catch(e){ v._ul = 0; }
+        });
     }
-    function bar(p){ return '<div style="height:10px;background:#eee;border-radius:6px;overflow:hidden;margin:8px 0;"><div style="height:100%;width:' + Math.round((p || 0) * 100) + '%;background:linear-gradient(90deg,#25d366,#128c7e);"></div></div>'; }
+    function flow(o){ FN = { o:o, i:0, out:[], st:'stamp', p:0, err:'', msg:'' }; unlock(o.vst && !o.stamped ? o.m : []); var m = E('waM'); if(m) m.remove(); finDraw(); finStep(); }
     function finDraw(){
         var f = FN; if(!f) return; var o = f.o, h = '';
-        var step = function(on, ok, t){ return '<div style="display:flex;gap:8px;align-items:center;font-size:13.5px;font-weight:900;margin:5px 0;color:' + (ok ? '#2e7d32' : on ? '#e65100' : '#aaa') + ';">' + (ok ? '✅' : on ? '⏳' : '⚪') + ' ' + t + '</div>'; };
-        var S1 = f.st === 'photos', S2 = /^v/.test(f.st), S3 = f.st === 'up', S4 = f.st === 'done';
-        h += '<div style="background:#f3e5f5;border-radius:12px;padding:8px 11px;font-size:13px;color:#4a148c;margin-bottom:8px;">🏷️ <b>' + esc(o.lab || '—') + '</b> • ' + esc(o.ds || '') + '</div>';
-        h += step(S1, !S1, '🖼️ الختم على ' + (o.srcs || []).length + ' صورة');
-        if(o.vid) h += step(S2, S3 || S4 || f.st === 'vskip', '🎬 الختم على الفيديو' + (f.V ? ' (' + Math.round(f.V.dur) + ' ثانية)' : ''));
-        h += step(S3, S4, '☁️ الرفع للتطبيقة');
-        if(f.msg) h += '<div style="font-size:12.5px;color:#555;text-align:center;">' + f.msg + '</div>';
-        if(f.p != null && !S4) h += bar(f.p);
-        if(f.ph.length) h += '<div style="display:flex;gap:6px;overflow-x:auto;margin:8px 0;">' + f.ph.map(function(x){ return '<img src="' + x.du + '" style="height:96px;border-radius:8px;flex:none;">'; }).join('') + '</div>';
-        if(f.st === 'vwait'){
-            h += '<label style="display:flex;gap:8px;align-items:center;font-size:13px;font-weight:900;color:#1565c0;margin:8px 0;cursor:pointer;"><input type="checkbox" ' + (f.vidApp ? 'checked ' : '') + 'onchange="waFinVA(this.checked)" style="width:18px;height:18px;"> 📱 الفيديو زادة للأولياء في التطبيقة</label>'
-                + btn('🎬 حطّ الختم على الفيديو', 'waFinVid()', 'linear-gradient(135deg,#7b1fa2,#ec407a)', '#fff', 'width:100%;padding:13px;font-size:15px;')
-                + '<div style="font-size:11.5px;color:#888;text-align:center;margin-top:6px;">ياخو قدّ طول الفيديو — خلّي الشاشة محلولة و ما تخرجش.</div>'
-                + btn('⏭️ كمّل بلا فيديو', 'waFinNoVid()', '#f5f5f5', '#777', 'width:100%;margin-top:7px;');
+        h += '<div style="background:#f3e5f5;border-radius:12px;padding:8px 11px;font-size:13px;color:#4a148c;margin-bottom:8px;">🏷️ <b>' + esc(o.lab || '—') + '</b> • ' + esc(o.ds || '') + ' • ' + cnt(o.m) + '</div>';
+        if(f.st === 'done') h += '<div style="text-align:center;font-weight:900;color:#2e7d32;font-size:15px;padding:10px 0;">' + (f.msg || '✅ تمّ') + '</div>' + btn('تمام', 'waFinX()', '#e8f5e9', '#2e7d32', 'width:100%;padding:12px;');
+        else {
+            if(f.msg) h += '<div style="font-size:14px;font-weight:900;color:#555;text-align:center;">' + f.msg + '</div>';
+            if(f.p != null && !f.err) h += bar(f.p);
+            if(f.st === 'vtap') h += btn('🎬 كمّل الختم على الفيديو', 'waFinTap()', 'linear-gradient(135deg,#7b1fa2,#ec407a)', '#fff', 'width:100%;padding:14px;font-size:15.5px;margin-top:6px;');
+            if(/^v/.test(f.st)) h += '<div style="font-size:11.5px;color:#888;text-align:center;margin-top:6px;">ياخو قدّ طول الفيديو — خلّي الشاشة محلولة.</div>' + btn('⚡ ابعث الفيديو بلا ختم', 'waFinRaw()', '#f5f5f5', '#666', 'width:100%;margin-top:7px;');
+            if(f.err) h += '<div style="background:#ffebee;border-radius:10px;padding:9px;color:#c62828;font-weight:900;font-size:12.5px;margin-top:8px;">❌ ' + esc(f.err) + '</div>'
+                + btn('🔄 عاود', 'waFinRetry()', '#c62828', '#fff', 'width:100%;margin-top:7px;padding:12px;')
+                + (f.st === 'stamp' && o.m.length > 1 ? btn('⏭️ كمّل بلاها', 'waFinSkip()', '#f5f5f5', '#777', 'width:100%;margin-top:7px;') : '');
         }
-        if(f.err) h += '<div style="background:#ffebee;border-radius:10px;padding:9px;color:#c62828;font-weight:900;font-size:12.5px;margin-top:8px;">❌ ' + esc(f.err) + '</div>' + btn('🔄 عاود', 'waFinRetry()', '#c62828', '#fff', 'width:100%;margin-top:7px;');
-        if(S4) h += o.share ? btn('📲 ابعث للقروب', 'waFinShare()', 'linear-gradient(135deg,#25d366,#128c7e)', '#fff', 'width:100%;padding:13px;font-size:15px;margin-top:8px;') : '<div style="text-align:center;font-weight:900;color:#2e7d32;margin-top:8px;">' + (o.doneMsg || '✅ تمّ') + '</div>';
-        modal('waFin', '🏷️ الختم و البعث', h, 460);
+        modal('waFin', o.dest === 'app' ? '📱 للأولياء في التطبيقة' : '📲 واتساب', h, 420, 'waFinX()');
     }
-    function finPhotos(){
-        var f = FN, o = f.o, i = 0;
-        (function nx(){
+    function finP(p){ var f = FN, b = E('waBar'); if(!f) return; f.p = p; if(b) b.style.width = Math.round(p * 100) + '%'; }
+    function finStep(){
+        var f = FN; if(!f) return; var o = f.o;
+        if(f.i >= o.m.length) return finReady();
+        var x = o.m[f.i], n = o.m.length;
+        var ok = function(b, du){ if(FN !== f) return; f.out.push({ k:x.k, blob:b, du:du || x.pv || '' }); f.i++; f.st = 'stamp'; finStep(); };
+        var bad = function(t){ return function(e){ if(FN !== f) return; f.st = 'stamp'; f.err = t + (typeof e === 'string' ? ' (' + e + ')' : ''); finDraw(); }; };
+        f.err = ''; f.st = 'stamp';
+        if(x.sb && x.sl === o.lab) return ok(x.sb, x.sdu);
+        f.msg = '⏳ ' + (f.i + 1) + ' / ' + n; f.p = f.i / n; finDraw();
+        if(x.k === 'i'){
+            if(o.stamped) return blobOf(x.src).then(function(b){ ok(b, x.src); }, bad('الصورة ' + (f.i + 1) + ' ما تحلّتش'));
+            return stampImg(x.blob || x.src, o.lab, o.ds).then(function(r){ x.sb = r.blob; x.sdu = r.du; x.sl = o.lab; ok(r.blob, r.du); }, bad('الصورة ' + (f.i + 1) + ' ما تحلّتش'));
+        }
+        if(o.stamped || !o.vst || x.raw || (x.dur || 0) > VMAX) return blobOf(x.blob || x.src).then(function(b){ ok(b, ''); }, bad('الفيديو ما تحلّش'));
+        if(!x.V){ f.msg = '🎬 الفيديو يتحضّر…'; finDraw(); return vidPrep(x.src || x.blob).then(function(V){ if(FN !== f) return; x.V = V; x.dur = V.dur; if(V.dur > VMAX) return finStep(); f.st = 'vtap'; f.p = null; f.msg = '🎬 فيديو ' + Math.round(V.dur) + ' ثانية'; finDraw(); }, bad('الفيديو ما تحلّش')); }
+        finRec();
+    }
+    function finRec(){
+        var f = FN, o = f.o, x = o.m[f.i];
+        f.st = 'vrec'; f.err = ''; f.p = 0; f.msg = '🎬 الختم على الفيديو' + (o.m.length > 1 ? ' (' + (f.i + 1) + ' / ' + o.m.length + ')' : '') + '…'; finDraw();
+        logoP().then(function(lg){
             if(FN !== f) return;
-            if(i >= (o.srcs || []).length){ f.p = null; if(o.vid){ f.st = 'vload'; f.msg = 'الفيديو قاعد يتحضّر…'; finDraw(); return vidPrep(o.vid).then(function(V){ if(FN !== f) return; if(V.dur > 130){ f.err = 'الفيديو طويل (' + Math.round(V.dur) + ' ثانية) — دقيقتين على الأكثر'; f.st = 'vwait'; f.msg = ''; return finDraw(); } f.V = V; f.st = 'vwait'; f.msg = ''; finDraw(); }, function(){ f.err = 'الفيديو ما تحلّش'; f.st = 'vwait'; finDraw(); }); } return finUp(); }
-            f.msg = 'صورة ' + (i + 1) + ' / ' + o.srcs.length; f.p = i / o.srcs.length; finDraw();
-            stampImg(o.srcs[i], o.lab, o.ds).then(function(r){ f.ph.push(r); i++; nx(); }, function(){ f.err = 'صورة ' + (i + 1) + ' ما تحلّتش'; finDraw(); });
-        })();
+            return stampVid(x.V, lg, o.lab, o.ds, function(p){ if(FN === f) finP(p); }, function(){ return FN === f && !x.raw; }).then(function(b){ if(FN !== f || x.raw) return; x.sb = b; x.sdu = x.pv || ''; x.sl = o.lab; f.out.push({ k:'v', blob:b, du:x.pv || '' }); f.i++; finStep(); });
+        }).catch(function(e){ if(FN !== f || x.raw) return; x.V.v._ul = 0; f.p = null; f.st = 'vtap'; f.msg = e === 'tap' ? '🎬 iPhone يحبّ كبسة باش يبدا الفيديو' : '⚠️ الفيديو ما تختمش — عاود ولّا ابعثو بلا ختم'; finDraw(); });
     }
-    window.waFinVA = function(v){ if(FN){ FN.vidApp = !!v; ls('waVidApp', v ? '1' : '0'); } };
-    window.waFinNoVid = function(){ var f = FN; if(!f) return; f.st = 'vskip'; f.err = ''; f.o.vid = null; finUp(); };
-    window.waFinVid = function(){
-        var f = FN; if(!f || !f.V) return; f.err = ''; f.st = 'vrec'; f.msg = '🎬 الختم يتحطّ… خلّي الشاشة محلولة'; f.p = 0; finDraw();
-        logoImg(function(lg){
-            stampVid(f.V, lg, f.o.lab, f.o.ds, function(p){ if(FN === f && Math.abs((f.p || 0) - p) > 0.02){ f.p = p; finDraw(); } })
-                .then(function(b){ if(FN !== f) return; f.vb = b; if(/webm/.test(b.type)) f.msg = '⚠️ التليفون هذا سجّل webm — ينجم ما يتقراش في iPhone'; finUp(); }, function(e){ f.err = 'الفيديو ما تختمش (' + e + ')'; f.st = 'vwait'; finDraw(); });
+    window.waFinTap = function(){ var f = FN; if(!f) return; unlock([f.o.m[f.i]]); finRec(); };
+    window.waFinRaw = function(){ var f = FN; if(!f) return; var x = f.o.m[f.i]; if(x){ x.raw = 1; try{ x.V && x.V.v.pause(); }catch(e){} } finStep(); };
+    window.waFinSkip = function(){ var f = FN; if(!f) return; f.o.m.splice(f.i, 1); finStep(); };
+    window.waFinRetry = function(){ var f = FN; if(!f) return; f.err = ''; if(f.st === 'up') return finUp(); unlock(f.o.vst ? f.o.m : []); finStep(); };
+    window.waFinX = function(){ var m = E('waFin'); if(m) m.remove(); FN = null; };
+    /* كل شي تختم: الواتساب هو الأوّل، و التطبيقة بعدو */
+    function finReady(){
+        var f = FN, o = f.o; if(!f.out.length) return window.waFinX();
+        if(!o.share) return finUp();
+        var key = 'alb' + (++albN); BLOB[key] = { sig:key, ready:true, blobs:f.out.map(function(x){ return x.blob; }), urls:f.out.map(function(x){ return x.du; }).filter(Boolean) };
+        var m = E('waFin'); if(m) m.remove(); FN = null;
+        shareFlow(key, Object.assign({}, o.so, { lab:o.lab, ds:o.ds, dest:o.dest }), function(done){
+            delete BLOB[key];
+            if(o.rid){ db.ref(RQ + '/' + o.rid + '/sent/' + uid()).set(Date.now()).catch(function(){}); return toast('✅ تبعث للواتساب'); }
+            /* السجلّ: سطر بلا صور (الواتساب برك) */
+            var now = Date.now(), im = f.out.filter(function(x){ return x.k === 'i'; }).length, ref = db.ref(RQ).push();
+            var rec = Object.assign({}, o.rec, { dest:'wa', st:'ok', okAt:now, okBy:uid(), at:now, ni:im, nv:f.out.length - im, toG:done.slice(), sent:{} }); rec.sent[uid()] = now;
+            ref.set(rec).catch(function(){ toast('⚠️ تبعث، أمّا السجلّ ما تسجّلش', '#e65100'); });
+            if(o.dest !== 'both') return toast('✅ تبعث للواتساب');
+            f.key = ref.key; f.rec = rec; FN = f; finUp();
         });
-    };
-    window.waFinRetry = function(){ var f = FN; if(!f) return; f.err = ''; if(f.st === 'up' || f.st === 'save') return finUp(); if(f.ph.length < (f.o.srcs || []).length){ f.ph = []; return finPhotos(); } finDraw(); };
+    }
     function finUp(){
-        var f = FN, o = f.o, L = f.ph.slice(), urls = [], i = 0, vurl = '';
-        f.st = 'up'; f.p = 0; f.msg = '☁️ الرفع…'; finDraw();
+        var f = FN, L = f.out;
+        f.st = 'up'; f.err = ''; f.i = 0; f.p = 0; f.msg = '☁️ للأولياء في التطبيقة… (ما تخرجش)'; finDraw();
         (function nx(){
             if(FN !== f) return;
-            if(i < L.length){ return uploadX(L[i].blob, 'image', function(p){ f.p = (i + p) / (L.length + (f.vb ? 3 : 0)); finDraw(); }, function(err, u){ if(err){ f.err = 'الرفع ما خدمش (' + err + ')'; return finDraw(); } urls.push(u); i++; nx(); }); }
-            if(f.vb && !vurl){ f.msg = '☁️ الفيديو يطلع…'; return uploadX(f.vb, 'video', function(p){ f.p = (L.length + p * 3) / (L.length + 3); finDraw(); }, function(err, u){ if(err){ f.msg = ''; f.err = 'الفيديو ما طلعش (' + err + ') — كمّل بلا فيديو ولّا عاود'; f.vb = null; return finDraw(); } vurl = u; nx(); }); }
-            finSave(urls, vurl);
+            if(f.i >= L.length) return finSave();
+            var x = L[f.i]; if(x.url){ f.i++; return nx(); }
+            uploadX(x.blob, x.k === 'v' ? 'video' : 'image', function(p){ if(FN === f) finP((f.i + p) / L.length); }, function(err, u){ if(FN !== f) return; if(err){ f.err = (x.k === 'v' ? 'الفيديو' : 'الصورة') + ' ما طلعش للتطبيقة (' + err + ')'; return finDraw(); } x.url = u; f.i++; nx(); });
         })();
     }
-    function finSave(urls, vurl){
-        var f = FN, o = f.o, now = Date.now(), base = o.r ? Object.assign({}, o.r) : o.rec, va = !!(vurl && f.vidApp);
-        var u = { wimgs:urls, wvid:vurl || null, lab:o.lab || null, vidApp:va || null, st:o.grp ? 'ok' : 'app', okAt:now, okBy:uid() };
-        var ref = o.rid ? db.ref(RQ + '/' + o.rid) : db.ref(RQ).push(), key = o.rid || ref.key;
-        if(!o.rid && o.grp){ u.sent = {}; u.sent[uid()] = now; }
-        var w = o.rid ? ref.update(u) : ref.set(Object.assign({}, base, u));
-        f.msg = '📱 للأولياء…'; finDraw();
-        w.then(function(){ return publishApp(Object.assign({}, base, { imgs:urls, vid:va ? vurl : '' }), key); }).then(function(n){
-            f.st = 'done'; f.p = null; f.msg = '📱 وصلت لـ ' + (n || 0) + ' عايلة في التطبيقة';
-            if(o.share){ BLOB.fin = { sig:'fin', ready:true, blobs:f.ph.map(function(x){ return x.blob; }).concat(f.vb ? [f.vb] : []), urls:f.ph.map(function(x){ return x.du; }) }; }
-            finDraw(); var m = E('waM'); if(m) m.remove(); if(E('waQM')) setTimeout(window.waQueue, 300);
-        }, function(e){ f.err = 'ما تسجّلش (' + ((e && e.code) || '') + ')'; finDraw(); });
+    function finSave(){
+        var f = FN, o = f.o, now = Date.now(), base = f.rec || (o.r ? Object.assign({}, o.r) : o.rec);
+        var U = function(k){ return f.out.filter(function(x){ return x.k === k; }).map(function(x){ return x.url; }); }, im = U('i'), vi = U('v');
+        var u = { wimgs:im.length ? im : null, wvids:vi.length ? vi : null, ni:im.length, nv:vi.length, lab:o.lab || null, dest:o.dest, st:o.dest === 'app' ? 'app' : 'ok', okAt:now, okBy:uid() };
+        if(o.r && o.r.kids) u.kids = o.r.kids;
+        var key = o.rid || f.key || db.ref(RQ).push().key, ref = db.ref(RQ + '/' + key), w = (o.rid || f.key) ? ref.update(u) : ref.set(Object.assign({}, base, u)); f.key = key;
+        w.then(function(){ return publishApp(Object.assign({}, base, { imgs:im, vid:null, vids:vi, lab:o.lab }), key); }).then(function(n){
+            if(FN !== f) return; f.st = 'done'; f.p = null; f.msg = '✅ ' + (o.rid && o.dest === 'both' ? 'وافقت — الأنيسة تبعثهم للقروب<br>' : o.share ? 'الواتساب تبعث<br>' : '') + '📱 وصلت لـ ' + (n || 0) + ' عايلة في التطبيقة'; finDraw(); if(E('waQM')){ window.waQueue(); finDraw(); }
+        }, function(e){ if(FN !== f) return; f.err = 'ما تسجّلش (' + ((e && e.code) || '') + ')'; finDraw(); });
     }
-    window.waFinShare = function(){ var f = FN; if(!f) return; shareFlow('fin', f.o.so, function(){ var m = E('waFin'); if(m) m.remove(); toast('✅ تبعث'); }); };
 
     /* ══ 📲 «لمن تبعث؟» قبل كل مشاركة (قروب بقروب) ══ */
     var SF = null;
@@ -115469,22 +115493,39 @@ function printAugustList() {
         var COL = ['#d6127f', '#3f7d14', '#1273bd', '#e65100', '#6a1b9a'];
         return (L.length ? L : ['']).map(function(c, i){ var p = clsParts(c), k = String(c).match(/[345]/); return { k:c, n:c ? '👥 قروب ' + p.nm : '👥 قروب القسم', sub:p.age, c:k ? COL[+k[0] - 3] : COL[i % COL.length] }; });
     }
-    function shareFlow(key, o, onAll){ SF = { key:key, o:o, L:tgts(o), i:0, done:[], onAll:onAll }; sfDraw(); }
+    function shareFlow(key, o, onAll){ SF = { key:key, o:o, L:tgts(o), i:0, done:[], onAll:onAll }; if(o.t === 'album') PENDS.push(SF); sfDraw(); }
+    function unpend(s){ PENDS = PENDS.filter(function(x){ return x !== s; }); paint(); }
     function sfDraw(){
-        var s = SF; if(!s) return; var x = s.L[s.i], n = s.L.length, B = BLOB[s.key];
-        var h = (n > 1 ? '<div style="display:flex;gap:6px;justify-content:center;margin-bottom:10px;">' + s.L.map(function(y, j){ return '<span style="width:12px;height:12px;border-radius:50%;background:' + (j < s.i ? '#25d366' : j === s.i ? y.c : '#ddd') + ';"></span>'; }).join('') + '</div>' : '')
-            + (s.i > 0 ? '<div style="text-align:center;color:#2e7d32;font-weight:900;font-size:13px;margin-bottom:8px;">✅ ' + esc(s.L[s.i - 1].n) + ' — تبعث</div>' : '')
+        var s = SF; if(!s) return; var x = s.L[s.i], n = s.L.length, B = BLOB[s.key], pend = PENDS.indexOf(s) !== -1;
+        var h = (n > 1 ? '<div style="display:flex;gap:6px;justify-content:center;margin-bottom:10px;">' + s.L.map(function(y, j){ return '<span style="width:12px;height:12px;border-radius:50%;background:' + (s.done.indexOf(y.k) !== -1 ? '#25d366' : j === s.i ? y.c : '#ddd') + ';"></span>'; }).join('') + '</div>' : '')
+            + (s.i > 0 && s.done.indexOf(s.L[s.i - 1].k) !== -1 ? '<div style="text-align:center;color:#2e7d32;font-weight:900;font-size:13px;margin-bottom:8px;">✅ ' + esc(s.L[s.i - 1].n) + ' — تبعث</div>' : '')
             + '<div style="text-align:center;font-size:14px;color:#555;font-weight:900;">في واتساب اختار:</div>'
             + '<div style="margin:10px 0 12px;border:4px solid ' + x.c + ';background:' + x.c + '14;border-radius:18px;padding:16px 10px;text-align:center;">'
             + '<div style="font-size:26px;font-weight:900;color:' + x.c + ';line-height:1.3;">' + esc(x.n) + '</div>' + (x.sub ? '<div style="font-size:14px;color:#666;font-weight:900;margin-top:3px;">' + esc(x.sub) + '</div>' : '') + '</div>'
             + (B && B.urls && B.urls[0] ? '<div style="text-align:center;margin-bottom:10px;"><img src="' + B.urls[0] + '" style="max-height:90px;border-radius:9px;box-shadow:0 2px 8px rgba(0,0,0,.15);">' + (B.blobs.length > 1 ? '<div style="font-size:11.5px;color:#888;">+ ' + (B.blobs.length - 1) + '</div>' : '') + '</div>' : '')
-            + btn('📲 حلّ واتساب', 'waSfGo()', 'linear-gradient(135deg,#25d366,#128c7e)', '#fff', 'width:100%;padding:14px;font-size:16px;')
-            + (n > 1 ? btn('⏭️ فوّت ' + esc(x.n), 'waSfSkip()', '#f5f5f5', '#777', 'width:100%;margin-top:7px;') : '');
-        modal('waTo', '📲 لمن تبعث؟' + (n > 1 ? ' (' + (s.i + 1) + '/' + n + ')' : ''), h, 400);
+            + (s.warn ? '<div style="background:#fff3e0;border-radius:10px;padding:8px;text-align:center;color:#e65100;font-weight:900;font-size:13px;margin-bottom:8px;">' + s.warn + '</div>' : '')
+            + (s.ask ? btn('✅ إيه، بعثتها', 'waSfYes()', '#2e7d32', '#fff', 'width:100%;padding:13px;font-size:15px;') + btn('↩️ لا، عاود', 'waSfNo()', '#f5f5f5', '#777', 'width:100%;margin-top:7px;')
+                : btn('📲 حلّ واتساب', 'waSfGo()', 'linear-gradient(135deg,#25d366,#128c7e)', '#fff', 'width:100%;padding:14px;font-size:16px;')
+                + (n > 1 ? btn('⏭️ فوّت ' + esc(x.n), 'waSfSkip()', '#f5f5f5', '#777', 'width:100%;margin-top:7px;') : ''))
+            + (pend ? '<div onclick="waSfDrop()" style="text-align:center;color:#c62828;font-size:12.5px;font-weight:900;margin-top:12px;cursor:pointer;">🗑️ ما عادش نبعثهم</div>' : '');
+        modal('waTo', '📲 لمن تبعث؟' + (n > 1 ? ' (' + (s.i + 1) + '/' + n + ')' : ''), h, 400, 'waSfX()');
     }
-    function sfNext(){ var s = SF; if(!s) return; s.i++; if(s.i >= s.L.length){ var m = E('waTo'); if(m) m.remove(); SF = null; if(s.onAll) s.onAll(s.done); return; } sfDraw(); }
-    window.waSfGo = function(){ var s = SF; if(!s) return; share(s.key, s.o, function(){ s.done.push(s.L[s.i].k); sfNext(); }); };
+    function sfNext(){
+        var s = SF; if(!s) return; s.warn = ''; s.ask = 0; s.i++; if(s.i < s.L.length) return sfDraw();
+        if(!s.done.length){ s.i = 0; return window.waSfX(); }
+        var m = E('waTo'); if(m) m.remove(); SF = null; unpend(s); if(s.onAll) s.onAll(s.done);
+    }
+    function sfOk(s){ if(SF !== s) SF = s; s.done.push(s.L[s.i].k); sfNext(); }
+    window.waSfGo = function(){
+        var s = SF; if(!s || s.busy) return; s.warn = ''; s.busy = 1;
+        share(s.key, s.o, function(){ s.busy = 0; sfOk(s); }, function(why){ s.busy = 0; if(SF !== s) return; s.ask = why === 'manual' ? 1 : 0; s.warn = why === 'manual' ? '📥 الصور تحمّلت. زيدهم في واتساب 📎 — تبعثو؟' : why === 'tap' ? 'اضغط مرّة أخرى 👇' : '⏳ ما تبعثش — عاود وقت تحبّ'; sfDraw(); });
+    };
+    window.waSfYes = function(){ if(SF) sfOk(SF); };
+    window.waSfNo = function(){ if(SF){ SF.ask = 0; SF.warn = ''; sfDraw(); } };
     window.waSfSkip = function(){ sfNext(); };
+    window.waSfX = function(){ var s = SF, m = E('waTo'); if(m) m.remove(); SF = null; if(s && PENDS.indexOf(s) !== -1){ toast('⏳ مازال ما تبعثش — تلقاه في الرئيسية', '#e65100'); paint(); } };
+    window.waSfDrop = function(){ var s = SF; if(!s || !confirm('تنحّي الصور هاذي بلا ما تبعثهم' + (s.done.length ? ' للقروبات الباقية' : '') + '؟')) return; var m = E('waTo'); if(m) m.remove(); SF = null; unpend(s); if(s.done.length && s.onAll) s.onAll(s.done); else delete BLOB[s.key]; };
+    window.waPend = function(){ if(PENDS[0]){ SF = PENDS[0]; SF.warn = ''; SF.busy = 0; sfDraw(); } };
 
     /* موافقة التصوير: ✅ الكلّ → القروب • 👨‍👩‍👧/❔ → التطبيقة برك • 🚫 → لازم تتنحّى */
     function consentPlan(o){
@@ -115509,7 +115550,7 @@ function printAugustList() {
         var p = consentPlan(r), fams = {}, now = Date.now(), d = r.date || today();
         var K = r.noKids ? kidsIn(clsArr(r.cls).filter(function(x){ return x !== '@'; })) : p.all.concat(p.fam);
         K.forEach(function(s){ var F = famOf(s); if(!F) return; (fams[F] = fams[F] || []).push(s); });
-        var FL = Object.keys(fams); if(!FL.length || (!(r.imgs || []).length && !r.vid)) return Promise.resolve(0);
+        var FL = Object.keys(fams); if(!FL.length || (!(r.imgs || []).length && !vidsOf(r).length)) return Promise.resolve(0);
         var u = {}, cap = r.title || r.lab || '';
         (r.imgs || []).forEach(function(url, i){
             var id = 'wa' + rid + '_' + i;
@@ -115517,12 +115558,12 @@ function printAugustList() {
             FL.forEach(function(Fk){ u[P + 'parentPhotos/' + Fk + '/' + id] = { ts:now + i, date:d, cap:cap, by:r.byN || '', cls:clsLab(r.cls) || '', kids:r.noKids ? [] : fams[Fk].map(function(s){ return s.name || ''; }) }; });
             u[P + 'podLog/' + id] = { date:d, ts:now + i, kids:r.noKids ? [] : K.map(function(s){ return String(s.id); }), cls:clsLab(r.cls) || '', fams:FL };
         });
-        if(r.vid){
-            var vi = 'wa' + rid + '_v';
-            u[P + 'podImg/' + vi] = vPoster(r.vid);
-            FL.forEach(function(Fk){ u[P + 'parentPhotos/' + Fk + '/' + vi] = { ts:now + 50, date:d, cap:cap, by:r.byN || '', cls:clsLab(r.cls) || '', vid:r.vid, kids:r.noKids ? [] : fams[Fk].map(function(s){ return s.name || ''; }) }; });
-            u[P + 'podLog/' + vi] = { date:d, ts:now + 50, kids:r.noKids ? [] : K.map(function(s){ return String(s.id); }), cls:clsLab(r.cls) || '', fams:FL };
-        }
+        vidsOf(r).forEach(function(vu, j){
+            var vi = 'wa' + rid + '_v' + (j || '');
+            u[P + 'podImg/' + vi] = vPoster(vu);
+            FL.forEach(function(Fk){ u[P + 'parentPhotos/' + Fk + '/' + vi] = { ts:now + 50 + j, date:d, cap:cap, by:r.byN || '', cls:clsLab(r.cls) || '', vid:vu, kids:r.noKids ? [] : fams[Fk].map(function(s){ return s.name || ''; }) }; });
+            u[P + 'podLog/' + vi] = { date:d, ts:now + 50 + j, kids:r.noKids ? [] : K.map(function(s){ return String(s.id); }), cls:clsLab(r.cls) || '', fams:FL };
+        });
         u[RQ + '/' + rid + '/app'] = now;
         return db.ref().update(u).then(function(){
             FL.forEach(function(Fk){ try{ if(typeof window.pushParentNotif === 'function') window.pushParentNotif(Fk, (r.imgs || []).length ? '📸 صور جديدة' : '🎬 فيديو جديد', (r.noKids ? '' : names(fams[Fk]) + ' — ') + (cap || 'من أنشطة اليوم'), (r.imgs || []).length ? '📸' : '🎬'); }catch(e){} });
@@ -115543,58 +115584,106 @@ function printAugustList() {
                 + '<textarea id="waP_' + p[0] + '" oninput="waIn()" placeholder="' + (p[0] === 'act' ? 'مثال: رسمنا الثلج و تعلّمنا ألوان الشتاء ❄️' : 'ما فمّا شي اليوم') + '" style="width:100%;box-sizing:border-box;margin-top:6px;padding:7px 9px;border:2px solid #e0e0e0;border-radius:9px;font-family:Cairo;font-size:13px;min-height:' + (on ? 54 : 38) + 'px;line-height:1.6;' + (on ? '' : 'opacity:.55;') + '">' + esc(r.body || '') + '</textarea></div>';
         }).join('') + '<div style="font-size:11.5px;color:#888;margin:-2px 0 8px;">🔒 بلا أسماء و بلا غيابات — هاذوما في تقرير كل طفل.</div>';
     }
-    function albumHTML(){
-        var L = DR.local || [], CLS = clsArr(DR.cls).filter(function(x){ return x !== '@'; }), K = kidsIn(CLS.length ? CLS : (adm() ? ['*'] : myCls())), SEL = DR.kids || [];
-        var h = '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;">' + L.map(function(x, i){ return '<div style="position:relative;width:74px;height:74px;border-radius:10px;background:#eee url(' + x.du + ') center/cover;"><span onclick="waImgDel(' + i + ')" style="position:absolute;top:-6px;left:-6px;background:#c62828;color:#fff;border-radius:50%;width:22px;height:22px;text-align:center;line-height:21px;font-weight:900;cursor:pointer;">×</span></div>'; }).join('')
-            + (L.length < 10 ? '<div onclick="waImgAdd()" style="width:74px;height:74px;border-radius:10px;border:2px dashed #f48fb1;display:flex;align-items:center;justify-content:center;flex-direction:column;cursor:pointer;color:#c2185b;font-weight:900;font-size:11px;"><span style="font-size:24px;">📷</span>زيد</div>' : '') + '</div>'
-            + '<div style="font-size:11.5px;color:#888;margin-bottom:8px;">حتّى 10 صور. ' + (L.length ? L.length + ' صورة.' : '') + '</div>'
-            + (DR.vid ? '<div style="position:relative;margin-bottom:8px;"><video src="' + DR.vid.url + '" playsinline muted controls style="width:100%;max-height:190px;border-radius:10px;background:#000;"></video><span onclick="waVidDel()" style="position:absolute;top:-6px;left:-6px;background:#c62828;color:#fff;border-radius:50%;width:24px;height:24px;text-align:center;line-height:23px;font-weight:900;cursor:pointer;">×</span><div style="font-size:11.5px;color:#888;">🎬 فيديو • ' + Math.round(DR.vid.dur) + ' ثانية</div></div>'
-                : '<div onclick="waVidAdd()" style="border:2px dashed #ce93d8;border-radius:10px;padding:9px;text-align:center;cursor:pointer;color:#6a1b9a;font-weight:900;font-size:12.5px;margin-bottom:8px;">🎬 زيد فيديو <span style="font-weight:400;color:#888;">(دقيقتين على الأكثر)</span></div>')
-            + labHTML();
-        h += '<label style="display:flex;align-items:center;gap:7px;font-size:13px;font-weight:900;color:#555;margin-bottom:6px;cursor:pointer;"><input type="checkbox" onchange="waNoKids(this.checked)"' + (DR.noKids ? ' checked' : '') + ' style="width:18px;height:18px;"> 🖼️ الصور ما فيهاش أطفال (أعمال، ديكور…)</label>';
-        if(!DR.noKids){
-            h += '<div style="display:flex;align-items:center;gap:6px;margin-bottom:5px;"><b style="font-size:12.5px;color:#777;flex:1;">شكون يبان في الصور؟</b><span onclick="waKidAll()" style="font-size:12px;color:#1565c0;font-weight:900;cursor:pointer;">✓ الكلّ</span></div>'
-                + '<div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:9px;max-height:170px;overflow:auto;">' + K.map(function(s){ var on = SEL.indexOf(String(s.id)) !== -1, c = consent(s);
-                    return '<span onclick="waKid(' + q(s.id) + ')" style="border:2px solid ' + (on ? '#c2185b' : '#e0e0e0') + ';background:' + (on ? '#fce4ec' : '#fff') + ';border-radius:16px;padding:4px 9px;font-size:12px;font-weight:900;cursor:pointer;color:' + (on ? '#ad1457' : '#666') + ';">' + CI[c] + ' ' + esc(s.name) + '</span>'; }).join('') + '</div>'
-                + '<div style="font-size:11px;color:#999;margin:-4px 0 8px;">✅ موافق • 👨‍👩‍👧 لعايلتو برك • 🚫 لا تصوير • ❔ ما تعمّرتش</div>';
-        }
-        return h + consentBox(DR);
+    /* ══ 📸 شاشة الصور و الفيديو: زيد ← النشاط ← ابعث (الواتساب برك مختار وحدو) ══ */
+    var MMAX = 20;
+    function noCons(){ return kidsIn(clsArr(DR.cls)).filter(function(s){ return consent(s) !== 'all'; }); }
+    function albErr(){
+        var m = DR.m || [], cp = consentPlan(DR);
+        if(!m.length) return 'زيد صورة ولّا فيديو 📷';
+        if(DR._ld) return '⏳ الصور قاعدة تتحضّر…';
+        if(DR.dest === 'wa') return noCons().length && !DR.ck ? '👆 ثبّت موافقة التصوير' : '';
+        if(!DR.noKids && !cp.kids.length) return '👆 اختار الأطفال اللي في الصور';
+        if(cp.none.length) return '🚫 ' + names(cp.none) + ': لا تصوير — نحّي صورهم و اشطب الاسم';
+        if(DR.dest === 'both' && !cp.grp) return '👨‍👩‍👧 ' + names(cp.fam) + ': ما يمشيوش للقروب — اختار «التطبيقة برك»';
+        if(m.some(function(x){ return x.k === 'v' && x.dur > VMAX; })) return '🎬 للتطبيقة الفيديو دقيقتين على الأكثر';
+        return '';
     }
-    function labHTML(){
+    function albumHTML(){
+        var L = DR.m || [], K = kidsIn(clsArr(DR.cls)), SEL = DR.kids || [], isA = adm();
         if(DR.lab == null) DR.lab = sugLab();
-        var L = labs(); if(DR.lab && L.indexOf(DR.lab) === -1) L = L.concat([DR.lab]);
-        return '<div style="background:#faf5fc;border:2px solid #e1bee7;border-radius:12px;padding:8px 10px;margin-bottom:9px;">'
-            + '<div style="display:flex;gap:9px;align-items:center;"><img id="waStPv" style="width:84px;height:84px;object-fit:cover;border-radius:9px;background:#eee;flex:none;' + ((DR.local || []).length ? '' : 'display:none;') + '"><div style="flex:1;"><div style="font-size:12.5px;font-weight:900;color:#6a1b9a;margin-bottom:5px;">🏷️ النشاط — يتكتب تحت شعار الروضة</div>'
-            + '<div style="display:flex;flex-wrap:wrap;gap:5px;">' + L.map(function(x){ var on = x === DR.lab; return '<span onclick="waLab(' + q(x) + ')" style="border:2px solid ' + (on ? '#6a1b9a' : '#e0e0e0') + ';background:' + (on ? '#6a1b9a' : '#fff') + ';color:' + (on ? '#fff' : '#555') + ';border-radius:14px;padding:3px 9px;font-size:12px;font-weight:900;cursor:pointer;">' + esc(x) + '</span>'; }).join('')
-            + '<span onclick="waLabTx()" style="border:2px dashed #ce93d8;border-radius:14px;padding:3px 9px;font-size:12px;font-weight:900;cursor:pointer;color:#6a1b9a;">✏️ نكتب</span></div>'
-            + '<div style="font-size:11px;color:#888;margin-top:5px;">+ التاريخ: ' + dStr() + '</div></div></div></div>';
+        var tile = 'width:74px;height:74px;border-radius:10px;';
+        var h = !L.length ? '<div onclick="waMedAdd()" style="border:3px dashed #25d366;background:#f1fdf5;border-radius:16px;padding:20px 10px;text-align:center;cursor:pointer;color:#128c7e;font-weight:900;font-size:17px;margin-bottom:10px;"><div style="font-size:34px;line-height:1.3;">📷🎬</div>زيد صور و فيديوات</div>'
+            : '<div style="display:flex;flex-wrap:wrap;gap:7px;margin-bottom:10px;">' + L.map(function(x, i){ return '<div id="waT' + i + '" style="position:relative;' + tile + 'background:' + (x.k === 'v' ? '#37474f' : '#eee') + (x.sdu || x.pv ? ' url(' + (x.sdu || x.pv) + ') center/cover' : '') + ';">' + (x.k === 'v' ? '<span style="position:absolute;bottom:3px;right:3px;background:rgba(0,0,0,.65);color:#fff;border-radius:8px;padding:0 6px;font-size:11px;font-weight:900;">🎬 ' + Math.round(x.dur || 0) + 'ث</span>' : '') + '<span onclick="waMedDel(' + i + ')" style="position:absolute;top:-6px;left:-6px;background:#c62828;color:#fff;border-radius:50%;width:22px;height:22px;text-align:center;line-height:21px;font-weight:900;cursor:pointer;">×</span></div>'; }).join('')
+            + (L.length < MMAX ? '<div onclick="waMedAdd()" style="' + tile + 'box-sizing:border-box;border:2px dashed #25d366;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#128c7e;font-weight:900;font-size:26px;">＋</div>' : '') + '</div>';
+        /* النشاط */
+        var A = labs(); if(DR.lab && A.indexOf(DR.lab) === -1) A = A.concat([DR.lab]);
+        h += '<div style="font-size:12px;color:#777;font-weight:900;margin-bottom:4px;">🏷️ النشاط (في الختم)</div><div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px;">' + A.map(function(x){ var on = x === DR.lab; return '<span onclick="waLab(' + q(x) + ')" style="border:2px solid ' + (on ? '#6a1b9a' : '#e0e0e0') + ';background:' + (on ? '#6a1b9a' : '#fff') + ';color:' + (on ? '#fff' : '#555') + ';border-radius:16px;padding:4px 10px;font-size:12.5px;font-weight:900;cursor:pointer;">' + esc(x) + '</span>'; }).join('')
+            + '<span onclick="waLabTx()" style="border:2px dashed #ce93d8;border-radius:16px;padding:4px 10px;font-size:12.5px;font-weight:900;cursor:pointer;color:#6a1b9a;">✏️ نكتب</span></div>';
+        /* وين تمشي */
+        h += '<div style="display:flex;gap:5px;margin-bottom:10px;">' + ['wa', 'both', 'app'].map(function(d){ var on = DR.dest === d, c = d === 'app' ? '#1565c0' : '#128c7e'; return '<button type="button" onclick="waDest(' + q(d) + ')" style="flex:1;border:2px solid ' + (on ? c : '#e0e0e0') + ';background:' + (on ? c : '#fff') + ';color:' + (on ? '#fff' : '#777') + ';border-radius:12px;padding:8px 3px;font-family:Cairo;font-weight:900;font-size:12.5px;cursor:pointer;">' + DEST[d][0] + ' ' + DEST[d][1] + '</button>'; }).join('') + '</div>';
+        if(DR.dest === 'wa'){
+            var N = noCons();
+            if(N.length) h += '<label style="display:flex;gap:9px;align-items:flex-start;background:' + (DR.ck ? '#e8f5e9' : '#fff8e1') + ';border:2px solid ' + (DR.ck ? '#a5d6a7' : '#ffe082') + ';border-radius:12px;padding:9px 11px;margin-bottom:10px;cursor:pointer;font-size:12.5px;line-height:1.7;color:#5d4037;"><input type="checkbox" onchange="waCk(this.checked)"' + (DR.ck ? ' checked' : '') + ' style="width:21px;height:21px;flex:none;margin-top:2px;"><span><b>ما فمّا حدّ من هاذوما في الصور</b> (ما عندهمش موافقة للقروب):<br>' + (DR.all || N.length <= 8 ? esc(N.map(function(s){ return s.name; }).join('، ')) : esc(N.slice(0, 8).map(function(s){ return s.name; }).join('، ')) + ' <span onclick="event.preventDefault();waNAll()" style="color:#1565c0;font-weight:900;">… +' + (N.length - 8) + ' شوفهم</span>') + '</span></label>';
+        } else {
+            h += '<label style="display:flex;align-items:center;gap:7px;font-size:13px;font-weight:900;color:#555;margin-bottom:6px;cursor:pointer;"><input type="checkbox" onchange="waNoKids(this.checked)"' + (DR.noKids ? ' checked' : '') + ' style="width:18px;height:18px;"> 🖼️ ما فيهاش أطفال (أعمال، ديكور…)</label>';
+            if(!DR.noKids) h += '<div style="display:flex;align-items:center;gap:6px;margin-bottom:5px;"><b style="font-size:12.5px;color:#777;flex:1;">شكون يبان في الصور؟</b><span onclick="waKidAll()" style="font-size:12px;color:#1565c0;font-weight:900;cursor:pointer;">✓ الكلّ</span></div>' + kidChips(K, SEL, 'waKid');
+            h += consentBox(DR) + '<div style="height:9px;"></div>';
+        }
+        if(L.some(function(x){ return x.k === 'v'; })) h += '<label style="display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:900;color:#6a1b9a;margin-bottom:10px;cursor:pointer;"><input type="checkbox" onchange="waVst(this.checked)"' + (vstOn() ? ' checked' : '') + ' style="width:18px;height:18px;"> 🏷️ الختم على الفيديو <span style="font-weight:400;color:#888;">(ياخو حوالي ' + Math.round(L.reduce(function(a, x){ return a + (x.k === 'v' && x.dur <= VMAX ? x.dur : 0); }, 0)) + ' ثانية)</span></label>';
+        h += '<input id="waTi" value="' + esc(DR.title) + '" oninput="waIn()" placeholder="✏️ كلمة مع الصور (اختياري)" style="width:100%;box-sizing:border-box;padding:9px 11px;border:2px solid #eee;border-radius:11px;font-family:Cairo;font-size:13.5px;margin-bottom:10px;">';
+        var er = albErr(), T = isA ? (DR.dest === 'app' ? '📱 ابعث للأولياء في التطبيقة' : DR.dest === 'both' ? '📲 واتساب، و بعدو التطبيقة' : '📲 ابعث للواتساب') : '📨 ابعث للإدارة باش توافق';
+        h += '<div id="waBusy"></div>' + btn(T, 'waAlbGo()', er ? '#cfd8dc' : !isA ? 'linear-gradient(135deg,#7b1fa2,#ec407a)' : DR.dest === 'app' ? '#1565c0' : 'linear-gradient(135deg,#25d366,#128c7e)', '#fff', 'width:100%;padding:15px;font-size:16.5px;position:sticky;bottom:0;')
+            + (er && L.length ? '<div style="text-align:center;color:#e65100;font-size:12.5px;font-weight:900;margin-top:6px;">' + esc(er) + '</div>' : '');
+        return h;
+    }
+    function kidChips(K, SEL, fn){
+        return '<div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:9px;max-height:190px;overflow:auto;">' + K.map(function(s){ var on = SEL.indexOf(String(s.id)) !== -1, c = consent(s);
+            return '<span onclick="' + fn + '(' + q(s.id) + ')" style="border:2px solid ' + (on ? '#c2185b' : '#e0e0e0') + ';background:' + (on ? '#fce4ec' : '#fff') + ';border-radius:16px;padding:4px 9px;font-size:12px;font-weight:900;cursor:pointer;color:' + (on ? '#ad1457' : '#666') + ';">' + CI[c] + ' ' + esc(s.name) + '</span>'; }).join('') + '</div>'
+            + '<div style="font-size:11px;color:#999;margin:-4px 0 8px;">✅ موافق • 👨‍👩‍👧 لعايلتو برك • 🚫 لا تصوير • ❔ ما تعمّرتش</div>';
+    }
+    /* الختم على الصور يتحضّر وحدو من تالي، باش البعث يولّي فوري */
+    var bgOn = false;
+    function bgStamp(){
+        if(bgOn || !DR || DR.t !== 'album') return; var D = DR, lab = D.lab, x = (D.m || []).filter(function(y){ return y.k === 'i' && y.sl !== lab && !y.bad; })[0]; if(!x) return;
+        bgOn = true;
+        stampImg(x.blob, lab, dStr()).then(function(r){ x.sb = r.blob; x.sdu = r.du; x.sl = lab; var e = DR === D && E('waT' + D.m.indexOf(x)); if(e && E('waM')) e.style.background = '#eee url(' + r.du + ') center/cover'; }, function(){ x.bad = 1; }).then(function(){ bgOn = false; bgStamp(); });
     }
     window.waLab = function(v){ window.waIn(); DR.lab = v; draw(); };
     window.waLabTx = function(){ var t = prompt('إسم النشاط:', DR.lab || ''); if(t === null) return; t = t.trim().slice(0, 40); if(t){ window.waIn(); DR.lab = t; draw(); } };
-    window.waVidAdd = function(){
-        window.waIn();
-        var inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'video/*'; inp.style.display = 'none';
+    window.waDest = function(d){ window.waIn(); DR.dest = d; draw(); };
+    window.waCk = function(v){ window.waIn(); DR.ck = !!v; draw(); };
+    window.waNAll = function(){ window.waIn(); DR.all = 1; draw(); };
+    window.waVst = function(v){ window.waIn(); ls('waVst', v ? '1' : '0'); draw(); };
+    window.waMedDel = function(i){ window.waIn(); DR.m.splice(i, 1); draw(); };
+    window.waMedAdd = function(){
+        if(!DR) return; window.waIn();
+        var inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*,video/*'; inp.multiple = true; inp.style.display = 'none'; inp.id = 'waInp';
         inp.onchange = function(){
-            var f = inp.files && inp.files[0]; if(inp.parentNode) inp.remove(); if(!f) return;
-            busy('⏳ الفيديو يتحلّ…');
-            vidPrep(f).then(function(V){ busy(''); if(V.dur > 130) return toast('🎬 الفيديو طويل (' + Math.round(V.dur) + ' ثانية) — دقيقتين على الأكثر', '#e65100'); DR.vid = { blob:f, url:URL.createObjectURL(f), dur:V.dur }; draw(); }, function(){ busy(''); toast('❌ الفيديو ما تحلّش', '#c62828'); });
+            var D = DR, all = Array.prototype.slice.call(inp.files || []), fs = all.slice(0, MMAX - (D.m || []).length), i = 0, ko = 0; if(inp.parentNode) inp.remove(); if(!fs.length) return;
+            if(all.length > fs.length) toast('حتّى ' + MMAX + ' في المرّة — الباقي ابعثهم في مرّة أخرى', '#e65100');
+            D._ld = 1; D.ck = false;
+            (function next(){
+                if(DR !== D) return;
+                if(i >= fs.length){ D._ld = 0; draw(); if(ko) toast('❌ ' + ko + ' ما تحلّوش', '#c62828'); return; }
+                if(E('waM')) window.waIn(); draw(); busy('⏳ ' + (i + 1) + ' / ' + fs.length);
+                var f = fs[i++];
+                if(/^video\//.test(f.type) || /\.(mov|mp4|m4v|webm|3gp)$/i.test(f.name || '')) return vidPrep(f).then(function(V){ return vidPic(V).then(function(p){ D.m.push({ k:'v', blob:f, V:V, dur:V.dur, pv:p }); }); }).catch(function(){ ko++; }).then(next);
+                shrink(f, function(b, du){ if(b && du) D.m.push({ k:'i', blob:b, pv:du }); else ko++; next(); });
+            })();
         };
         document.body.appendChild(inp); inp.click();
     };
-    window.waVidDel = function(){ window.waIn(); DR.vid = null; draw(); };
+    /* الدخول السريع: كبسة وحدة تحلّ الشاشة و معرض الصور */
+    window.waPick = function(){ loadX(); openNow('album'); window.waMedAdd(); };
+    window.waAlbGo = function(){
+        window.waIn(); var er = albErr(); if(er) return toast(er, '#e65100');
+        if(!adm()) return window.waAsk();
+        var o = cur(), rec = recOf(o); rec.by = uid(); rec.byN = 'الإدارة'; rec.at = Date.now();
+        ls('waLastCls', JSON.stringify(o.cls));
+        flow({ m:o.m.slice(), lab:o.lab, ds:dStr(), dest:o.dest, vst:vstOn(), rec:rec, share:o.dest !== 'app', so:{ t:'album', title:o.title, cls:o.cls } });
+    };
     function draw(){
         var o = DR, isA = adm(), CL = targets(), CS = closings(), T = DR.t;
-        var h = '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">' + Object.keys(TPL).filter(function(k){ return !TPL[k].hide; }).map(function(k){ var th = TPL[k], on = T === k;
+        var h = T === 'album' ? '' : '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">' + Object.keys(TPL).filter(function(k){ return !TPL[k].hide; }).map(function(k){ var th = TPL[k], on = T === k;
             return '<button type="button" onclick="waTpl(' + q(k) + ')" style="border:2px solid ' + (on ? th.c1 : '#eee') + ';background:' + (on ? th.c1 : '#fff') + ';color:' + (on ? '#fff' : '#555') + ';border-radius:20px;padding:6px 11px;font-family:Cairo;font-weight:900;font-size:12.5px;cursor:pointer;">' + th.ic + ' ' + th.n + '</button>'; }).join('') + '</div>';
         if(T === 'close' && CS.length > 1) h += '<select onchange="waPickClose(this.value)" style="width:100%;padding:8px;border:2px solid #ffe0b2;border-radius:10px;font-family:Cairo;font-size:13px;margin-bottom:8px;">' + CS.map(function(x, i){ return '<option value="' + i + '"' + (DR.ci === i ? ' selected' : '') + '>' + esc((x.e.name || (x.kind === 'early' ? 'خروج بكري' : 'تسكير')) + ' — ' + fL(x.from)) + '</option>'; }).join('') + '</select>';
         var inp = 'width:100%;box-sizing:border-box;padding:9px 11px;border:2px solid #e0e0e0;border-radius:11px;font-family:Cairo;font-size:14px;margin-bottom:8px;';
         var one = T === 'day', SEL = clsArr(DR.cls), chip = function(v, t, on){ return '<button type="button" onclick="waCl(' + q(v) + ')" style="border:2px solid ' + (on ? '#128c7e' : '#e0e0e0') + ';background:' + (on ? '#e0f2f1' : '#fff') + ';color:' + (on ? '#00695c' : '#666') + ';border-radius:20px;padding:6px 11px;font-family:Cairo;font-weight:900;font-size:12.5px;cursor:pointer;">' + (on ? '✓ ' : '') + t + '</button>'; };
-        h += '<div style="font-size:12px;color:#777;font-weight:900;margin-bottom:4px;">لمن؟ <span style="font-weight:400;">' + (one ? '(قسم واحد)' : '(تنجّم تختار أكثر من قسم)') + '</span></div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">'
+        h += '<div style="font-size:12px;color:#777;font-weight:900;margin-bottom:4px;">لمن؟ <span style="font-weight:400;">' + (T === 'album' ? '' : one ? '(قسم واحد)' : '(تنجّم تختار أكثر من قسم)') + '</span></div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">'
             + (isA && !one ? chip('*', '👥 الأقسام الكلّ', SEL.indexOf('*') !== -1) + (T !== 'album' ? chip('@', '📢 قناة الروضة', SEL.indexOf('@') !== -1) : '') : '')
             + CL.map(function(c){ var p = clsParts(c); return chip(c, '🏫 ' + esc(p.nm) + (p.age ? ' <span style="font-weight:400;font-size:11px;">(' + esc(p.age) + ')</span>' : ''), SEL.indexOf(c) !== -1); }).join('') + '</div>';
         if(T === 'day') h += partsHTML();
-        else if(T === 'album') h += '<input id="waTi" value="' + esc(o.title) + '" oninput="waIn()" placeholder="العنوان (مثال: نشاط الرسم ❄️)" style="' + inp + 'font-weight:900;">'
-            + '<textarea id="waBo" oninput="waIn()" placeholder="كلمة صغيرة (اختياري)" style="' + inp + 'min-height:54px;line-height:1.6;">' + esc(o.body) + '</textarea>' + albumHTML();
+        else if(T === 'album') h += albumHTML();
         else {
             h += '<input id="waTi" value="' + esc(o.title) + '" oninput="waIn()" placeholder="العنوان" style="' + inp + 'font-weight:900;">'
                 + '<input id="waCh" value="' + esc(o.chip) + '" oninput="waIn()" placeholder="التاريخ / الموعد (اختياري)" style="' + inp + '">';
@@ -115606,28 +115695,24 @@ function printAugustList() {
         }
         if(T !== 'album') h += '<div id="waPvs" style="display:flex;gap:8px;overflow-x:auto;padding:4px 2px 6px;justify-content:' + (T === 'day' ? 'flex-start' : 'center') + ';"><div style="width:100%;max-width:300px;border-radius:14px;background:#f5f5f5;min-height:120px;"></div></div>'
             + '<div style="font-size:11.5px;color:#888;text-align:center;margin:4px 0 10px;">' + (T === 'day' ? 'كل قطعة أفيش وحدها، و يتبعثو الكلّ في رسالة وحدة + النصّ.' : 'الصورة + النصّ (فيه رابط التطبيقة). الإيموجي يقعدو في النصّ برك.') + '</div>';
-        else h += '<div style="height:8px;"></div>';
-        if(isA){
-            if(T === 'album'){
-                var cp = consentPlan(DR), ok = ((DR.local || []).length || DR.vid) && (DR.noKids || cp.kids.length) && !cp.none.length;
-                h += '<div id="waBusy"></div>' + (ok && cp.grp ? btn('📲 للقروب + الأولياء في التطبيقة', 'waAlbumAdm(1)', 'linear-gradient(135deg,#25d366,#128c7e)', '#fff', 'width:100%;padding:13px;font-size:15px;margin-bottom:7px;') : '')
-                    + (ok ? btn('📱 للأولياء في التطبيقة برك', 'waAlbumAdm(0)', '#e3f2fd', '#1565c0', 'width:100%;padding:12px;') : '<div style="text-align:center;color:#999;font-size:12.5px;">زيد الصور ولّا الفيديو و اختار الأطفال</div>');
-            } else h += btn('📲 ابعث للقروب / القناة', 'waSendNow()', 'linear-gradient(135deg,#25d366,#128c7e)', '#fff', 'width:100%;padding:13px;font-size:15px;')
+        if(T === 'album'){ /* الزرّ في albumHTML */ }
+        else if(isA){
+            h += btn('📲 ابعث للقروب / القناة', 'waSendNow()', 'linear-gradient(135deg,#25d366,#128c7e)', '#fff', 'width:100%;padding:13px;font-size:15px;')
                 + (DR.rid ? '<div style="font-size:11.5px;color:#777;text-align:center;margin-top:6px;">كي تبعث، الطلب يتحسب موافَق عليه.</div>' : '');
         } else {
             h += '<div id="waBusy"></div>' + btn('📨 ابعث للإدارة باش توافق', 'waAsk()', 'linear-gradient(135deg,#7b1fa2,#ec407a)', '#fff', 'width:100%;padding:13px;font-size:15px;')
-                + '<div style="font-size:11.5px;color:#777;text-align:center;margin-top:6px;">' + (T === 'album' ? 'الإدارة تقرّر: القروب، ولّا الأولياء في التطبيقة برك.' : 'كي توافق الإدارة، يطلعلك «📲 ابعث توّا».') + '</div>';
+                + '<div style="font-size:11.5px;color:#777;text-align:center;margin-top:6px;">' + 'كي توافق الإدارة، يطلعلك «📲 ابعث توّا».' + '</div>';
         }
         modal('waM', TPL[T] ? TPL[T].ic + ' ' + (T === 'free' ? 'إعلان للقروب / القناة' : TPL[T].n) : '📲', h, 540);
         prev();
     }
     var pvT = null;
     function prev(){
-        if(DR.t === 'album'){ var l0 = (DR.local || [])[0]; if(l0) stampImg(l0.blob, DR.lab, dStr()).then(function(r){ var e = E('waStPv'); if(e){ e.src = r.du; e.style.display = ''; } }, function(){}); return; }
+        if(DR.t === 'album') return bgStamp();
         clearTimeout(pvT); pvT = setTimeout(function(){ prep('draft', cur(), function(B){ var c = E('waPvs'); if(!c || !B) return;
             c.innerHTML = B.urls.length ? B.urls.map(function(u){ return '<img src="' + u + '" style="width:' + (B.urls.length > 1 ? '170px' : '100%') + ';max-width:300px;flex:none;border-radius:12px;box-shadow:0 4px 14px rgba(0,0,0,.15);">'; }).join('') : '<div style="color:#999;padding:20px;font-size:13px;">اختار قطعة على الأقلّ و عمّرها</div>'; }); }, 300);
     }
-    function cur(){ var o = { t:DR.t, title:DR.title, chip:DR.chip, body:DR.body, cls:clsArr(DR.cls) }; if(DR.t === 'day') o.parts = DR.parts; if(DR.t === 'menu') o.menu = DR.menu; if(DR.t === 'album'){ o.local = DR.local || []; o.kids = DR.kids || []; o.noKids = !!DR.noKids; o.lab = DR.lab || ''; } return o; }
+    function cur(){ var o = { t:DR.t, title:DR.title, chip:DR.chip, body:DR.body, cls:clsArr(DR.cls) }; if(DR.t === 'day') o.parts = DR.parts; if(DR.t === 'menu') o.menu = DR.menu; if(DR.t === 'album'){ o.m = DR.m || []; o.dest = DR.dest || 'wa'; o.kids = DR.kids || []; o.noKids = !!DR.noKids; o.lab = DR.lab || ''; } return o; }
     window.waIn = function(){
         var g = function(i, d){ var e = E(i); return e ? e.value : d; };
         DR.title = g('waTi', DR.title); DR.chip = g('waCh', DR.chip); DR.body = g('waBo', DR.body);
@@ -115645,14 +115730,14 @@ function printAugustList() {
         DR.cls = L;
         if(DR.t === 'meet'){ var o = fill('meet', { cls:L }); DR.title = o.title; DR.chip = o.chip; DR.body = o.body; }
         if(DR.t === 'day'){ var keep = (DR.parts.act || {}).body || ''; DR.parts = fillDay(L, keep); }
-        if(DR.t === 'album'){ var ok = {}; kidsIn(L.filter(function(x){ return x !== '@'; })).forEach(function(s){ ok[String(s.id)] = 1; }); DR.kids = (DR.kids || []).filter(function(k){ return ok[k]; }); }
+        if(DR.t === 'album'){ var ok = {}; kidsIn(L.filter(function(x){ return x !== '@'; })).forEach(function(s){ ok[String(s.id)] = 1; }); DR.kids = (DR.kids || []).filter(function(k){ return ok[k]; }); DR.ck = false; DR.all = 0; }
         draw();
     };
     function defCls(t){ var cl = adm() ? (t === 'day' ? allCls().slice(0, 1) : ['*']) : myCls().slice(0, t === 'day' ? 1 : 99); return cl; }
     window.waTpl = function(t){
         var cl = clsArr(DR.cls); if(t === 'day') cl = cl.filter(function(x){ return x !== '*' && x !== '@'; }).slice(0, 1); if(!cl.length) cl = defCls(t);
         if(t === 'album') cl = cl.filter(function(x){ return x !== '@'; });
-        var o = fill(t, { cls:cl }); DR = Object.assign({ ci:0, cls:cl, local:DR.local || [], kids:DR.kids || [] }, o); draw();
+        var o = fill(t, { cls:cl }); DR = Object.assign({ ci:0, cls:cl, dest:'wa', m:DR.m || [] }, o); draw();
     };
     window.waPickClose = function(i){ var o = fill('close', { i:+i }); DR.ci = +i; DR.title = o.title; DR.chip = o.chip; DR.body = o.body; draw(); };
     window.waOpen = function(t, rid){
@@ -115661,12 +115746,13 @@ function printAugustList() {
     };
     function openNow(t, rid){
         if(rid && REQ[rid]){ var r = REQ[rid]; DR = { t:r.t, title:r.title || '', chip:r.chip || '', body:r.body || '', cls:clsArr(r.cls).length ? clsArr(r.cls) : defCls(r.t), rid:rid, parts:r.parts ? partsFromReq(r.parts) : null, menu:r.menu || null }; if(r.t === 'album') return window.waQueue(); }
-        else { var cl = defCls(t || 'free'), o = fill(t || 'free', { cls:cl }); DR = Object.assign({ cls:cl, ci:0, local:[], kids:[] }, o); }
+        else { var cl = defCls(t || 'free'), o = fill(t || 'free', { cls:cl }); DR = Object.assign({ cls:cl, ci:0, dest:'wa', m:[] }, o);
+            if(t === 'album'){ /* آخر قسم بعثتلو */ try{ var lc = JSON.parse(ls('waLastCls') || '[]'), al = targets(); lc = lc.filter(function(x){ return (x === '*' && adm()) || al.indexOf(x) !== -1; }); if(lc.length) DR.cls = lc; }catch(e){} } }
         draw();
     }
     function partsFromReq(L){ var R = {}; DP.forEach(function(p){ R[p[0]] = { on:false, body:'' }; }); (L || []).forEach(function(x){ if(x && x.k) R[x.k] = { on:true, body:x.body || '' }; }); return R; }
     function partsToReq(o){ return dayParts(o).map(function(p){ return { k:p.k, body:p.body }; }); }
-    function reqObj(r){ var o = { t:r.t, title:r.title, chip:r.chip, body:r.body, cls:r.cls }; if(r.t === 'day') o.parts = partsFromReq(r.parts); if(r.t === 'menu') o.menu = r.menu || []; if(r.t === 'album'){ o.imgs = r.wimgs || r.imgs || []; o.vid = r.wvid || (r.wimgs ? '' : r.vid || ''); o.kids = r.kids || []; o.noKids = !!r.noKids; o.lab = r.lab || ''; } return o; }
+    function reqObj(r){ var o = { t:r.t, title:r.title, chip:r.chip, body:r.body, cls:r.cls }; if(r.t === 'day') o.parts = partsFromReq(r.parts); if(r.t === 'menu') o.menu = r.menu || []; if(r.t === 'album'){ o.imgs = r.wimgs || r.imgs || []; o.kids = r.kids || []; o.noKids = !!r.noKids; o.lab = r.lab || ''; } return o; }
     function recOf(o){ var a = { t:o.t, title:o.title || '', chip:o.chip || '', body:o.body || '', cls:o.cls || [], date:today() }; if(o.t === 'day') a.parts = partsToReq(o); if(o.t === 'menu'){ a.menu = o.menu || []; a.mon = (X.pub && X.pub.monday) || menuMon(); } if(o.t === 'album'){ a.lab = o.lab || ''; a.kids = (o.kids || []).map(String); a.noKids = !!o.noKids; } return a; }
     window.waSendNow = function(){
         var o = cur(), rid = DR.rid;
@@ -115689,43 +115775,19 @@ function printAugustList() {
         var rec = recOf(o); rec.by = uid(); rec.byN = a.name || 'أنيسة'; rec.at = Date.now(); rec.st = 'wait';
         var push = function(){ db.ref(RQ).push(rec).then(function(){ toast(o.t === 'album' ? '📨 الصور وصلت للإدارة — نعلموك كي تقرّر' : '📨 تبعث للإدارة — نعلموك كي توافق'); var m = E('waM'); if(m) m.remove(); }).catch(function(){ busy(''); toast('❌ ما تبعثش', '#c62828'); }); };
         if(o.t !== 'album') return push();
-        var cp = consentPlan(o);
-        if(!o.local.length && !DR.vid) return toast('زيد صورة ولّا فيديو 📷', '#e65100');
-        if(!o.noKids && !cp.kids.length) return toast('اختار الأطفال اللي في الصور', '#e65100');
-        if(cp.none.length) return toast('🚫 ' + names(cp.none) + ': لا تصوير — نحّي صورهم و اشطب الاسم', '#c62828');
         if(DR._up) return; DR._up = 1;
-        uploadAll(o.local, function(i, n){ busy('⏳ الصور قاعدة تطلع… ' + i + ' / ' + n); }, function(err, urls){
-            DR._up = 0;
-            if(err){ busy(''); return toast('❌ الصور ما طلعتش — عاود (' + esc(err) + ')', '#c62828'); }
-            rec.imgs = urls; rec.kids = o.kids.map(String); rec.noKids = !!o.noKids;
-            if(!DR.vid){ busy('📨 …'); return push(); }
-            DR._up = 1;
-            uploadX(DR.vid.blob, 'video', function(p){ busy('⏳ الفيديو يطلع… ' + Math.round(p * 100) + '%'); }, function(err, vu){
-                DR._up = 0;
-                if(err){ busy(''); return toast('❌ الفيديو ما طلعش (' + esc(err) + ')', '#c62828'); }
-                rec.vid = vu; busy('📨 …'); push();
+        var D = DR, M = o.m, im = [], vi = [], i = 0; ls('waLastCls', JSON.stringify(o.cls));
+        rec.want = o.dest; rec.kids = o.dest === 'wa' ? [] : o.kids.map(String); rec.noKids = o.dest !== 'wa' && !!o.noKids; rec.ck = o.dest === 'wa' ? 1 : null; rec.vst = vstOn() ? 1 : 0;
+        (function next(){
+            if(i >= M.length){ D._up = 0; rec.imgs = im; rec.vids = vi; busy('📨 …'); return push(); }
+            var x = M[i], lb = '☁️ ' + (i + 1) + ' / ' + M.length; busy(lb);
+            if(x.url){ (x.k === 'v' ? vi : im).push(x.url); i++; return next(); }
+            uploadX(x.blob, x.k === 'v' ? 'video' : 'image', function(p){ busy(lb + ' — ' + Math.round(p * 100) + '%'); }, function(err, u){
+                if(err){ D._up = 0; busy(''); return toast('❌ ' + (x.k === 'v' ? 'الفيديو' : 'الصورة') + ' ما طلعش — عاود (' + esc(err) + ')', '#c62828'); }
+                x.url = u; next();
             });
-        });
+        })();
     };
-    /* الإدارة: ألبوم مباشرة */
-    window.waAlbumAdm = function(grp){
-        var o = cur(), cp = consentPlan(o);
-        if(cp.none.length) return toast('🚫 ' + names(cp.none) + ': لا تصوير', '#c62828');
-        if(grp && !cp.grp) return;
-        var rec = recOf(o); rec.by = uid(); rec.byN = 'الإدارة'; rec.at = Date.now();
-        finFlow({ srcs:o.local.map(function(x){ return x.blob; }), vid:DR.vid ? DR.vid.blob : null, lab:o.lab, ds:dStr(), grp:!!grp, rec:rec, share:!!grp, so:o, doneMsg:'✅ الصور وصلت للأولياء' });
-    };
-    window.waImgAdd = function(){
-        window.waIn();
-        var inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.multiple = true; inp.style.display = 'none';
-        inp.onchange = function(){
-            var fs = Array.prototype.slice.call(inp.files || []).slice(0, 10 - (DR.local || []).length); if(inp.parentNode) inp.remove();
-            var i = 0; DR.local = DR.local || [];
-            (function next(){ if(i >= fs.length) return draw(); shrink(fs[i], function(b, du){ if(b && du) DR.local.push({ blob:b, du:du }); i++; next(); }); })();
-        };
-        document.body.appendChild(inp); inp.click();
-    };
-    window.waImgDel = function(i){ window.waIn(); DR.local.splice(i, 1); draw(); };
     window.waNoKids = function(v){ window.waIn(); DR.noKids = !!v; if(v) DR.kids = []; draw(); };
     window.waKid = function(id){ window.waIn(); id = String(id); var L = DR.kids = DR.kids || [], i = L.indexOf(id); if(i === -1) L.push(id); else L.splice(i, 1); draw(); };
     window.waKidAll = function(){ window.waIn(); var CLS = clsArr(DR.cls).filter(function(x){ return x !== '@'; }), K = kidsIn(CLS.length ? CLS : (adm() ? ['*'] : myCls())).map(function(s){ return String(s.id); }); DR.kids = (DR.kids || []).length === K.length ? [] : K; draw(); };
@@ -115746,26 +115808,70 @@ function printAugustList() {
                 + '<div style="font-size:13px;"><b style="color:' + th.c1 + ';">' + th.ic + ' ' + esc(r.title || th.n) + '</b><span style="color:#777;font-size:12px;"> — ' + esc(r.byN || '') + (clsLab(r.cls) ? ' • ' + esc(clsLab(r.cls)) : clsArr(r.cls)[0] === '@' ? ' • 📢 القناة' : '') + '</span></div>'
                 + (r.chip ? '<div style="color:#e65100;font-size:12px;font-weight:900;">' + esc(r.chip) + '</div>' : '')
                 + (r.body && !al ? '<div style="white-space:pre-line;color:#444;font-size:12px;margin-top:4px;max-height:70px;overflow:auto;">' + esc(r.body) + '</div>' : '')
-                + '<div id="waQ_' + k + '" style="display:flex;gap:6px;overflow-x:auto;margin-top:7px;min-height:70px;"></div>'
-                + (al && r.vid ? '<video src="' + esc(r.vid) + '" controls playsinline preload="metadata" style="width:100%;max-height:180px;border-radius:9px;background:#000;margin-top:6px;"></video>' : '')
+                + '<div id="waQ_' + k + '" style="display:flex;gap:6px;overflow-x:auto;margin-top:7px;min-height:70px;">' + (al ? (r.imgs || []).map(function(u){ return '<img src="' + esc(u) + '" style="height:110px;border-radius:9px;flex:none;background:#f5f5f5;">'; }).join('') : '') + '</div>'
+                + (al ? vidsOf(r).map(function(u){ return '<video src="' + esc(u) + '" controls playsinline preload="metadata" style="width:100%;max-height:180px;border-radius:9px;background:#000;margin-top:6px;"></video>'; }).join('') : '')
                 + (al ? '<div style="margin-top:7px;font-size:12px;font-weight:900;color:#6a1b9a;">🏷️ النشاط:</div><div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px;">' + (function(){ var L = labs(); if(r.lab && L.indexOf(r.lab) === -1) L = L.concat([r.lab]); return L.map(function(x){ var on = x === r.lab; return '<span onclick="waRLab(' + q(k) + ',' + q(x) + ')" style="border:2px solid ' + (on ? '#6a1b9a' : '#e0e0e0') + ';background:' + (on ? '#6a1b9a' : '#fff') + ';color:' + (on ? '#fff' : '#555') + ';border-radius:13px;padding:2px 8px;font-size:11.5px;font-weight:900;cursor:pointer;">' + esc(x) + '</span>'; }).join('') + '<span onclick="waRLab(' + q(k) + ')" style="border:2px dashed #ce93d8;border-radius:13px;padding:2px 8px;font-size:11.5px;font-weight:900;cursor:pointer;color:#6a1b9a;">✏️</span>'; })() + '</div>' : '')
-                + (al ? '<div style="margin-top:7px;">' + consentBox(reqObj(r)) + '</div>' : '')
+                + (al ? '<div style="margin-top:7px;">' + (r.noKids || (r.kids || []).length ? consentBox(reqObj(r)) : '<div style="background:' + (r.ck ? '#e8f5e9;color:#2e7d32' : '#fff8e1;color:#e65100') + ';border-radius:11px;padding:9px 11px;font-size:12.5px;font-weight:900;">' + (r.ck ? '✅ الأنيسة ثبّتت: ما فمّا حدّ بلا موافقة في الصور' : '👆 الأطفال ما تختاروش') + '</div>') + '</div>' : '')
                 + '<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">'
-                + (al ? (cp.grp && !cp.none.length ? btn('✅ القروب + التطبيقة', 'waOkAlb(' + q(k) + ',1)', '#2e7d32', '#fff', 'flex:1;') : '') + (!cp.none.length ? btn('📱 التطبيقة برك', 'waOkAlb(' + q(k) + ',0)', '#1565c0', '#fff', 'flex:1;') : '')
+                + (al ? albBtns(k, r, cp)
                     : btn('✅ وافق', 'waOk(' + q(k) + ')', '#2e7d32', '#fff', 'flex:1;') + btn('✏️ بدّل و ابعث', 'waOpen(null,' + q(k) + ')', '#1565c0', '#fff', 'flex:1;'))
                 + btn('❌ رفض', 'waNo(' + q(k) + ')', '#c62828', '#fff', 'flex:1;') + '</div></div>';
         });
         var G = grpRows().length;
-        h += '<div style="display:flex;gap:6px;flex-wrap:wrap;">' + btn('➕ إعلان جديد', 'waOpen()', '#fff', '#128c7e', 'flex:1 1 100%;border:2px dashed #25d366;')
+        h += '<div style="display:flex;gap:6px;flex-wrap:wrap;">' + btn('📸 صور / فيديو', 'waPick()', 'linear-gradient(135deg,#25d366,#128c7e)', '#fff', 'flex:1;padding:13px 6px;') + btn('📢 إعلان', 'waOpen()', '#fff', '#128c7e', 'flex:1;border:2px dashed #25d366;')
+            + btn('📜 شنوّة تبعث', 'waLog()', '#ede7f6', '#4a148c', 'flex:1 1 100%;')
             + btn('🔗 روابط القروبات', 'waLinks()', '#f1f8e9', '#33691e', 'flex:1;') + btn('📋 قوائم القروبات' + (G ? ' (' + G + ')' : ''), 'waGrp()', G ? '#fff3e0' : '#f5f5f5', G ? '#e65100' : '#555', 'flex:1;') + '</div>';
         modal('waQM', '📲 واتساب الروضة', h, 540);
-        W.forEach(function(k){ var r = REQ[k]; prep('rq_' + k, reqObj(r), function(B){ var c = E('waQ_' + k); if(c && B) c.innerHTML = B.urls.map(function(u){ return '<img src="' + u + '" style="height:110px;border-radius:9px;flex:none;background:#f5f5f5;">'; }).join(''); }); });
+        W.forEach(function(k){ var r = REQ[k]; if(r.t === 'album') return; prep('rq_' + k, reqObj(r), function(B){ var c = E('waQ_' + k); if(c && B) c.innerHTML = B.urls.map(function(u){ return '<img src="' + u + '" style="height:110px;border-radius:9px;flex:none;background:#f5f5f5;">'; }).join(''); }); });
     };
     window.waOk = function(k){ db.ref(RQ + '/' + k).update({ st:'ok', okAt:Date.now(), okBy:uid() }).then(function(){ toast('✅ وافقت — الأنيسة تنجّم تبعث توّا'); if((REQ[k] || {}).t === 'menu') markMenu(); setTimeout(window.waQueue, 400); }).catch(function(){ toast('❌', '#c62828'); }); };
-    window.waOkAlb = function(k, grp){
+    /* الموافقة على ألبوم الأنيسة: نفس الثلاثة اختيارات (اقتراحها بالأخضر) */
+    function albBtns(k, r, cp){
+        var w = r.want || 'both', has = r.noKids || cp.kids.length, bad = cp.none.length, g = has ? cp.grp && !bad : !!r.ck, b = function(d){ var on = d === w; return btn((on ? '✅ ' : '') + DEST[d][0] + ' ' + DEST[d][1], 'waOkAlb(' + q(k) + ',' + q(d) + ')', on ? '#2e7d32' : '#e8f5e9', on ? '#fff' : '#2e7d32', 'flex:1 1 28%;padding:11px 4px;'); };
+        return (g ? b('wa') + b('both') : '') + (!bad ? b('app') : '');
+    }
+    window.waOkAlb = function(k, d){
         var r = REQ[k]; if(!r) return;
-        finFlow({ srcs:r.imgs || [], vid:r.vid || null, lab:r.lab || '', ds:dStr(r.date), grp:!!grp, rid:k, r:r, share:false, doneMsg:grp ? '✅ وافقت — الأنيسة تبعثهم للقروب' : '✅ الصور وصلت للأولياء' });
+        /* الواتساب برك: موافقة فورية، و الختم يتحطّ عند الأنيسة */
+        if(d === 'wa') return db.ref(RQ + '/' + k).update({ st:'ok', dest:'wa', okAt:Date.now(), okBy:uid() }).then(function(){ toast('✅ وافقت — الأنيسة تبعثهم للقروب'); setTimeout(window.waQueue, 400); }).catch(function(){ toast('❌ ما تسجّلش', '#c62828'); });
+        if(!r.noKids && !(r.kids || []).length) return kidAsk(k, d);
+        if(d === 'both' && !consentPlan(reqObj(r)).grp) return toast('👨‍👩‍👧 فمّا طفل بلا موافقة للقروب — اختار «التطبيقة برك»', '#e65100');
+        flow({ m:(r.imgs || []).map(function(u){ return { k:'i', src:u }; }).concat(vidsOf(r).map(function(u){ return { k:'v', src:u }; })), lab:r.lab || '', ds:dStr(r.date), dest:d, vst:r.vst !== 0, rid:k, r:r, share:false });
     };
+    /* للتطبيقة لازم نعرفو شكون في الصور (باش كل وليّ يوصلو ولدو) */
+    var KA = null;
+    function kidAsk(k, d){ KA = { k:k, d:d, L:[] }; kaDraw(); }
+    function kaDraw(){
+        var r = REQ[KA.k]; if(!r) return; var o = Object.assign({}, reqObj(r), { kids:KA.L }), cp = consentPlan(o), ok = KA.L.length && !cp.none.length && (KA.d === 'app' || cp.grp);
+        modal('waKA', '👶 شكون يبان في الصور؟', kidChips(kidsIn(clsArr(r.cls)), KA.L, 'waKa') + consentBox(o) + btn('✅ كمّل', 'waKaOk()', ok ? '#2e7d32' : '#cfd8dc', '#fff', 'width:100%;padding:13px;margin-top:9px;'), 460);
+    }
+    window.waKa = function(id){ id = String(id); var i = KA.L.indexOf(id); if(i === -1) KA.L.push(id); else KA.L.splice(i, 1); kaDraw(); };
+    window.waKaOk = function(){
+        var r = REQ[KA.k], cp = r && consentPlan(Object.assign({}, reqObj(r), { kids:KA.L })); if(!r || !KA.L.length || cp.none.length || (KA.d === 'both' && !cp.grp)) return;
+        r.kids = KA.L.slice(); var m = E('waKA'); if(m) m.remove(); window.waOkAlb(KA.k, KA.d);
+    };
+    /* 📜 السجلّ: آخر 30 يوم (بلا صور) • الحذف ينحّي السطر برك */
+    function logK(){ return Object.keys(REQ).filter(function(k){ var r = REQ[k]; return r && r.t === 'album' && (r.st === 'ok' || r.st === 'app'); }).sort(function(a, b){ return (REQ[b].okAt || 0) - (REQ[a].okAt || 0); }); }
+    window.waLog = function(){
+        var L = logK(), day = '', h = L.length ? '' : '<div style="text-align:center;color:#999;padding:18px;">ما تبعث شي مازال</div>';
+        L.forEach(function(k){
+            var r = REQ[k], t = new Date(r.okAt || r.at), di = iso(t), ni = r.ni != null ? r.ni : (r.wimgs || r.imgs || []).length, nv = r.nv != null ? r.nv : (wvidsOf(r).length || vidsOf(r).length), g = r.toG || clsArr(r.cls), all = g.indexOf('*') !== -1, sent = r.sent && Object.keys(r.sent).length, d = r.dest || (r.st === 'app' ? 'app' : 'both');
+            if(di !== day){ day = di; h += '<div style="font-size:12.5px;font-weight:900;color:#777;margin:10px 2px 5px;">🗓️ ' + (di === today() ? 'اليوم' : fL(di)) + '</div>'; }
+            h += '<div style="display:flex;align-items:center;gap:8px;border:2px solid #eee;border-radius:12px;padding:8px 10px;margin-bottom:6px;"><div style="flex:1;font-size:12.5px;line-height:1.7;"><b style="color:#4a148c;">' + esc(r.lab || r.title || 'صور') + '</b> • ' + [ni ? ni + ' صورة' : '', nv ? nv + ' فيديو' : ''].filter(Boolean).join(' + ') + ' • ' + pad(t.getHours()) + ':' + pad(t.getMinutes())
+                + '<br><span style="color:#666;">' + (d !== 'app' ? (sent ? '💬 ' : '⏳ مازال ما تبعثش: ') + (all ? 'الأقسام الكلّ' : esc(clsLab(g))) : '') + (d === 'both' ? ' • ' : '') + (d !== 'wa' && r.app ? '📱 التطبيقة' : '') + (r.byN && r.byN !== 'الإدارة' ? ' • 👩‍🏫 ' + esc(r.byN) : '') + '</span></div>'
+                + '<span onclick="waLogDel(' + q(k) + ')" style="cursor:pointer;font-size:20px;padding:4px;">🗑️</span></div>';
+        });
+        if(L.length > 1) h += btn('🗑️ امسح السجلّ الكلّ', 'waLogAll()', '#ffebee', '#c62828', 'width:100%;margin-top:8px;');
+        modal('waLG', '📜 شنوّة تبعث', h, 480);
+    };
+    function logDel(L, t){
+        var p = L.filter(function(k){ var r = REQ[k]; return r.by !== uid() && r.st === 'ok' && !r.sent; }).length;
+        if(!confirm(t + (p ? '\n⚠️ فمّا ' + p + ' مازالت الأنيسة ما بعثتوش: يتنحّى من عندها.' : '') + '\n(الصور في الواتساب و في التطبيقة ما يتمسحوش)')) return;
+        var u = {}; L.forEach(function(k){ u[k] = null; });
+        db.ref(RQ).update(u).then(function(){ toast('🗑️ تمسح'); setTimeout(window.waLog, 300); }).catch(function(){ toast('❌ ما تمسحش', '#c62828'); });
+    }
+    window.waLogDel = function(k){ if(REQ[k]) logDel([k], 'تمسح السطر هذا من السجلّ؟'); };
+    window.waLogAll = function(){ logDel(logK(), 'تمسح السجلّ الكلّ؟'); };
     window.waRLab = function(k, v){
         var r = REQ[k]; if(!r) return;
         if(v == null){ v = prompt('إسم النشاط:', r.lab || ''); if(v === null) return; v = v.trim().slice(0, 40); if(!v) return; }
@@ -115775,6 +115881,10 @@ function printAugustList() {
     window.waGo = function(k){
         var r = REQ[k]; if(!r) return;
         var o = reqObj(r);
+        if(r.t === 'album'){
+            var st = !!(r.wimgs || r.wvids || r.wvid), I = st ? r.wimgs || [] : r.imgs || [], V = st ? wvidsOf(r) : vidsOf(r);
+            return flow({ m:I.map(function(u){ return { k:'i', src:u }; }).concat(V.map(function(u){ return { k:'v', src:u }; })), stamped:st, lab:r.lab || '', ds:dStr(r.date), dest:'wa', vst:r.vst !== 0, rid:k, share:true, so:{ t:'album', title:r.title || '', cls:r.cls } });
+        }
         if(!BLOB['rq_' + k] || !BLOB['rq_' + k].ready) return prep('rq_' + k, o, function(){ toast('⏳ الصور تحضّرت — اضغط مرّة أخرى', '#128c7e'); });
         shareFlow('rq_' + k, o, function(){ db.ref(RQ + '/' + k + '/sent/' + uid()).set(Date.now()).catch(function(){}); });
     };
@@ -115898,6 +116008,8 @@ function printAugustList() {
     function paint(){
         if(adm()){
             var n = waiting().length; navEntry(n);
+            card('hxWaQ', true, '📸 ابعث صور / فيديو للواتساب', 'waPick()', 'background:linear-gradient(135deg,#25d366,#128c7e);color:#fff;text-align:center;font-size:15.5px;padding:14px;');
+            card('hxWaP', PENDS.length, '⏳ ' + PENDS.length + ' ألبوم مازال ما تبعثش للواتساب — كمّل', 'waPend()', 'background:#fff3e0;border:2px solid #ffb74d;color:#e65100;');
             card('hxWa', n, '📲 واتساب: ' + n + ' طلب يستنّى موافقتك', 'waQueue()', 'background:#e8f5e9;border:2px solid #25d366;color:#128c7e;');
             card('hxWaM', menuDue(), '🍽️ وجبات الأسبوع جاهزة — ابعثها لقروبات الأولياء', "waOpen('menu')", 'background:#fff8e1;border:2px solid #ffca28;color:#e65100;');
             var g = grpRows().length;
@@ -115922,9 +116034,10 @@ function printAugustList() {
             if(r.st === 'no') return '<div style="background:#ffebee;border:2px solid #ef9a9a;border-radius:14px;padding:10px 12px;margin:8px 0;font-size:13px;"><b style="color:#c62828;">❌ الإدارة ما وافقتش: ' + tt + '</b>' + (r.note ? '<div style="color:#555;">' + esc(r.note) + '</div>' : '') + '<span onclick="waHide(' + q(k) + ')" style="cursor:pointer;color:#999;font-size:12px;">✕ نحّي</span></div>';
             return '<div style="background:#fff8e1;border:2px solid #ffe082;border-radius:14px;padding:9px 12px;margin:8px 0;font-size:13px;font-weight:900;color:#e65100;">⏳ يستنّى موافقة الإدارة: ' + th.ic + ' ' + tt + '</div>';
         }).join('');
-        h += '<button onclick="waOpen()" style="width:100%;margin:8px 0;border:2px dashed #25d366;background:#fff;color:#128c7e;border-radius:13px;padding:10px;font-family:Cairo;font-weight:900;font-size:14px;cursor:pointer;">📲 إعلان / صور / ملخّص للقروب</button>';
+        if(PENDS.length) h += '<div onclick="waPend()" style="background:#fff3e0;border:2px solid #ffb74d;color:#e65100;border-radius:14px;padding:10px 12px;margin:8px 0;cursor:pointer;font-weight:900;font-size:13.5px;">⏳ ' + PENDS.length + ' ألبوم مازال ما تبعثش للواتساب — كمّل</div>';
+        h += '<div style="display:flex;gap:7px;margin:8px 0;">' + btn('📸 صور / فيديو', 'waPick()', 'linear-gradient(135deg,#25d366,#128c7e)', '#fff', 'flex:1;padding:13px 6px;font-size:14px;') + btn('📢 إعلان / ملخّص', 'waOpen()', '#fff', '#128c7e', 'flex:1;border:2px dashed #25d366;font-size:13.5px;') + '</div>';
         if(box.getAttribute('data-h') !== h){ box.setAttribute('data-h', h); box.innerHTML = h; }
-        mine.forEach(function(k){ var r = REQ[k]; if(r.st === 'ok') prep('rq_' + k, reqObj(r)); });
+        mine.forEach(function(k){ var r = REQ[k]; if(r.st === 'ok' && r.t !== 'album') prep('rq_' + k, reqObj(r)); });
     }
 
     /* زرّ الدخول في «📅 اليوم» (نافذة المجموعة متاع الشريط) */
