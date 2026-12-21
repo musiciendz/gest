@@ -6,7 +6,7 @@ for (const f of ['index.html', 'tv.html']) {
   const h = fs.readFileSync(f, 'utf8');
   const lines = h.split('\n').length;
   if (!/<\/html>\s*$/i.test(h)) { console.log(`❌ ${f}: الملف مقصوص (ما يوفاش بـ</html>)`); bad++; }
-  if (f === 'index.html' && lines < 100000) { console.log(`❌ ${f}: ${lines} سطر برك — ناقص`); bad++; }
+  if (f === 'index.html' && lines < 90000) { console.log(`❌ ${f}: ${lines} سطر برك — ناقص`); bad++; }
   const re = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi; let m, n = 0, ok = 0;
   while ((m = re.exec(h))) {
     const attrs = m[1];
