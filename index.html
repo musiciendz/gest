@@ -40425,15 +40425,19 @@ function sendCampaignMsg(phone, name, type) {
     /* ══ ③ تغذية التلفاز: الإدارة تكتبها في الإعدادات (التلفاز يقرا الإعدادات) ══ */
     function thumb(src, cb){
         if(!src){ cb(''); return; }
+        /* صورة Cloudinary: رابط صغير جاهز (ما نرسموهاش في canvas — Safari يمنع «SecurityError») */
+        if(/^https:\/\/res\.cloudinary\.com\//.test(src)){ cb(src.indexOf('/upload/c_') !== -1 ? src : src.replace('/upload/', '/upload/c_fill,g_face,w_200,h_200,q_auto/')); return; }
         try{
             var img = new Image();
+            if(/^https?:/.test(src)) img.crossOrigin = 'anonymous';
             img.onload = function(){
                 var sc = Math.min(1, 200 / (img.width || 200));
                 var cv = document.createElement('canvas');
                 cv.width = Math.max(1, Math.round(img.width * sc));
                 cv.height = Math.max(1, Math.round(img.height * sc));
                 cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
-                cb(cv.toDataURL('image/jpeg', 0.55));
+                var d = src; try{ d = cv.toDataURL('image/jpeg', 0.55); }catch(e){}
+                cb(d);
             };
             img.onerror = function(){ cb(''); };
             img.src = src;
