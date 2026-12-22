@@ -17,7 +17,7 @@ html:not(.navOld) #adminNav2>button[onclick^="navTop("]{display:none!important}
     /* عقد ثقيلة الإدارة ما تحتاجهاش في الرئيسية → تتأخّر شويّة باش ما تسكّرش «الخيط» على الأطفال و الإعدادات */
     var HEAVY = { photos:1, gallery:1, photoOfDay:1, tvBoards:1, dailyReports:1, parentLogins:1, clubPosters:1, finPhotos:1 };
     /* هاذم ما يتحمّلو كان وقت تحلّ نافذتهم (ولا بعد دقيقتين) */
-    var LAZY = { tvBoards:'boardModal', gallery:'galModal' };
+    var LAZY = { tvBoards:'boardModal' };
     var T = { login:0, kids:0, loader:0, nav:0, flush:0 }, LOG = {}, Q = [], flushed = false, timer = null;
     function now(){ return Date.now(); }
     function isAdminUser(){ try{ var u = firebase.auth().currentUser; return !!(u && u.email === ADMIN); }catch(e){ return false; } }
@@ -20763,7 +20763,7 @@ function adminLogout(){
     setTimeout(navBtn, 2000);
 })();
 
-/* ═══ 🖼️ معرض التلفاز + 🎒 مستلزمات الطفل الشهرية ═══ */
+/* ═══ 🎒 مستلزمات الطفل الشهرية ═══ */
 (function(){
     if(window._galleryNeeds) return;
     window._galleryNeeds = true;
@@ -20774,132 +20774,11 @@ function adminLogout(){
     function S(){ return (typeof settings!=='undefined'&&settings)||{}; }
     function monthKey(){ var n=new Date(); return n.getFullYear()+'-'+pad(n.getMonth()+1); }
 
-    /* ══════════ ① معرض صور التلفاز ══════════ */
-    window._gallery={};
-    try{
-        db.ref('GestionPetitAnge/gallery').on('value',function(s){
-            window._gallery=s.val()||{};
-            if(document.getElementById('galModal')) renderGalModal();
-        },function(){});
-    }catch(e){}
-
-    (function(){
-        if(document.getElementById('galCss')) return;
-        var st=document.createElement('style'); st.id='galCss';
-        st.textContent=
-          '@keyframes galKenBurns{0%{transform:scale(1) translate(0,0)}100%{transform:scale(1.12) translate(-1.5%,-1.5%)}}'
-        + '@keyframes galFadeIn{from{opacity:0}to{opacity:1}}'
-        + '@keyframes galSlideUp{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:translateY(0)}}'
-        + '@keyframes galZoomIn{from{opacity:0;transform:scale(.88)}to{opacity:1;transform:scale(1)}}'
-        + '#galStage{position:absolute;inset:0;overflow:hidden;background:#000}'
-        + '#galStage img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;animation:galKenBurns 14s ease-out forwards}';
-        document.head.appendChild(st);
-    })();
-
-    window.galUpload=function(inp){
-        var files=inp.files; if(!files||!files.length) return;
-        var done=0, total=files.length;
-        Array.prototype.forEach.call(files, function(f){
-            var rd=new FileReader();
-            rd.onload=function(ev){
-                var img=new Image();
-                img.onload=function(){
-                    /* دقّة عالية للتلفاز: عرض 1920 */
-                    var max=1920, w=img.width, h=img.height;
-                    if(w>max){ h=Math.round(h*max/w); w=max; }
-                    var cv=document.createElement('canvas'); cv.width=w; cv.height=h;
-                    var cx=cv.getContext('2d');
-                    cx.imageSmoothingEnabled=true; cx.imageSmoothingQuality='high';
-                    cx.drawImage(img,0,0,w,h);
-                    db.ref('GestionPetitAnge/gallery').push({
-                        d: cv.toDataURL('image/jpeg',0.88),
-                        w: w, h: h,
-                        title: '',
-                        anim: ['fade','slide','zoom'][Math.floor(Math.random()*3)],
-                        at: Date.now(),
-                        date: isoD()
-                    }).then(function(){
-                        done++;
-                        if(done===total && typeof showAlert==='function') showAlert('✅ تمّ الرفع', total+' صورة تزادت للمعرض');
-                    }).catch(function(e){ if(typeof showAlert==='function') showAlert('❌ خطأ',(e.message||e.code)); });
-                };
-                img.src=ev.target.result;
-            };
-            rd.readAsDataURL(f);
-        });
-        inp.value='';
-    };
-    window.galDel=function(id){
-        var go=function(){ db.ref('GestionPetitAnge/gallery/'+id).remove().catch(function(){}); };
-        if(typeof showConfirm==='function') showConfirm('حذف الصورة','تحبّ تحذف هالصورة من المعرض؟','🗑️','نعم','إلغاء',go);
-        else if(confirm('حذف؟')) go();
-    };
-    window.galTitle=function(id){
-        var g=(window._gallery||{})[id]||{};
-        var t=prompt('عنوان الصورة (اختياري):', g.title||'');
-        if(t!==null) db.ref('GestionPetitAnge/gallery/'+id+'/title').set(t).catch(function(){});
-    };
-    window.galAnim=function(id,v){ db.ref('GestionPetitAnge/gallery/'+id+'/anim').set(v).catch(function(){}); };
-
-    window.openGalModal=function(){
-        var old=document.getElementById('galModal'); if(old) old.remove();
-        var m=document.createElement('div'); m.id='galModal';
-        m.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:100092;display:flex;align-items:center;justify-content:center;font-family:Cairo,sans-serif;direction:rtl;padding:12px;';
-        m.innerHTML='<div style="background:#fff;border-radius:20px;width:600px;max-width:100%;max-height:92vh;overflow:auto;">'
-            + '<div style="background:linear-gradient(135deg,#1e88e5,#0d47a1);color:#fff;padding:15px 18px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:2;">'
-            + '<h3 style="margin:0;">🖼️ معرض صور التلفاز</h3><span onclick="document.getElementById(\'galModal\').remove()" style="cursor:pointer;font-size:24px;">×</span></div>'
-            + '<div id="galBody" style="padding:16px;"></div></div>';
-        document.body.appendChild(m);
-        renderGalModal();
-    };
-    window.renderGalModal=function(){
-        var box=document.getElementById('galBody'); if(!box) return;
-        var g=window._gallery||{};
-        var ids=Object.keys(g).sort(function(a,b){ return (g[b].at||0)-(g[a].at||0); });
-        var ANIM={fade:'تلاشي ناعم', slide:'انزلاق للفوق', zoom:'تكبير'};
-        var grid=ids.length ? ids.map(function(id){
-            var it=g[id]||{};
-            return '<div style="background:#fafafa;border:2px solid #eee;border-radius:14px;overflow:hidden;">'
-                + '<img src="'+it.d+'" style="width:100%;height:120px;object-fit:cover;display:block;">'
-                + '<div style="padding:8px;">'
-                + '<div style="font-size:11.5px;color:#666;font-weight:900;margin-bottom:6px;">'+(it.title?esc(it.title):'<span style="color:#bbb;">بلا عنوان</span>')+'</div>'
-                + '<div style="font-size:10px;color:#999;margin-bottom:6px;">'+(it.w||'?')+'×'+(it.h||'?')+' • '+esc(it.date||'')+'</div>'
-                + '<select onchange="galAnim(\''+id+'\',this.value)" style="width:100%;padding:5px;border:1px solid #ddd;border-radius:7px;font-family:Cairo;font-size:11px;margin-bottom:6px;">'
-                + Object.keys(ANIM).map(function(k){ return '<option value="'+k+'"'+((it.anim||'fade')===k?' selected':'')+'>'+ANIM[k]+'</option>'; }).join('')
-                + '</select>'
-                + '<div style="display:flex;gap:5px;">'
-                + '<button onclick="galTitle(\''+id+'\')" style="flex:1;background:#e3f2fd;color:#1565c0;border:none;border-radius:7px;padding:6px;font-weight:900;font-family:Cairo;cursor:pointer;font-size:11px;">✏️</button>'
-                + '<button onclick="galDel(\''+id+'\')" style="flex:1;background:#ffebee;color:#c62828;border:none;border-radius:7px;padding:6px;font-weight:900;font-family:Cairo;cursor:pointer;font-size:11px;">🗑️</button>'
-                + '</div></div></div>';
-        }).join('') : '';
-        box.innerHTML='<label style="display:block;background:linear-gradient(135deg,#1e88e5,#0d47a1);color:#fff;border-radius:14px;padding:16px;text-align:center;font-weight:900;cursor:pointer;font-size:15px;margin-bottom:14px;">'
-            + '📤 ارفع صور (تنجّم تختار برشة مرّة وحدة)'
-            + '<input type="file" accept="image/*" multiple onchange="galUpload(this)" style="display:none;"></label>'
-            + '<div style="font-size:11.5px;color:#999;margin-bottom:12px;text-align:center;">الصور تتحفظ بعرض 1920px — تبان مليح على التلفاز.<br>كل صورة عندها animation و تدور تلقائياً في الشاشة.</div>'
-            + (grid ? '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;">'+grid+'</div>'
-                    : '<div style="text-align:center;color:#bbb;padding:30px;">ما فماش صور بعد</div>');
-    };
-
-    /* عرض المعرض على التلفاز */
-    window.galSlide=function(){
-        var app=document.getElementById('tvApp'); if(!app) return;
-        var g=window._gallery||{};
-        var ids=Object.keys(g);
-        if(!ids.length){ var s=document.getElementById('galStage'); if(s) s.remove(); return; }
-        var stage=document.getElementById('galStage');
-        if(!stage){
-            stage=document.createElement('div'); stage.id='galStage';
-            stage.style.zIndex='1';
-            app.insertBefore(stage, app.firstChild);
-            stage._i=-1;
-        }
-        stage._i=(stage._i+1)%ids.length;
-        var it=g[ids[stage._i]]||{};
-        var anim={fade:'galFadeIn 1.2s ease',slide:'galSlideUp 1s ease',zoom:'galZoomIn 1.1s ease'}[it.anim||'fade'];
-        stage.innerHTML='<img src="'+it.d+'" style="animation:'+anim+', galKenBurns 14s ease-out forwards;">'
-            + (it.title?('<div style="position:absolute;bottom:12vh;right:0;left:0;text-align:center;color:#fff;font-size:3.2vh;font-weight:900;text-shadow:0 3px 14px rgba(0,0,0,.85);animation:galSlideUp 1.4s ease;">'+esc(it.title)+'</div>'):'');
-    };
-    setInterval(function(){ try{ if(document.getElementById('tvApp')) galSlide(); }catch(e){} }, 12000);
+    /* 23/12: «🖼️ معرض صور التلفاز» تنحّى (الشاشة ما عادش تورّيه) — صورو القديمة تتمسح من Firebase مرّة وحدة */
+    setTimeout(function(){ try{
+        if(!window._isAdmin) return; var M = db.ref('GestionPetitAnge/tah/_mig/galDel');
+        M.once('value').then(function(x){ if(x.val()) return; return db.ref('GestionPetitAnge/gallery').remove().then(function(){ return M.set(Date.now()); }); }).catch(function(){});
+    }catch(e){} }, 15000);
 
     /* ══════════ ② مستلزمات الطفل الشهرية ══════════ */
     var DEF_NEEDS=[
@@ -21053,7 +20932,6 @@ function adminLogout(){
             b.innerHTML='<span style="font-size:'+(mob?'19px':'24px')+';line-height:1;">'+icon+'</span><span style="font-weight:900;color:'+color+';font-size:'+(mob?'10px':'12.5px')+';white-space:nowrap;">'+label+'</span>';
             bar.appendChild(b);
         }
-        mk('navGalPill','🖼️','المعرض','#1e88e5', openGalModal);
         mk('navNeedsPill','🎒','المستلزمات','#00897b', openNeedsModal);
     }
     setInterval(navBtns,2500);
@@ -22236,12 +22114,6 @@ function adminLogout(){
     function isoD(d){ d=d||new Date(); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
     function S(){ return (typeof settings!=='undefined'&&settings)||{}; }
 
-    /* ── ① نفسخو المعرض القديم المتداخل ── */
-    try{
-        var s=document.getElementById('galStage'); if(s) s.remove();
-        window.galSlide=function(){ var x=document.getElementById('galStage'); if(x) x.remove(); };
-    }catch(e){}
-
     /* ── ② CSS اللوحات ── */
     (function(){
         if(document.getElementById('tvBoardCss')) return;
@@ -22461,8 +22333,7 @@ function adminLogout(){
             [['repAdminModal','renderRepAdmin'],
              ['apptModal','renderApptAdmin'],['podModal','renderPodAdmin'],
              ['toolsModal','renderToolsAdmin'],['boardModal','renderBoardModal'],
-             ['staffBoardModal','renderStaffBoard'],['anissasModal','renderAnissasModal'],
-             ['galModal','renderGalModal']].forEach(function(p){
+             ['staffBoardModal','renderStaffBoard'],['anissasModal','renderAnissasModal']].forEach(function(p){
                 if(document.getElementById(p[0]) && typeof window[p[1]]==='function') window[p[1]]();
             });
         }catch(e){}
@@ -27112,7 +26983,6 @@ function adminLogout(){
             ['⚙️','الإعدادات','show(\'settings\')'],
             ['📺','لوحات التلفاز','openBoardModal()'],
             ['🔗','رابط الشاشة','openTvLink()'],
-            ['🖼️','معرض الصور','openGalModal()'],
             ['📺','حسابات التلفاز','openTvModal()'],
             ['🛠️','الصيانة','openMaintModal()'],
             ['🛡️','سجلّ الأخطاء','openErrLog()']
@@ -36949,12 +36819,6 @@ function sendCampaignMsg(phone, name, type) {
                 window._boards = v || {};
                 if(has('boardModal')) call('renderBoardModal');
                 if(isTvAcc && !activeB().length) hideB();
-            });
-        }
-        if(admin){
-            on('gallery', function(v){
-                window._gallery = v || {};
-                if(has('galModal')) call('renderGalModal');
             });
         }
 
@@ -92662,7 +92526,7 @@ function printAugustList() {
         { k:'money', need:['المالية العامّة'], s:[
             ['💰 المالية', '#f57c00', ['المالية العامّة','سجلّ الخلاص','الديون القديمة']] ] },
         { k:'sys', need:['سجلّ الأخطاء','الإعدادات'], s:[
-            ['⚙️ الروضة', '#5e35b1', ['الإعدادات','مركز التلفاز','لوحات التلفاز','حسابات التلفاز','رابط الشاشة','معرض الصور','الأقسام و الشخصيات','وضع رمضان','رمضان:']],
+            ['⚙️ الروضة', '#5e35b1', ['الإعدادات','مركز التلفاز','لوحات التلفاز','حسابات التلفاز','رابط الشاشة','الأقسام و الشخصيات','وضع رمضان','رمضان:']],
             ['🛠️ التقني', '#c62828', ['الصيانة','حارس الكتابة','مراقبة الأبواب','سجلّ الأخطاء','تقرير السرعة']] ] }
     ];
     /* 📁 «ملفّات»: برشا تويلات من نفس العائلة تولّي تويلة وحدة، تحلّ نافذة صغيرة فيها الكلّ (الأزرار الأصليّة ما تتمسّش، تتخبّى برك) */
@@ -92671,7 +92535,7 @@ function printAugustList() {
             { id:'door', ic:'🔑', t:'الباب', c:'#00897b', m:[['الحضور بالباب','الحضور بالباب'],['إيقاف Porte-clé','إيقاف Porte-clé (الخلاص)']] }
         ],
         sys: [
-            { id:'tv', ic:'📺', t:'التلفاز', c:'#00838f', m:[['مركز التلفاز','مركز التلفاز'],['لوحات التلفاز','اللوحات (Affiches)'],['معرض الصور','معرض صور التلفاز'],['حسابات التلفاز','الشاشات'],['رابط الشاشة','رابط الشاشة']] },
+            { id:'tv', ic:'📺', t:'التلفاز', c:'#00838f', m:[['مركز التلفاز','مركز التلفاز'],['لوحات التلفاز','اللوحات (Affiches)'],['حسابات التلفاز','الشاشات'],['رابط الشاشة','رابط الشاشة']] },
             { id:'rmd', ic:'🌙', t:'رمضان', c:'#5e35b1', m:[['وضع رمضان','التوقيت و التواريخ'],['رمضان:','النوادي و الفريق و النقل']] },
             { id:'tech', ic:'🛡️', t:'الصيانة و الحماية', c:'#c62828', m:[['الصيانة','وضع الصيانة'],['حارس الكتابة','حارس الكتابة'],['سجلّ الأخطاء','أخطاء التطبيقة'],['مراقبة الأبواب','مراقبة الأبواب'],['تقرير السرعة','تقرير السرعة']] }
         ]
