@@ -27118,7 +27118,6 @@ function adminLogout(){
         ]},
         { k:'meals', icon:'🍽️', label:'المطبخ',   color:'#e65100', items:[
             ['🍽️','برنامج الوجبات','openMealsModal(true)'],
-            ['📊','تخطيط الوجبات','openMealPlan()'],
             ['🍳','حسابات المطبخ','openCaterersModal()'],
             ['🔥','متابعة التحضير','openPrepAdmin()'],
             ['📄','عقد المطبخ','printCatContract()'],
@@ -34001,7 +34000,7 @@ db.ref('GestionPetitAnge/staff').on('value', () => { let h=document.getElementBy
 // --- الدخول بالرمز ---
 function openStaffSection(btn) {
     pendingStaffBtn = btn || pendingStaffBtn;
-    if(staffUnlocked) { goStaff(); return; }
+    staffUnlocked = true; goStaff(); return;   /* 🔒 الرمز الثاني تنحّى: كل واحد يدخل للتطبيقة بالكود متاعو */
     if(!settings.staffPin) { document.getElementById('staffSetPinModal').style.display = 'flex'; document.getElementById('setPin1').value=''; document.getElementById('setPin2').value=''; }
     else { document.getElementById('staffPinModal').style.display='flex'; document.getElementById('staffPinInput').value=''; setTimeout(()=>{let i=document.getElementById('staffPinInput'); if(i)i.focus();},100); }
 }
@@ -47612,7 +47611,8 @@ function sendCampaignMsg(phone, name, type) {
             + '<button onclick="weGo(\'+1\')" style="background:#ffffff33;color:#fff;border:none;border-radius:9px;padding:7px 11px;cursor:pointer;font-weight:900;">‹</button></div>'
             + '<div style="display:flex;gap:6px;margin-top:8px;">'
             + ['today|اليوم','tom|غدوة'].map(function(z){ var p = z.split('|'); var on = (p[0] === 'today' ? today() : addD(today(), 1)) === i; return '<button onclick="weGo(\'' + p[0] + '\')" style="flex:1;background:' + (on ? '#fff' : '#ffffff33') + ';color:' + (on ? '#bf360c' : '#fff') + ';border:none;border-radius:9px;padding:7px;font-weight:900;font-family:Cairo;cursor:pointer;">' + p[1] + '</button>'; }).join('')
-            + '<input type="date" value="' + i + '" onchange="weGo(this.value)" style="flex:1.3;border:none;border-radius:9px;padding:6px;font-family:Cairo;"></div></div>';
+            + '<input type="date" value="' + i + '" onchange="weGo(this.value)" style="flex:1.3;border:none;border-radius:9px;padding:6px;font-family:Cairo;">'
+            + '<button onclick="var w=document.getElementById(\'weModal\');if(w)w.remove();openMealPlan()" style="flex:1;background:#fff;color:#bf360c;border:none;border-radius:9px;padding:7px;font-weight:900;font-family:Cairo;cursor:pointer;">📊 التخطيط</button></div></div>';
         var body = '';
         var search = '<input value="' + esc(WE.q) + '" oninput="weQ(this.value)" placeholder="🔍 لوّج على طفل بالإسم (كل حجوزاتو)" style="width:100%;box-sizing:border-box;padding:10px;border:2px solid #ffe0b2;border-radius:11px;font-family:Cairo;font-size:13.5px;margin-bottom:10px;">';
         if(WE.q.trim()){
@@ -48510,7 +48510,7 @@ function sendCampaignMsg(phone, name, type) {
                 var w = document.createElement('div');
                 w.innerHTML = '<div id="ksEntry" style="display:flex;gap:7px;margin:0 0 10px;">'
                     + '<button onclick="var g=document.getElementById(\'navGroupModal\');if(g)g.remove();openStock()" style="flex:1;background:linear-gradient(135deg,#00897b,#00695c);color:#fff;border:none;border-radius:13px;padding:13px 6px;font-weight:900;font-family:Cairo;cursor:pointer;font-size:13.5px;">📦 المخزون و المشتريات</button>'
-                    + '<button onclick="var g=document.getElementById(\'navGroupModal\');if(g)g.remove();openMenuPrint()" style="flex:1;background:linear-gradient(135deg,#1a365d,#0d2440);color:#fff;border:none;border-radius:13px;padding:13px 6px;font-weight:900;font-family:Cairo;cursor:pointer;font-size:13.5px;">🖨️ البرنامج A4 / صورة</button></div>';
+                    + '</div>';   /* 🖨️ «البرنامج A4 / صورة» تنحّى من هوني: موجود داخل «📋 برنامج الأكل» */
                 var ref = g.querySelector('#mpEntry');
                 if(ref) host.insertBefore(w.firstChild, ref.nextSibling); else host.insertBefore(w.firstChild, host.firstChild);
             }
@@ -73467,7 +73467,7 @@ function printAugustList() {
         <div id="staffDocsManagerBox" style="margin-bottom:20px;"></div>
 
         <h4 style="color:var(--primary-color); border-bottom:1px dashed #ccc; padding-bottom:5px;">🔒 الرمز السري</h4>
-        <button class="btn-modal" style="background:var(--secondary-color); color:var(--primary-color); box-shadow:none;" onclick="changeStaffPin()">🔑 تغيير الرمز السري</button>
+        <button class="btn-modal" style="display:none; background:var(--secondary-color); color:var(--primary-color); box-shadow:none;" onclick="changeStaffPin()">🔑 تغيير الرمز السري</button>
     </div>
 </div>
 
