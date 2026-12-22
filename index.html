@@ -50152,7 +50152,7 @@ function sendCampaignMsg(phone, name, type) {
         + '#hmTop{display:inline-flex;gap:6px;align-items:center}'
         + 'header .logo-container>div>div:nth-child(2){display:none!important}#headerText{white-space:nowrap}header button[onclick*="adminLogout"]{display:none!important}'
         + '@media(max-width:760px){header{position:static!important}#headerText{font-size:20px!important}header .logo-img{width:46px!important;height:46px!important}#live-clock{font-size:12px!important;padding:3px 9px!important}}'
-        + '.hmW .hmClone{flex-wrap:wrap}.hmW .hmClone>.pdMore,.hmW .hmClone>.pdBar,.hmW>div>.pdBar,.hmW>div>.pdMore{margin:8px 0 0!important;flex-basis:100%;width:100%}.hmW:has(.pdBar)>.hmX,.hmW:has(.pdBar) .haX{display:none!important}'
+        + '#hmw_a_hxWaQ .hmX,#hmw_a_hxWaQ .haX{display:none!important}.hmW .hmClone{flex-wrap:wrap}.hmW .hmClone>.pdMore,.hmW .hmClone>.pdBar,.hmW>div>.pdBar,.hmW>div>.pdMore{margin:8px 0 0!important;flex-basis:100%;width:100%}.hmW:has(.pdBar)>.hmX,.hmW:has(.pdBar) .haX{display:none!important}'
         + '#hmHello{max-width:680px;margin:10px auto 6px;padding:12px 16px;border-radius:16px;background:linear-gradient(135deg,#fce4ec,#ede7f6);font-family:Cairo,sans-serif;direction:rtl;display:flex;align-items:center;gap:10px}'
         + '#hmTop #navChatPill{position:relative!important;left:auto!important;bottom:auto!important;width:38px!important;height:38px!important;font-size:18px!important;box-shadow:none!important;border:2px solid #bbdefb!important;background:#e3f2fd!important;color:#1565c0!important}'
         + '#hmTop #navChatPill .chB{top:-6px!important;right:-6px!important}'
@@ -50232,7 +50232,7 @@ function sendCampaignMsg(phone, name, type) {
     /* ══ الكروت القدم: نعرضو «نسخة» منهم في القسم متاعهم ══
        الأصل يقعد في بلاصتو (مخبّي) و البلوكات متاعو تخدم و تنظّف كيف العادة؛ النقرة على النسخة تمشي للأصل. */
     var KILL = { bdayHomeAlert:1, haBday2:1, haHead:1 };
-    var TODAY = { haIncome2:1, haClubs:1, haVisit:1, exSatHome:1, evHome:1 };
+    var TODAY = { haIncome2:1, haClubs:1, haVisit:1, exSatHome:1, evHome:1, hxWaQ:1, rtAdm:1 };
     var OUTER = ['mpRemind','ksLow','tpHome','fmHome','exSatHome','evHome'];
     var SKIP = /أعياد ميلاد|عيد ميلاد|Pointage|حصيلة اليوم/;      /* عندهم بديل (🎂 متاعنا، 👥 الفريق، 💰 دخل اليوم) */
     var SEEN = {}, MISS = {};
@@ -83235,7 +83235,8 @@ function printAugustList() {
 <script>
 (function(){
     if(window._homeOrgV11 || window._homeOrgV1) return;
-    window._homeOrgV11 = window._homeOrgV1 = 1;   /* v1.1 تعوّض v1: الكروت المجمّعة ما عادش تتكتب كأنّك ضغطت «✕» */
+    window._homeOrgV11 = window._homeOrgV1 = 1;
+    var FIXED = { a_hxWaQ:1 };   /* 📸 ابعث للواتساب: زرّ ديما موجود، موش مهمّة تتعمل و تخلص */   /* v1.1 تعوّض v1: الكروت المجمّعة ما عادش تتكتب كأنّك ضغطت «✕» */
     var P = 'GestionPetitAnge/';
     function E(id){ return document.getElementById(id); }
     function esc(x){ return String(x == null ? '' : x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
@@ -83474,6 +83475,7 @@ function printAugustList() {
         /* ✓ تمّ: يقعد مخبّي ما دام نفس المحتوى (حتّى في نهار آخر) */
         Array.prototype.forEach.call(box.querySelectorAll('.hmW'), function(w){
             var k = w.id.slice(4), s = w.getAttribute('data-h');
+            if(FIXED[k]){ if(dm[k]){ delete dm[k]; LS('pdHomeDone', dm); } if(hm[k]){ delete hm[k]; chg = true; } if(om[k]){ delete om[k]; ochg = true; } if(w.style.display === 'none') w.style.display = ''; var ob = w.querySelector('.pdBar'); if(ob) ob.remove(); return; }
             if(dm[k] && dm[k] === s && hm[k] !== s){ hm[k] = s; chg = true; w.style.display = 'none'; }
             if(dm[k] && dm[k] === s && om[k]){ delete om[k]; ochg = true; }
             if(dm[k] && dm[k] !== s){ delete dm[k]; LS('pdHomeDone', dm); }
@@ -83484,6 +83486,7 @@ function printAugustList() {
             Array.prototype.forEach.call(S2.children, function(w){
                 if(!w.classList.contains('hmW')) return;
                 var k = w.id.slice(4), off = hm[k] && hm[k] === w.getAttribute('data-h') && om[k] !== w.getAttribute('data-h');
+                if(FIXED[k]) return;   /* زرّ ثابت: بلا «✓ تمّ / ⏰ غدوة» */
                 if(off && !w._pdMerged) return;
                 var tp = topicOf(txt(w)); var g = tp ? tp[0] : 'x_' + k;
                 (groups[g] = groups[g] || { tp:tp, L:[] }).L.push(w);
@@ -93510,12 +93513,12 @@ function printAugustList() {
     }
     function paintAdmin(){
         var ha = E('homeAlerts'); if(!ha || !ha.parentNode){ var o = E('rtAdm'); if(o) o.remove(); return; }
-        var rows = staffRows(today());
+        var rows = staffRows(today(), function(x0){ return !x0.arr; });   /* اللي وصل ما عادش يتعاود في الرئيسية */
         /* الأيّام اللي فاتت: «ما جاش» و الوجبة تستنّى قرار */
         Object.keys(RET).sort().forEach(function(i){ if(i !== today()) rows = rows.concat(staffRows(i, function(x0){ return x0.nos && x0.eat === 'y' && !x0.dec; })); });
         var c = card('rtAdm', rows, '🕛 يرجعو اليوم'); if(!c) return;
         c.style.margin = '10px 0';
-        if(c.parentNode !== ha.parentNode || c.previousSibling !== ha) ha.parentNode.insertBefore(c, ha.nextSibling);
+        if(c.parentNode !== ha) ha.appendChild(c);   /* داخل التنبيهات ← كارت في «📅 اليوم» (موش وحدو في الآخر) */
     }
     function paintStaff(){
         var app = E('anissaApp'), tl = E('anTiles');
@@ -95176,7 +95179,7 @@ function printAugustList() {
         var box = E('hmBox'); if(!box || !window._isAdmin) return;
         var dm = LS('pdHomeDone') || {}, hk = 'hmHide_' + today(), hm = LS(hk) || {}, ch1 = false, ch2 = false;
         Array.prototype.forEach.call(box.querySelectorAll('.hmW'), function(w){
-            var k = w.id.slice(4), s = w.getAttribute('data-h'); if(!s) return;
+            var k = w.id.slice(4), s = w.getAttribute('data-h'); if(!s || k === 'a_hxWaQ') return;
             var done = sigsOf(k).indexOf(s) !== -1, later = LATER[fk(k)] === s;
             if(!done && !later) return;
             if(done && dm[k] !== s){ dm[k] = s; ch1 = true; }
