@@ -100527,6 +100527,10 @@ function printAugustList() {
         }).catch(function(){});
     }
 
+    window.whoClose = function(){ closeSheet(); };
+    window.whoIsBoss = function(){ return isBoss(); };
+    window.whoAuditOpen = function(){ if(isBoss()) audit(today()); else toast('👑 السجلّ عند المدير برك', '#6a1b9a'); };
+    window.whoPeople = function(){ if(isBoss()) people(); };
     /* ══ التشغيل ══
        الكمبيوتر: مقفولة من الأوّل + 10 دقايق بلا حركة
        التليفون: الكود مرّة في النهار (و كل ما يبدّل الشخص) */
@@ -100558,6 +100562,335 @@ function printAugustList() {
         }catch(e){}
     }, 300);
     try{ firebase.auth().onAuthStateChanged(function(u){ if(!u){ L.on = false; ME = ''; var o = E('lkO'); if(o) o.remove(); var b = E('lkB'); if(b) b.remove(); L.locked = false; } }); }catch(e){}
+})();
+</script>
+<!-- ══ 📱 الإدارة الجديدة v1: شريط تحت (🏠 اليوم • 👶 الأطفال • 💰 الفلوس • 🗓️ الحجوزات • ☰ المزيد)
+     • الصفحات الخمسة بالبيانات الحقيقية • الشاشات الموجودة تتحلّ كيف ما هي (مودال فوق، ولّا قسم و الشريط يقعد)
+     • ↩ الواجهة القديمة من «المزيد» (localStorage tbOld) • الإدارة برك ══ -->
+<script>
+(function(){
+    if(window._tabsV1) return;
+    window._tabsV1 = 1;
+    var P = 'GestionPetitAnge/', W = P + 'tah/_who/';
+    var MOB = (window.innerWidth || 999) < 760;
+    function E(id){ return document.getElementById(id); }
+    function admin(){ return !!window._isAdmin && !window.isParentMode; }
+    function uid(){ try{ var u = firebase.auth().currentUser; return u ? u.uid : ''; }catch(e){ return ''; } }
+    function ls(k, v){ try{ if(v === undefined) return localStorage.getItem(k); if(v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); }catch(e){} return null; }
+    function pad(n){ return (n < 10 ? '0' : '') + n; }
+    function iso(d){ d = d || new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+    function addD(i, n){ var d = new Date(i + 'T12:00:00'); d.setDate(d.getDate() + n); return iso(d); }
+    function hm(d){ d = d || new Date(); return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+    function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]; }); }
+    function q(s){ return "'" + String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "'"; }
+    function f3(n){ n = Math.round((+n || 0) * 1000) / 1000; return String(n); }
+    function kids(){ try{ return (students || []).filter(function(s){ return s && !s.archived && !s.archivedAt && !s.deleted; }); }catch(e){ return []; } }
+    function kid(id){ return kids().filter(function(s){ return String(s.id) === String(id); })[0]; }
+    function cls(s){ return (s && s.life && s.life.cls) || ''; }
+    function debt(s){ try{ return Math.round(((window.childDebt(s) || {}).total || 0) * 1000) / 1000; }catch(e){ return 0; } }
+    function started(s){ try{ return !(typeof parentNotStarted === 'function' && parentNotStarted(s)); }catch(e){ return true; } }
+    function phone(s){ var p = s.legal === 'الأم' ? (s.m && s.m.p) : (s.f && s.f.p); p = String(p || (s.f && s.f.p) || (s.m && s.m.p) || '').replace(/\D/g, ''); return p; }
+    function photo(s){
+        var p = ''; try{ p = (typeof window.photoOf === 'function' ? window.photoOf(s) : s.photo) || ''; }catch(e){ p = s.photo || ''; }
+        if(/res\.cloudinary\.com\/.+\/upload\//.test(p)) p = p.replace('/upload/', '/upload/c_fill,g_face,w_96,h_96,q_auto/');
+        return /^(https?:|data:image)/.test(p) ? p : '';
+    }
+    var COL = ['#e91e63', '#8e24aa', '#1e88e5', '#00897b', '#fb8c00', '#6d4c41', '#3949ab', '#43a047'];
+    function av(s, sz, ring){
+        sz = sz || 40; var p = photo(s), c = COL[Math.abs(String(s.id).split('').reduce(function(a, b){ return a + b.charCodeAt(0); }, 0)) % COL.length];
+        var bd = ring ? 'box-shadow:0 0 0 3px ' + ring + ';' : '';
+        return p ? '<img src="' + esc(p) + '" loading="lazy" style="width:' + sz + 'px;height:' + sz + 'px;border-radius:50%;object-fit:cover;flex:none;' + bd + '">'
+            : '<span style="width:' + sz + 'px;height:' + sz + 'px;border-radius:50%;background:' + c + ';color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:900;font-size:' + Math.round(sz * .42) + 'px;flex:none;' + bd + '">' + esc(String(s.name || '?').trim().charAt(0)) + '</span>';
+    }
+    function toast(t, c){ var d = document.createElement('div'); d.style.cssText = 'position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:2147483647;background:' + (c || '#2e7d32') + ';color:#fff;padding:12px 20px;border-radius:14px;font-family:Cairo,sans-serif;font-weight:900;direction:rtl;box-shadow:0 6px 20px rgba(0,0,0,.2);'; d.textContent = t; document.body.appendChild(d); setTimeout(function(){ d.remove(); }, 2600); }
+    function run(code){ try{ (new Function(code))(); }catch(e){ toast('⚠️ الشاشة هذي موش متوفّرة', '#e65100'); } }
+
+    /* ══ البيانات ══ */
+    var D = { att:{}, mo:{}, sat:{}, trq:{}, appt:{}, aud:{}, day:'' }, BOUND = false;
+    function bind(){
+        if(BOUND || !uid()) return; BOUND = true;
+        var t = iso(); D.day = t;
+        var on = function(path, k, qf){ try{ var r = db.ref(P + path); if(qf) r = qf(r); r.on('value', function(s){ D[k] = s.val() || {}; soon(); }, function(){}); }catch(e){} };
+        on('attendance/' + t, 'att');
+        on('mealOrders', 'mo', function(r){ return r.orderByKey().startAt(addD(t, -1)); });
+        on('satBookings', 'sat', function(r){ return r.orderByKey().startAt(t); });
+        on('tah/_trReq', 'trq');
+        on('appointments', 'appt');
+        try{ db.ref(W + 'audit/' + t).on('value', function(s){ D.aud = s.val() || {}; soon(); }, function(){}); }catch(e){}
+    }
+    function pend(){
+        var L = [], t = iso();
+        Object.keys(D.mo).forEach(function(i){ if(i < t) return; var day = D.mo[i] || {}; Object.keys(day).forEach(function(cid){ var c = day[cid] || {}; Object.keys(c).forEach(function(k){ var o = c[k]; if(o && o.status === 'pending') L.push({ t:'m', i:i, cid:cid, k:k, o:o, ts:+o.requestedAt || 0 }); }); }); });
+        Object.keys(D.sat).forEach(function(i){ var day = D.sat[i] || {}; Object.keys(day).forEach(function(cid){ var o = day[cid]; if(o && o.status === 'pending') L.push({ t:'s', i:i, cid:cid, o:o, ts:+o.ts || +o.at || 0 }); }); });
+        Object.keys(D.trq).forEach(function(id){ var o = D.trq[id]; if(o && o.st === 'pending') L.push({ t:'t', id:id, cid:o.cid, o:o, ts:+o.at || 0 }); });
+        Object.keys(D.appt).forEach(function(id){ var o = D.appt[id]; if(o && o.status === 'pending') L.push({ t:'a', id:id, o:o, ts:+o.ts || +o.createdAt || 0 }); });
+        return L.sort(function(a, b){ return a.ts - b.ts; });
+    }
+    var MIC = { breakfast:'🥐', morning:'🍎', evening:'🌙' }, MLB = { breakfast:'الفطور', morning:'لمجة الصباح', evening:'لمجة العشية' };
+    function dd(i){ return i.slice(8) + '/' + i.slice(5, 7); }
+    function dayN(i){ return new Date(i + 'T12:00:00').toLocaleDateString('ar-TN', { weekday:'long' }); }
+    function when(i){ var t = iso(); return i === t ? 'اليوم' : i === addD(t, 1) ? 'غدوة' : dayN(i) + ' ' + dd(i); }
+    function absentDeclared(cid, i){
+        var m = (window._absData || {})[cid] || (window._absData || {})[String(cid)] || {};
+        return Object.keys(m).some(function(id){ var r = m[id]; return r && r.status !== 'cancelled' && i >= r.from && i <= r.to; });
+    }
+    function attOf(cid){ var a = D.att[cid] || D.att[String(cid)]; return a && a.st && a.st !== 'absent' ? a : null; }
+    function attTime(a){ var t = a.hikIn || a.at || a.time || a.arr || ''; if(typeof t === 'number') t = hm(new Date(t)); if(t && typeof t === 'object') t = t.at || ''; return /^\d{1,2}:\d{2}/.test(String(t)) ? String(t).slice(0, 5) : ''; }
+    function expected(){
+        var t = iso(), wd = new Date().getDay();
+        if(wd === 0) return [];
+        if(wd === 6){ var S = D.sat[t] || {}; return kids().filter(function(s){ var b = S[s.id] || S[String(s.id)]; return b && b.status !== 'rejected' && !/cancel/.test(b.status || ''); }); }
+        return kids().filter(started);
+    }
+    function audIn(){ return Object.keys(D.aud).map(function(k){ return D.aud[k]; }).filter(function(e){ return e && e.k === 'in'; }).sort(function(a, b){ return b.t - a.t; }); }
+
+    /* ══ الشكل ══ */
+    var TB = { tab:'h', layer:true, q:'', cl:'', seg:'m' };
+    function css(){
+        if(E('tbCss')) return;
+        var st = document.createElement('style'); st.id = 'tbCss';
+        st.textContent = ''
+            + 'body.tbOn{padding-bottom:86px!important}'
+            + 'body.tbOn #amFab,body.tbOn #adminNotifBell,body.tbOn #lkB{display:none!important}'
+            + 'body.tbOn #whoCloseP{bottom:94px!important}'
+            + '#tbL{position:fixed;top:0;left:0;right:0;bottom:76px;z-index:600;background:#faf8fc;overflow-y:auto;-webkit-overflow-scrolling:touch;font-family:Cairo,sans-serif;direction:rtl}'
+            + '#tbL .in{max-width:820px;margin:0 auto;padding-bottom:20px}'
+            + '#tbB{position:fixed;bottom:0;left:0;right:0;height:76px;z-index:950;background:#fff;border-top:1px solid #eee;display:flex;padding:6px 4px calc(8px + env(safe-area-inset-bottom));box-shadow:0 -4px 16px rgba(0,0,0,.06);font-family:Cairo,sans-serif;direction:rtl}'
+            + '@media(min-width:760px){#tbB{left:50%;right:auto;transform:translateX(-50%);width:640px;border-radius:22px 22px 0 0;border:1px solid #eee}}'
+            + '#tbB .ni{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;position:relative;color:#9e9e9e;cursor:pointer;user-select:none}'
+            + '#tbB .ni span{font-size:23px;filter:grayscale(1);opacity:.55;line-height:1.1}#tbB .ni b{font-size:11.5px}'
+            + '#tbB .ni.on{color:#6a1b9a}#tbB .ni.on span{filter:none;opacity:1}#tbB .ni.on:before{content:"";position:absolute;top:-6px;width:34px;height:4px;border-radius:3px;background:#6a1b9a}'
+            + '#tbB .ni em{position:absolute;top:0;left:50%;margin-left:6px;background:#e53935;color:#fff;font-style:normal;font-size:10.5px;font-weight:900;border-radius:9px;padding:0 5px;min-width:18px;text-align:center}'
+            + '.tbH{display:flex;align-items:center;gap:10px;padding:14px 16px 10px;position:sticky;top:0;background:#faf8fc;z-index:2}.tbH h2{flex:1;margin:0;font-size:21px;color:#4a148c;font-weight:900;line-height:1.25}.tbH h2 small{display:block;font-size:12px;color:#8e7aa8;font-weight:700}'
+            + '.tbIc{width:40px;height:40px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.08);display:flex;align-items:center;justify-content:center;font-size:19px;cursor:pointer;position:relative;flex:none}'
+            + '.tbIc em{position:absolute;top:-4px;left:-4px;background:#e53935;color:#fff;font-style:normal;font-size:10px;font-weight:900;border-radius:9px;padding:0 5px}'
+            + '.tbT{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 14px}@media(min-width:760px){.tbT{grid-template-columns:repeat(4,1fr)}}'
+            + '.tbT>div{border-radius:18px;padding:12px;font-weight:900;cursor:pointer}.tbT small{display:block;font-size:12px;opacity:.8}.tbT b{font-size:26px}'
+            + '.tbS{padding:16px 16px 7px;font-weight:900;color:#4a148c;font-size:15px;display:flex;justify-content:space-between;align-items:center}.tbS a{color:#999;font-size:12.5px;text-decoration:none;cursor:pointer}'
+            + '.tbR{display:flex;align-items:center;gap:10px;padding:10px 12px;margin:0 14px 8px;background:#fff;border-radius:16px;font-size:13.5px;box-shadow:0 1px 4px rgba(0,0,0,.04);cursor:pointer}'
+            + '.tbR .t{flex:1;min-width:0}.tbR .t b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tbR small{display:block;color:#888;font-size:11.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+            + '.tbBt{border:none;border-radius:11px;padding:7px 11px;font-family:Cairo;font-weight:900;font-size:13px;cursor:pointer;width:auto;margin:0;flex:none}'
+            + '.tbQ{display:block;width:calc(100% - 28px);box-sizing:border-box;margin:0 14px 10px;background:#f1ebf7;border:none;border-radius:16px;padding:12px 14px;font-family:Cairo;font-size:15px;font-weight:700;color:#4a148c;outline:none}'
+            + '.tbG{display:flex;gap:6px;padding:0 14px 10px;overflow-x:auto;scrollbar-width:none}.tbG::-webkit-scrollbar{display:none}.tbG span{padding:7px 13px;border-radius:14px;background:#f3e5f5;color:#6a1b9a;font-weight:900;font-size:12.5px;white-space:nowrap;cursor:pointer;flex:none}.tbG span.on{background:#6a1b9a;color:#fff}'
+            + '.tbBig{margin:0 14px 12px;border-radius:20px;padding:16px;text-align:center;color:#fff;font-weight:900;font-size:19px;background:linear-gradient(135deg,#43a047,#1b5e20);box-shadow:0 8px 20px rgba(46,125,50,.3);cursor:pointer}'
+            + '.tbX{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:0 14px}@media(min-width:760px){.tbX{grid-template-columns:repeat(5,1fr)}}'
+            + '.tbX>div{background:#fff;border-radius:18px;padding:14px 6px;text-align:center;font-weight:900;font-size:12.5px;color:#4a148c;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.05)}.tbX span{display:block;font-size:27px;margin-bottom:4px}'
+            + '.tbE{text-align:center;color:#9e9e9e;padding:18px;font-weight:700;font-size:13px}';
+        document.head.appendChild(st);
+    }
+    var TABS = [['h', '🏠', 'اليوم'], ['k', '👶', 'الأطفال'], ['m', '💰', 'الفلوس'], ['b', '🗓️', 'الحجوزات'], ['x', '☰', 'المزيد']];
+    function bar(){
+        var b = E('tbB');
+        if(!b){ b = document.createElement('div'); b.id = 'tbB'; document.body.appendChild(b); b.onclick = function(e){ var n = e.target.closest('[data-t]'); if(n) go(n.getAttribute('data-t')); }; }
+        var P0 = pend(), pb = P0.filter(function(x){ return x.t === 'm' || x.t === 's'; }).length;
+        var badge = { h:P0.length, b:pb };
+        b.innerHTML = TABS.map(function(t){ return '<div class="ni' + (TB.layer && TB.tab === t[0] ? ' on' : '') + '" data-t="' + t[0] + '"><span>' + t[1] + '</span><b>' + t[2] + '</b>' + (badge[t[0]] ? '<em>' + badge[t[0]] + '</em>' : '') + '</div>'; }).join('');
+    }
+    function layer(){
+        var l = E('tbL');
+        if(!l){ l = document.createElement('div'); l.id = 'tbL'; document.body.appendChild(l); }
+        l.style.display = TB.layer ? 'block' : 'none';
+        return l;
+    }
+    function go(t){
+        if(t === TB.tab && TB.layer){ var l0 = E('tbL'); if(l0) l0.scrollTop = 0; }
+        TB.tab = t; TB.layer = true; render(true);
+    }
+    /* يحلّ شاشة قديمة: كي تكون قسم (show) نخبّيو الطبقة و الشريط يقعد */
+    function open(code){
+        if(/^show\(/.test(code)){ TB.layer = false; layer(); bar(); run(code.replace(/\)$/, ', null, true)')); window.scrollTo(0, 0); return; }
+        run(code);
+    }
+    window.tbOpen = open;
+    function head(title, sub){
+        var nb = (E('adminNotifBadge') || {}).textContent || '';
+        var who = window.whoName ? window.whoName() : '';
+        return '<div class="tbH">'
+            + '<div class="tbIc" onclick="var b=document.getElementById(\'lkB\');if(b)b.click()" style="background:#6a1b9a;color:#fff;font-weight:900;">' + esc((who || '🔒').charAt(0)) + '</div>'
+            + '<h2>' + title + (sub ? '<small>' + sub + '</small>' : '') + '</h2>'
+            + '<div class="tbIc" onclick="openNotifPanel&&openNotifPanel()">🔔' + (/^\d+$/.test(String(nb).trim()) && +nb > 0 ? '<em>' + esc(String(nb).trim()) + '</em>' : '') + '</div></div>';
+    }
+    function row(s, sub, right, onclick){ return '<div class="tbR" onclick="' + (onclick || ('viewProfile&&viewProfile(' + q(s.id) + ')')).replace(/"/g, '&quot;') + '">' + av(s, 40) + '<div class="t"><b>' + esc(s.name || '') + '</b><small>' + sub + '</small></div>' + (right || '') + '</div>'; }
+    function stop(){ return 'onclick="event.stopPropagation();'; }
+
+    /* ══ 🏠 اليوم ══ */
+    function pgH(){
+        var t = iso(), h = new Date().getHours(), who = (window.whoName && window.whoName()) || '';
+        var ex = expected(), came = ex.filter(function(s){ return attOf(s.id); }), decl = ex.filter(function(s){ return !attOf(s.id) && absentDeclared(s.id, t); });
+        var miss = ex.filter(function(s){ return !attOf(s.id) && !absentDeclared(s.id, t); });
+        var P0 = pend(), cash = audIn().reduce(function(a, e){ return a + (+e.a || 0); }, 0);
+        var x = head((h < 12 ? 'صباح الخير' : 'مساء الخير') + (who ? ' ' + esc(who) : '') + ' ☀️', new Date().toLocaleDateString('ar-TN', { weekday:'long', day:'numeric', month:'long' }));
+        x += '<div class="tbT">'
+            + '<div style="background:#e8f5e9;color:#2e7d32" onclick="tbGo(\'k\',\'in\')"><small>👶 جاو اليوم</small><b>' + came.length + '</b>/' + ex.length + '</div>'
+            + '<div style="background:#ffebee;color:#c62828" onclick="tbGo(\'k\',\'out\')"><small>🚫 ما جاوش</small><b>' + miss.length + '</b>' + (decl.length ? ' <span style="font-size:12px">+' + decl.length + ' علمو</span>' : '') + '</div>'
+            + '<div style="background:#fff3e0;color:#e65100" onclick="tbGo(\'b\')"><small>📥 يستنّاو فيك</small><b>' + P0.length + '</b></div>'
+            + '<div style="background:#ede7f6;color:#4a148c" onclick="tbGo(\'m\')"><small>💰 قبض اليوم</small><b>' + f3(cash) + '</b> د.ت</div></div>';
+        x += '<div class="tbG" style="padding-top:12px">'
+            + (window.amOpen ? '<span onclick="amOpen()">☀️ لوحة الصباح</span>' : '')
+            + (window.hkOpen ? '<span onclick="hkOpen()">🔑 الباب</span>' : '')
+            + (window.whoClose ? '<span onclick="whoClose()">🧾 سكّر الكاسة</span>' : '')
+            + '<span onclick="tbOpen(\'openApptAdmin()\')">📅 المواعيد</span><span onclick="tbOpen(\'openAllergyAdmin()\')">⚠️ الصحّة</span></div>';
+        x += '<div class="tbS"><span>📥 يستنّاو فيك' + (P0.length ? ' (' + P0.length + ')' : '') + '</span>' + (P0.length > 5 ? '<a onclick="tbGo(\'b\')">الكلّ ›</a>' : '') + '</div>';
+        x += P0.length ? P0.slice(0, 5).map(pendRow).join('') : '<div class="tbE">✅ ما فما حتّى طلب يستنّى</div>';
+        if(ex.length){
+            x += '<div class="tbS"><span>🚫 ما جاوش و ما علموش' + (miss.length ? ' (' + miss.length + ')' : '') + '</span></div>';
+            x += miss.length ? miss.slice(0, 30).map(function(s){ var p = phone(s); return row(s, esc(cls(s) || '—'),
+                (p ? '<a class="tbBt" ' + stop() + '" href="tel:' + p + '" style="background:#e8f5e9;color:#2e7d32;text-decoration:none">📞</a><a class="tbBt" ' + stop() + '" target="_blank" href="https://wa.me/216' + p.slice(-8) + '" style="background:#25d366;color:#fff;text-decoration:none">💬</a>' : '')); }).join('')
+                : '<div class="tbE">🎉 الأطفال الكلّ جاو ولّا علمو</div>';
+            if(decl.length) x += '<div class="tbS"><span>📣 علمو بالغياب (' + decl.length + ')</span></div><div class="tbG" style="flex-wrap:wrap">' + decl.map(function(s){ return '<span onclick="viewProfile&&viewProfile(' + q(s.id) + ')">' + esc(s.name) + '</span>'; }).join('') + '</div>';
+        } else x += '<div class="tbE">😴 اليوم ما فماش روضة</div>';
+        return x;
+    }
+    function pendRow(p){
+        var s = kid(p.cid) || { id:p.cid || p.id, name:(p.o && (p.o.childName || p.o.name || p.o.parentName)) || '—' }, sub = '', btn = '';
+        if(p.t === 'm'){ sub = (MIC[p.k] || '🍽️') + ' ' + (MLB[p.k] || p.k) + ' • ' + when(p.i) + (p.o.late ? ' • 🕐 بعد التسكير' : ''); btn = '<button class="tbBt" ' + stop() + 'setMealOrderStatus(' + q(p.i) + ',' + q(p.cid) + ',' + q(p.k) + ',\'confirmed\')" style="background:#2e7d32;color:#fff">✅</button><button class="tbBt" ' + stop() + 'setMealOrderStatus(' + q(p.i) + ',' + q(p.cid) + ',' + q(p.k) + ',\'rejected\')" style="background:#ffebee;color:#c62828">❌</button>'; }
+        if(p.t === 's'){ sub = '🗓️ حجز السبت ' + dd(p.i); btn = '<button class="tbBt" ' + stop() + 'satConfirm(' + q(p.i) + ',' + q(p.cid) + ',true)" style="background:#2e7d32;color:#fff">✅</button><button class="tbBt" ' + stop() + 'satConfirm(' + q(p.i) + ',' + q(p.cid) + ',false)" style="background:#ffebee;color:#c62828">❌</button>'; }
+        if(p.t === 't'){ sub = '🚌 طلب نقل' + (p.o.kind === 'stop' ? ' (وقف)' : '') + (p.o.from ? ' • من ' + dd(p.o.from) : ''); btn = '<button class="tbBt" ' + stop() + 'tbOpen(\'openTransportHub()\')" style="background:#e3f2fd;color:#1565c0">👁 شوف</button>'; }
+        if(p.t === 'a'){ s = kid(p.o.childId || p.o.cid) || { id:'a', name:p.o.parentName || p.o.name || p.o.childName || 'وليّ' }; sub = '📅 طلب موعد' + (p.o.date ? ' • ' + esc(p.o.date) : '') + (p.o.reason ? ' • ' + esc(p.o.reason) : ''); btn = '<button class="tbBt" ' + stop() + 'tbOpen(\'openApptAdmin()\')" style="background:#e3f2fd;color:#1565c0">👁 شوف</button>'; }
+        return row(s, sub, btn, kid(s.id) ? null : 'void 0');
+    }
+
+    /* ══ 👶 الأطفال ══ */
+    function pgK(){
+        var C = {}; kids().forEach(function(s){ var c = cls(s); if(c) C[c] = (C[c] || 0) + 1; });
+        var x = head('الأطفال', kids().length + ' طفل') .replace('<div class="tbIc" onclick="openNotifPanel', '<button class="tbBt" onclick="tbOpen(\'show(\\\'registration\\\')\')" style="background:#6a1b9a;color:#fff;padding:9px 13px">➕ ترسيم</button><div class="tbIc" onclick="openNotifPanel');
+        x += '<input class="tbQ" id="tbQ" placeholder="🔎 اسم الطفل، الوليّ، ولّا النومرو…" value="' + esc(TB.q) + '" oninput="tbQ(this.value)">';
+        x += '<div class="tbG">' + [['', 'الكلّ'], ['in', '✅ جاو'], ['out', '🚫 ما جاوش'], ['debt', '💰 عليهم فلوس']].concat(Object.keys(C).sort().map(function(c){ return ['c:' + c, c]; }))
+            .map(function(c){ return '<span class="' + (TB.cl === c[0] ? 'on' : '') + '" onclick="tbCl(' + q(c[0]) + ')">' + esc(c[1]) + '</span>'; }).join('') + '</div>';
+        return x + '<div id="tbKL">' + kList() + '</div>';
+    }
+    function kList(){
+        var t = iso(), qq = TB.q.trim().toLowerCase(), qd = qq.replace(/\D/g, '');
+        var L = kids().filter(function(s){
+            if(TB.cl === 'in' && !attOf(s.id)) return false;
+            if(TB.cl === 'out' && (attOf(s.id) || !expected().some(function(e){ return e.id === s.id; }))) return false;
+            if(TB.cl.indexOf('c:') === 0 && cls(s) !== TB.cl.slice(2)) return false;
+            if(!qq) return true;
+            var hay = [s.name, s.f && s.f.n, s.m && s.m.n].join(' ').toLowerCase(), ph = [s.f && s.f.p, s.m && s.m.p].join(' ').replace(/\D/g, ' ');
+            return hay.indexOf(qq) >= 0 || (qd.length >= 3 && ph.indexOf(qd) >= 0);
+        });
+        if(TB.cl === 'debt') L = L.filter(function(s){ return debt(s) > 0.0005; });
+        L.sort(function(a, b){ return String(a.name || '').localeCompare(String(b.name || ''), 'ar'); });
+        if(!L.length) return '<div class="tbE">ما لقيت حتّى طفل</div>';
+        return L.slice(0, 200).map(function(s){
+            var a = attOf(s.id), d = debt(s), st = a ? '✅ جا' + (attTime(a) ? ' ' + attTime(a) : '') : absentDeclared(s.id, t) ? '📣 علم بالغياب' : '—';
+            return row(s, esc(cls(s) || '—') + ' • ' + st, '<b style="font-size:12.5px;color:' + (d > 0.0005 ? '#c62828' : '#2e7d32') + ';white-space:nowrap">' + (d > 0.0005 ? 'باقي ' + f3(d) : '✅ خالص') + '</b>');
+        }).join('');
+    }
+    window.tbQ = function(v){ TB.q = v; clearTimeout(window._tbQT); window._tbQT = setTimeout(function(){ var l = E('tbKL'); if(l) l.innerHTML = kList(); }, 200); };
+    window.tbCl = function(c){ TB.cl = TB.cl === c ? '' : c; render(true); };
+    window.tbGo = function(t, cl){ if(cl !== undefined){ TB.cl = cl; TB.q = ''; } go(t); };
+
+    /* ══ 💰 الفلوس ══ */
+    function pgM(){
+        var A = audIn(), cash = A.reduce(function(a, e){ return a + (+e.a || 0); }, 0);
+        var tot = 0, n = 0; kids().forEach(function(s){ var d = debt(s); if(d > 0.0005){ tot += d; n++; } });
+        var x = head('الفلوس', new Date().toLocaleDateString('ar-TN', { weekday:'long', day:'numeric', month:'long' }));
+        x += '<div class="tbBig" onclick="tbPay()">💵 سجّل خلاص<div style="font-size:12.5px;opacity:.85;margin-top:2px;font-weight:700">اختار الطفل ← الوصل جاهز</div></div>';
+        x += '<div class="tbT"><div style="background:#e8f5e9;color:#2e7d32"><small>💰 قبض اليوم</small><b>' + f3(cash) + '</b> د.ت</div>'
+            + '<div style="background:#ffebee;color:#c62828" onclick="tbGo(\'k\',\'debt\')"><small>⏳ الباقي عند ' + n + ' طفل</small><b>' + f3(tot) + '</b> د.ت</div></div>';
+        x += '<div class="tbS"><span>🧾 خلاص اليوم' + (A.length ? ' (' + A.length + ')' : '') + '</span>' + (window.whoIsBoss && window.whoIsBoss() ? '<a onclick="whoAuditOpen()">📜 السجلّ ›</a>' : '') + '</div>';
+        x += A.length ? A.slice(0, 40).map(function(e){ var s = kid(e.cid) || { id:e.cid || e.t, name:e.c || e.l }; return row(s, esc(e.l) + ' • ' + hm(new Date(e.t)) + ' • 👤 ' + esc(e.n), '<b style="color:#2e7d32;white-space:nowrap">' + f3(e.a) + '</b>', kid(e.cid) ? null : 'void 0'); }).join('')
+            : '<div class="tbE">ما فما حتّى خلاص اليوم</div>';
+        x += '<div class="tbS"><span>🗂️ الحسابات</span></div><div class="tbX">'
+            + [['🧾', 'سكّر الكاسة', 'whoClose()'], ['💸', 'المالية', "show('finance')"], ['📒', 'سجلّ الخلاص', 'openLedger()'], ['🎒', 'المستلزمات', 'openNeedsModal()'], ['👥', 'أجور الفريق', 'openSalLog()']]
+                .map(function(i){ return '<div onclick="tbOpen(' + q(i[2]).replace(/"/g, '&quot;') + ')"><span>' + i[0] + '</span>' + i[1] + '</div>'; }).join('') + '</div>';
+        return x;
+    }
+    window.tbPay = function(){
+        var o = E('tbPick'); if(o) o.remove();
+        o = document.createElement('div'); o.id = 'tbPick';
+        o.style.cssText = 'position:fixed;inset:0;z-index:100500;background:rgba(30,0,50,.45);display:flex;align-items:flex-end;justify-content:center;font-family:Cairo,sans-serif;direction:rtl;';
+        o.innerHTML = '<div style="background:#faf8fc;border-radius:24px 24px 0 0;width:100%;max-width:620px;max-height:86vh;display:flex;flex-direction:column;"><div style="display:flex;align-items:center;padding:14px 16px 8px;"><b style="flex:1;font-size:18px;color:#2e7d32;">💵 خلاص — اختار الطفل</b><button class="tbBt" data-x="1" style="background:#eee">✕</button></div>'
+            + '<input class="tbQ" id="tbPQ" placeholder="🔎 اسم الطفل ولّا الوليّ…" autocomplete="off"><div id="tbPL" style="overflow-y:auto;padding-bottom:16px;"></div></div>';
+        document.body.appendChild(o);
+        var draw = function(){
+            var qq = (E('tbPQ').value || '').trim().toLowerCase();
+            var L = kids().filter(function(s){ return !qq || [s.name, s.f && s.f.n, s.m && s.m.n].join(' ').toLowerCase().indexOf(qq) >= 0; })
+                .sort(function(a, b){ return (debt(b) > 0) - (debt(a) > 0) || String(a.name).localeCompare(String(b.name), 'ar'); }).slice(0, 80);
+            E('tbPL').innerHTML = L.map(function(s){ var d = debt(s); return row(s, esc(cls(s) || '—'), '<b style="font-size:12.5px;color:' + (d > 0.0005 ? '#c62828' : '#2e7d32') + '">' + (d > 0.0005 ? 'باقي ' + f3(d) : '✅') + '</b>', "document.getElementById('tbPick').remove();openPaymentCenter(" + q(s.id) + ')'); }).join('') || '<div class="tbE">ما لقيت حتّى طفل</div>';
+        };
+        E('tbPQ').oninput = draw; draw();
+        o.addEventListener('click', function(e){ if(e.target === o || (e.target.getAttribute && e.target.getAttribute('data-x'))) o.remove(); });
+        setTimeout(function(){ try{ if(!MOB) E('tbPQ').focus(); }catch(e){} }, 50);
+    };
+
+    /* ══ 🗓️ الحجوزات ══ */
+    function nextDay(){ var i = addD(iso(), 1); while(new Date(i + 'T12:00:00').getDay() === 0) i = addD(i, 1); return i; }
+    function pgB(){
+        var x = head('الحجوزات');
+        x += '<div class="tbG">' + [['m', '🍽️ الوجبات', ''], ['s', '🗓️ السبت', 'openSatAdmin()'], ['t', '🚌 النقل', 'openTransportHub()'], ['e', '🎉 الحفلات', 'openEvents()'], ['c', '🎭 النوادي', "show('settings')"]]
+            .map(function(g){ return '<span class="' + (g[0] === 'm' ? 'on' : '') + '" onclick="' + (g[2] ? 'tbOpen(' + q(g[2]).replace(/"/g, '&quot;') + ')' : '') + '">' + g[1] + '</span>'; }).join('') + '</div>';
+        var nd = nextDay(), day = D.mo[nd] || {}, cnt = { breakfast:0, morning:0, evening:0 }, rows = [];
+        Object.keys(day).forEach(function(cid){ var c = day[cid] || {}, ms = []; Object.keys(c).forEach(function(k){ var o = c[k]; if(o && o.status === 'confirmed'){ cnt[k] = (cnt[k] || 0) + 1; ms.push({ k:k, o:o }); } }); if(ms.length) rows.push({ cid:cid, ms:ms }); });
+        x += '<div class="tbT">' + Object.keys(cnt).filter(function(k){ return MLB[k]; }).map(function(k){ return '<div style="background:#fff8e1;color:#b78103" onclick="tbOpen(\'openMealPlan()\')"><small>' + MIC[k] + ' ' + MLB[k] + ' ' + when(nd) + '</small><b>' + cnt[k] + '</b></div>'; }).join('') + '</div>';
+        var P0 = pend();
+        x += '<div class="tbS"><span>⏳ يستنّاو القبول (' + P0.length + ')</span></div>' + (P0.length ? P0.map(pendRow).join('') : '<div class="tbE">✅ ما فما حتّى طلب</div>');
+        x += '<div class="tbS"><span>✅ ' + when(nd) + ' (' + rows.length + ')</span><a onclick="tbOpen(\'openOrderWA()\')">📲 ابعث للطبّاخة ›</a></div>';
+        x += rows.length ? rows.sort(function(a, b){ var A = kid(a.cid), B = kid(b.cid); return String(A ? A.name : '').localeCompare(String(B ? B.name : ''), 'ar'); }).map(function(r){
+            var s = kid(r.cid) || { id:r.cid, name:(r.ms[0].o.childName || r.cid) };
+            var sub = r.ms.map(function(m){ return (MIC[m.k] || '') + ' ' + (MLB[m.k] || m.k); }).join(' • ');
+            var tr = ''; try{ if(window.whoLine){ window.whoTrLoad && window.whoTrLoad(r.cid); var l = window.whoLine(r.cid, 'm|' + nd + '|' + r.ms[0].k, r.ms[0].o, ''); tr = l ? ' • ' + l.replace(/<[^>]+>/g, '').replace(' ›', '') : ''; } }catch(e){}
+            return row(s, sub + tr, '', 'mlAcc&&mlAcc(' + q(r.cid) + ')');
+        }).join('') : '<div class="tbE">ما فما حتّى وجبة محجوزة</div>';
+        x += '<div class="tbS"><span>🍳 المطبخ</span></div><div class="tbX">'
+            + [['📊', 'تخطيط الوجبات', 'openMealPlan()'], ['🍽️', 'برنامج الوجبات', 'openMealsModal(true)'], ['🔥', 'متابعة التحضير', 'openPrepAdmin()'], ['🍳', 'حسابات المطبخ', 'openCaterersModal()'], ['🚦', 'تسكير الحجز', 'openGroup(3)']]
+                .map(function(i){ return '<div onclick="tbOpen(' + q(i[2]).replace(/"/g, '&quot;') + ')"><span>' + i[0] + '</span>' + i[1] + '</div>'; }).join('') + '</div>';
+        return x;
+    }
+
+    /* ══ ☰ المزيد ══ */
+    function pgX(){
+        var boss = !!(window.whoIsBoss && window.whoIsBoss());
+        var I = [['👥', 'الفريق', 'openGroup(5)'], ['🍳', 'المطبخ', 'openGroup(3)'], ['🚌', 'النقل', 'openTransportHub()'], ['🎭', 'النوادي', "show('settings')"], ['🎉', 'الحفلات', 'openEvents()'],
+            ['📅', 'المواعيد', 'openApptAdmin()'], ['👨‍👩‍👧', 'الأولياء', 'openParentsModal()'], ['🌱', 'آفاق', "show('prospects')"], ['☀️', 'النادي الصيفي', "show('summerClub')"], ['📦', 'الأرشيف', 'openArchiveList()'],
+            ['📺', 'التلفاز', 'openBoardModal()'], ['🖼️', 'المعرض', 'openGalModal()'], ['🔑', 'الباب', 'hkOpen()'], ['⚙️', 'الإعدادات', "show('settings')"], ['🛠️', 'النظام', 'openGroup(7)']];
+        if(boss) I.push(['👑', 'الأشخاص', 'whoPeople()'], ['📜', 'السجلّ', 'whoAuditOpen()']);
+        I.push(['🏠', 'الرئيسية القديمة', "show('home')"]);
+        var x = head('المزيد') + '<div class="tbX">' + I.map(function(i){ return '<div onclick="tbOpen(' + q(i[2]).replace(/"/g, '&quot;') + ')"><span>' + i[0] + '</span>' + i[1] + '</div>'; }).join('') + '</div>';
+        var who = window.whoName ? window.whoName() : '';
+        x += '<div class="tbR" style="margin-top:16px;background:#ede7f6" onclick="var b=document.getElementById(\'lkB\');if(b)b.click()"><span style="width:40px;height:40px;border-radius:50%;background:#6a1b9a;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:900">' + esc((who || '🔒').charAt(0)) + '</span><div class="t"><b>' + esc(who || 'الإدارة') + '</b><small>🔒 اقفل • 👥 بدّل الشخص • 🔑 الكود • 🧾 الكاسة</small></div></div>';
+        x += '<div class="tbR" onclick="tbOld(1)"><span style="font-size:22px">↩</span><div class="t"><b>الواجهة القديمة</b><small>ترجع كيف قبل (تنجم ترجع للجديدة وقتلّي تحبّ)</small></div></div>';
+        return x;
+    }
+
+    /* ══ الرسم ══ */
+    var rT = null;
+    function soon(){ clearTimeout(rT); rT = setTimeout(function(){ render(false); }, 350); }
+    function render(force){
+        if(!TB.on) return;
+        bar();
+        var l = layer(); if(!TB.layer) return;
+        var ae = document.activeElement;
+        if(!force && ae && (ae.id === 'tbQ' || ae.id === 'tbPQ')){ if(ae.id === 'tbQ'){ var kl = E('tbKL'); if(kl) kl.innerHTML = kList(); } return; }
+        var st = force ? 0 : l.scrollTop;
+        l.innerHTML = '<div class="in">' + ({ h:pgH, k:pgK, m:pgM, b:pgB, x:pgX }[TB.tab] || pgH)() + '</div>';
+        if(!force) l.scrollTop = st; else l.scrollTop = 0;
+    }
+    window.tbOld = function(v){
+        if(v){ ls('tbOld', '1'); off(); toast('↩ رجعت الواجهة القديمة'); pill(); }
+        else { ls('tbOld', null); var p = E('tbNewP'); if(p) p.remove(); on(); }
+    };
+    function pill(){
+        if(E('tbNewP') || !admin()) return;
+        var p = document.createElement('div'); p.id = 'tbNewP';
+        p.style.cssText = 'position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:950;background:linear-gradient(135deg,#8e24aa,#4a148c);color:#fff;padding:10px 18px;border-radius:22px;font-family:Cairo,sans-serif;font-weight:900;font-size:13.5px;cursor:pointer;box-shadow:0 6px 18px rgba(74,20,140,.35);direction:rtl;';
+        p.textContent = '✨ الإدارة الجديدة'; p.onclick = function(){ window.tbOld(0); };
+        document.body.appendChild(p);
+    }
+    function on(){ TB.on = true; css(); document.body.classList.add('tbOn'); bind(); TB.layer = true; render(true); }
+    function off(){ TB.on = false; document.body.classList.remove('tbOn'); var a = E('tbL'), b = E('tbB'); if(a) a.remove(); if(b) b.remove(); }
+    /* كي يتسكّر مودال ولّا يتبدّل حاجة: نعاودو نرسمو (البيانات العامّة: الأطفال، الغياب، الإشعارات) */
+    setInterval(function(){
+        try{
+            if(!admin() || !uid()){ if(TB.on) off(); return; }
+            if(ls('tbOld') === '1'){ if(TB.on) off(); pill(); return; }
+            if(!TB.on){ if(typeof students !== 'undefined' && students && students.length) on(); return; }
+            if(D.day && D.day !== iso()){ BOUND = false; bind(); }
+            var sig = [kids().length, Object.keys(window._absData || {}).length, (E('adminNotifBadge') || {}).textContent, window.whoName ? window.whoName() : ''].join('|');
+            if(sig !== TB.sig){ TB.sig = sig; soon(); }
+        }catch(e){}
+    }, 1500);
 })();
 </script>
 </body>
