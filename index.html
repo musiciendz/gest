@@ -5571,6 +5571,7 @@ function viewProfile(id) {
                 <button class="btn-modal" style="background:#1A365D; color:#FFB300;" onclick="printInternalRegulations(${s.id})">📜 النظام الداخلي</button>
                 <button class="btn-modal" style="background:#7B1FA2; color:white;" onclick="printAttendanceCertificate(${s.id})">🏅 شهادة حضور</button>
                 ${s.rights ? `<button class="btn-modal btn-print" onclick="printContract(${s.id})">🖨️ طباعة ترخيص الصورة</button>` : ''}
+                <button class="btn-modal" style="background:#4a148c; color:white;" onclick="window.whoKidHist && whoKidHist(${s.id})">📜 التاريخ (شكون عمل شنوّة)</button>
                 <button class="btn-modal btn-delete" onclick="delStu(${s.id})">🗑️ حذف التلميذ نهائياً</button>
             </div>
         </div>
@@ -12119,13 +12120,13 @@ function adminLogout(){
             var p = pays[mk] || {};
             var hist = (p.history && p.history.length) ? p.history : [{ amount: p.amount, date: p.date, time: p.time, recNo: p.recNo }];
             hist.forEach(function(h){
-                out.push({ mk: mk, amount: parseFloat(h.amount)||0, date: h.date || p.date || '', time: h.time || '', no: h.recNo || p.recNo || '' });
+                out.push({ mk: mk, amount: parseFloat(h.amount)||0, date: h.date || p.date || '', time: h.time || '', no: h.recNo || p.recNo || '', who: h.who || (hist.length === 1 ? p.who : '') || '' });
             });
         });
         var reg = s.registrationFee || {};
         var rl = (reg.payments && reg.payments.length) ? reg.payments : [];
         rl.forEach(function(x){
-            out.push({ mk: 'ترسيم', amount: parseFloat(x.amount)||0, date: x.date || '', time: x.time || '', no: x.recNo || '' });
+            out.push({ mk: 'ترسيم', amount: parseFloat(x.amount)||0, date: x.date || '', time: x.time || '', no: x.recNo || '', who: x.who || '' });
         });
         return out;
     }
@@ -12147,7 +12148,7 @@ function adminLogout(){
                     return '<div style="display:flex; align-items:center; gap:8px; padding:9px 0; border-bottom:1px dashed #f0dbe6;">'
                         + '<div style="flex:1; min-width:0;">'
                         + '<div style="font-size:13px; font-weight:900; color:#333;">' + (r.mk === 'ترسيم' ? '📝 معلوم الترسيم' : '📅 ' + mLbl(r.mk)) + '</div>'
-                        + '<div style="font-size:11px; color:#aaa;">' + (r.date||'—') + ' ' + (r.time||'') + (r.no ? ' • وصل ' + r.no : '') + '</div></div>'
+                        + '<div style="font-size:11px; color:#aaa;">' + (r.date||'—') + ' ' + (r.time||'') + (r.no ? ' • وصل ' + r.no : '') + (r.who ? ' • 👤 قبضها: ' + r.who : '') + '</div></div>'
                         + '<b style="color:#2e7d32; font-size:14px;">+' + r.amount + ' د.ت</b></div>';
                   }).join('')
                   : '<div style="text-align:center; color:#888; padding:10px; font-size:13px;">ما فماش خلاص مسجّل بعد</div>';
@@ -99865,7 +99866,7 @@ function printAugustList() {
     try{ new MutationObserver(function(){ if(E('navGroupModal')) setTimeout(navEntry, 120); }).observe(document.body, { childList:true }); }catch(e){}
 })();
 </script>
-<!-- ══ 🔒 قفل الشاشة v2 — كود لكل شخص (حمادي، فاتن، …) ══
+<!-- ══ 🔒 قفل الشاشة v2 — كود لكل شخص (حمادي، فاتن، …) + 📜 السجلّ (الفلوس، الحجوزات، الحسّاس) + 🧾 تسكير الكاسة + 📜 تاريخ الطفل ══
      • الكمبيوتر: تتحلّ مقفولة + تتقفل وحدها بعد 10 دقايق • التليفون: الكود مرّة في النهار
      • «شكون انت؟» ← الكود متاعك ← التطبيقة تعرف شكون داخل (window.whoName)
      • 👑 المدير: يزيد/ينحّي شخص، يرجّع الكود، يربطو بالفريق (الحضور)، «💰 كاسة وحدو»
@@ -99909,6 +99910,7 @@ function printAugustList() {
     window.whoName = function(){ return ME && U[ME] ? U[ME].n : ''; };
     window.whoId = function(){ return ME; };
     function loadUsers(){
+        db.ref(W + 'cfg').on('value', function(s){ var v = s.val() || {}; if(v.closeAt) CFG.closeAt = v.closeAt; }, function(){});
         db.ref(W + 'users').on('value', function(s){
             U = s.val() || {};
             if(!ids().length && !L.mig){
@@ -100067,26 +100069,60 @@ function printAugustList() {
     function active(){ return admin() && ME && U[ME] && !L.locked && Date.now() - G < GEST; }
     function kidName(id){ try{ var s = (students || []).find(function(x){ return String(x.id) === String(id); }); return s ? s.name : ''; }catch(e){ return ''; } }
     function log(e, force){
-        if(!force && !active()) return;
-        if(!ME || !U[ME]) return;
-        var r = { w:ME, n:U[ME].n, t:Date.now(), dev:MOBILE ? 'phone' : 'pc' };
+        if(!force && !active()) return '';
+        if(!ME || !U[ME]) return '';
+        var r = { w:ME, n:U[ME].n, t:Date.now(), dev:MOBILE ? 'phone' : 'pc' }, d = today(), key = '';
         Object.keys(e).forEach(function(k){ if(e[k] !== undefined && e[k] !== null && e[k] !== '') r[k] = e[k]; });
-        try{ db.ref(W + 'audit/' + today()).push(r).catch(function(){}); }catch(x){}
+        try{
+            key = db.ref(W + 'audit/' + d).push().key;
+            var u = {}; u[W + 'audit/' + d + '/' + key] = r;
+            if(r.cid) u[W + 'kid/' + r.cid + '/' + key] = { t:r.t, n:r.n, w:r.w, l:r.l, a:r.a || null, c:r.c || null, k:r.k, s:r.s || null, d:d };
+            db.ref().update(u).catch(function(){});
+        }catch(x){}
+        return key ? d + '/' + key : '';
     }
     function last(a){ return Array.isArray(a) && a.length ? a[a.length - 1] : (a && typeof a === 'object' ? a[Object.keys(a).sort().pop()] : null); }
-    var MONEY = /^(payLog|mealPays|payments|expenses|extras|cashDrawer|staffSalaries|catPayments|settings\/supplies|tah\/_hik\/cmd)\//;
+    function oldPay(cid, mk){ try{ var x = financePayments[cid] && financePayments[cid][mk]; return x ? +x.amount || 0 : null; }catch(e){ return null; } }
+    function cashOf(h){ return !h || /نقد|cash|كاش/i.test(h) ? 'c' : 'o'; }
+    function mealLbl(k){ return ({ breakfast:'فطور', lunch:'غداء', snack:'لمجة', snack1:'لمجة الصباح', snack2:'لمجة العشية', dinner:'عشاء' })[k] || k; }
+    var MONEY = /^(payLog|mealPays|payments|expenses|extras|cashDrawer|staffSalaries|catPayments|settings\/supplies|tah\/_hik\/cmd|advances|incomes|payFix)\//;
+    /* k: in/out (فلوس) • book (حجز) • del/edit • cash/door • s:1 = حركة حسّاسة (⚠️ + إشعار للمدير) */
     var RULES = [
-        [/^payLog\/([^\/]+)\/([^\/]+)$/, function(v, m){ return v ? { k:'in', l:'💰 خلاص' + (v.how && v.how !== 'نقداً' ? ' (' + v.how + ')' : ''), a:+v.amount || 0, c:v.name || kidName(m[1]), r:v.recNo, main:1 } : { k:'del', l:'🗑️ حذف وصل خلاص', c:kidName(m[1]) }; }],
-        [/^payments\/([^\/]+)\/([^\/]+)$/, function(v, m){ if(!v) return { k:'del', l:'🗑️ حذف خلاص شهري ' + m[2], c:kidName(m[1]), part:1 }; var h = last(v.history); return { k:'in', l:'💰 معلوم شهري ' + m[2], a:+((h && h.amount) || v.amount) || 0, c:kidName(m[1]), part:1 }; }],
-        [/^students\/([^\/]+)\/registrationFee\/payments$/, function(v, m){ var h = last(v); return h ? { k:'in', l:'💰 معلوم الترسيم', a:+h.amount || 0, c:kidName(m[1]), part:1 } : null; }],
-        [/^students\/([^\/]+)\/registrationFee$/, function(v, m){ var h = v && last(v.payments); return h ? { k:'in', l:'💰 معلوم الترسيم', a:+h.amount || 0, c:kidName(m[1]), part:1 } : null; }],
-        [/^mealPays\/([^\/]+)\/([^\/]+)$/, function(v, m){ return v ? { k:'in', l:'🍽️ خلاص وجبات', a:+v.amount || 0, c:kidName(m[1]), part:1 } : { k:'del', l:'🗑️ حذف خلاص وجبات', c:kidName(m[1]), part:1 }; }],
-        [/^expenses\/([^\/]+)$/, function(v){ return v ? { k:'out', l:'🧾 مصروف', a:+v.amount || 0, c:v.desc || v.category || '' } : { k:'del', l:'🗑️ حذف مصروف' }; }],
-        [/^staffSalaries\/(.+)$/, function(v){ return v && v.amount ? { k:'out', l:'👥 خلاص الفريق', a:+v.amount || 0, c:v.name || v.staffName || '' } : null; }],
-        [/^catPayments\/(.+)$/, function(v){ return v && v.amount ? { k:'out', l:'🍲 خلاص الطبّاخ', a:+v.amount || 0 } : null; }],
-        [/^settings\/supplies\/ppay\/([^\/]+)$/, function(v){ return v ? { k:'out', l:'🏭 خلاص مزوّد', a:+v.amount || 0, c:v.sn || v.name || '' } : { k:'del', l:'🗑️ حذف خلاص مزوّد' }; }],
-        [/^students\/([^\/]+)$/, function(v, m){ return v ? { k:'edit', l:'✏️ ملفّ طفل', c:v.name || kidName(m[1]), once:60000 } : { k:'del', l:'🗑️ حذف طفل', c:kidName(m[1]) }; }],
-        [/^parents\/([^\/]+)$/, function(v){ return v ? null : { k:'del', l:'🗑️ حذف حساب وليّ' }; }],
+        [/^payLog\/([^\/]+)\/([^\/]+)$/, function(v, m){ return v ? { k:'in', l:'💰 خلاص' + (v.how && v.how !== 'نقداً' ? ' (' + v.how + ')' : ''), a:+v.amount || 0, c:v.name || kidName(m[1]), r:v.recNo, m:cashOf(v.how), cid:m[1], main:1 } : { k:'del', s:1, l:'🗑️ حذف وصل خلاص', c:kidName(m[1]), cid:m[1] }; }],
+        [/^payments\/([^\/]+)\/([^\/]+)$/, function(v, m){
+            if(!v) return { k:'del', s:1, l:'🗑️ حذف خلاص شهري ' + m[2], c:kidName(m[1]), cid:m[1], part:1 };
+            var h = last(v.history), o = oldPay(m[1], m[2]), nw = +v.amount || 0;
+            if(o != null && nw < o) return { k:'edit', s:1, l:'✏️ تصليح خلاص ' + m[2] + ': ' + f3(o) + ' ← ' + f3(nw), c:kidName(m[1]), cid:m[1] };
+            return { k:'in', l:'💰 معلوم شهري ' + m[2], a:+((h && h.amount) || (o != null ? nw - o : nw)) || 0, c:kidName(m[1]), m:'c', cid:m[1], part:1 };
+        }],
+        [/^students\/([^\/]+)\/registrationFee\/payments$/, function(v, m){ var h = last(v); return h ? { k:'in', l:'💰 معلوم الترسيم', a:+h.amount || 0, c:kidName(m[1]), m:'c', cid:m[1], part:1 } : null; }],
+        [/^students\/([^\/]+)\/registrationFee$/, function(v, m){ var h = v && last(v.payments); return h ? { k:'in', l:'💰 معلوم الترسيم', a:+h.amount || 0, c:kidName(m[1]), m:'c', cid:m[1], part:1 } : null; }],
+        [/^mealPays\/([^\/]+)\/([^\/]+)$/, function(v, m){ return v ? { k:'in', l:'🍽️ خلاص وجبات', a:+v.amount || 0, c:kidName(m[1]), m:cashOf(v.how), cid:m[1], part:1 } : { k:'del', s:1, l:'🗑️ حذف خلاص وجبات', c:kidName(m[1]), cid:m[1], part:1 }; }],
+        [/^expenses\/([^\/]+)$/, function(v){ if(!v) return { k:'del', s:1, l:'🗑️ حذف مصروف' }; var rf = v.catKey === 'refund'; return { k:'out', s:rf ? 1 : null, l:rf ? '↩️ ترجيع للوليّ' : '🧾 مصروف', a:+v.amount || 0, c:v.desc || v.category || '', m:'c', cid:v.childId || v.cid || null }; }],
+        [/^staffSalaries\/(.+)$/, function(v){ return v && v.amount ? { k:'out', l:'👥 خلاص الفريق', a:+v.amount || 0, c:v.name || v.staffName || '', m:'c' } : null; }],
+        [/^catPayments\/(.+)$/, function(v){ return v && v.amount ? { k:'out', l:'🍲 خلاص الطبّاخ', a:+v.amount || 0, m:'c' } : null; }],
+        [/^advances\/([^\/]+)\/([^\/]+)$/, function(v){ return v ? (v.amount ? { k:'out', l:'💸 تسبقة للفريق', a:+v.amount || 0, c:v.name || v.staffName || '', m:'c' } : null) : { k:'del', s:1, l:'🗑️ حذف تسبقة' }; }],
+        [/^incomes\/([^\/]+)$/, function(v){ return v && v.amount ? { k:'in', l:'💵 مدخول آخر', a:+v.amount || 0, c:v.desc || v.label || '', m:'c' } : (v ? null : { k:'del', s:1, l:'🗑️ حذف مدخول' }); }],
+        [/^settings\/supplies\/ppay\/([^\/]+)$/, function(v){ return v ? { k:'out', l:'🏭 خلاص مزوّد', a:+v.amount || 0, c:v.sn || v.name || '', m:'c' } : { k:'del', s:1, l:'🗑️ حذف خلاص مزوّد' }; }],
+        /* ⚠️ الحسّاس */
+        [/^feeLog\/([^\/]+)\/([^\/]+)$/, function(v, m){ return v ? { k:'edit', s:1, l:'💲 تبديل المعلوم الشهري: ' + f3(v.from) + ' ← ' + f3(v.to), c:kidName(m[1]), cid:m[1] } : null; }],
+        [/^payFix\/([^\/]+)\/([^\/]+)$/, function(v, m){ return v ? { k:'edit', s:1, l:'🔁 نقل خلاص ' + (v.from || '') + ' ← ' + (v.to || ''), a:+v.amount || 0, c:kidName(m[1]), cid:m[1] } : null; }],
+        [/^settings\/party\/fees\/([^\/]+)$/, function(v, m){ return { k:'edit', s:1, l:v == null ? '💲 معلوم الحفل رجع عادي' : '💲 معلوم الحفل: ' + f3(v), c:kidName(m[1]), cid:m[1] }; }],
+        [/^extras\/([^\/]+)\/([^\/]+)\/([^\/]+)$/, function(v, m){ return v ? (v.amount != null && !v.paid ? { k:'book', l:'➕ ' + (v.label || 'معلوم إضافي'), a:+v.amount || 0, c:kidName(m[1]), cid:m[1], part:1 } : null) : { k:'del', s:1, l:'🗑️ حذف معلوم إضافي (' + m[2] + ')', c:kidName(m[1]), cid:m[1], part:1 }; }],
+        [/^settings\/(.*(fee|Fee|price|Price|prix|cost|Cost|tarif|Tarif)[^\/]*)$/, function(v, m){ return (typeof v === 'number' || (typeof v === 'string' && /^\d+([.,]\d+)?$/.test(v))) ? { k:'edit', s:1, l:'⚙️ تبديل سوم: ' + m[1].split('/').slice(-2).join(' › ') + ' = ' + v, once:20000 } : null; }],
+        /* 🗓️ الحجوزات */
+        [/^mealOrders\/([^\/]+)\/([^\/]+)\/([^\/]+)$/, function(v, m){ var x = m[1].slice(8) + '/' + m[1].slice(5, 7); return v ? (v.status === 'expired' ? null : { k:'book', l:(/cancel/.test(v.status || '') ? '❌ إلغاء ' : '🍽️ حجز ') + mealLbl(m[3]) + ' ' + x, c:kidName(m[2]), cid:m[2] }) : { k:'book', l:'❌ إلغاء ' + mealLbl(m[3]) + ' ' + x, c:kidName(m[2]), cid:m[2] }; }],
+        [/^mealOrders\/([^\/]+)\/([^\/]+)\/([^\/]+)\/status$/, function(v, m){ return /cancel/.test(v || '') ? { k:'book', l:'❌ إلغاء ' + mealLbl(m[3]) + ' ' + m[1].slice(8) + '/' + m[1].slice(5, 7), c:kidName(m[2]), cid:m[2] } : null; }],
+        [/^mealOrders\/([^\/]+)\/([^\/]+)$/, function(v, m){ return { k:'book', l:(v ? '🍽️ حجز وجبات ' : '❌ إلغاء وجبات ') + m[1].slice(8) + '/' + m[1].slice(5, 7), c:kidName(m[2]), cid:m[2], once:30000 }; }],
+        [/^satBookings\/([^\/]+)\/([^\/]+)$/, function(v, m){ return { k:'book', l:(v ? '🗓️ حجز السبت ' : '❌ إلغاء حجز السبت ') + m[1].slice(8) + '/' + m[1].slice(5, 7), c:kidName(m[2]), cid:m[2] }; }],
+        [/^tah\/_trReq\/([^\/]+)$/, function(v){ return v ? { k:'book', l:'🚌 طلب نقل' + (v.kind === 'stop' ? ' (وقف)' : ''), c:v.name || kidName(v.cid), cid:v.cid } : null; }],
+        [/^tah\/_trReq\/([^\/]+)\/st$/, function(v){ return v ? { k:'book', l:v === 'cancel' ? '❌ إلغاء طلب نقل' : '🚌 طلب نقل: ' + v } : null; }],
+        [/^eventGuests\/([^\/]+)\/([^\/]+)$/, function(v){ return { k:'book', l:v ? '🎉 معازيم الحفلة' + (v.status ? ' (' + v.status + ')' : '') : '❌ حذف معازيم', c:(v && (v.name || v.childName)) || '', once:20000 }; }],
+        [/^partyTix\/([^\/]+)$/, function(v){ return v ? { k:'book', l:'🎟️ تذاكر الحفل' + (v.n ? ' ×' + v.n : ''), c:v.name || '' } : { k:'del', s:1, l:'🗑️ حذف تذاكر الحفل' }; }],
+        [/^summerClub\/([^\/]+)$/, function(v){ return { k:'book', l:v ? '☀️ النادي الصيفي' : '🗑️ حذف من النادي الصيفي', c:(v && (v.name || v.childName)) || '', cid:v && (v.childId || v.cid) || null, once:30000 }; }],
+        /* باقي */
+        [/^students\/([^\/]+)$/, function(v, m){ return v ? { k:'edit', l:'✏️ ملفّ طفل', c:v.name || kidName(m[1]), cid:m[1], once:60000 } : { k:'del', s:1, l:'🗑️ حذف طفل', c:kidName(m[1]), cid:m[1] }; }],
+        [/^parents\/([^\/]+)$/, function(v){ return v ? null : { k:'del', s:1, l:'🗑️ حذف حساب وليّ' }; }],
         [/^cashDrawer\/cmd\/([^\/]+)$/, function(v){ return v ? { k:'cash', l:'🗄️ فتح الكاسة (عن بعد)', c:v.why || v.reason || '', once:20000, key:'cash' } : null; }],
         [/^cashDrawer\/log\/([^\/]+)\/([^\/]+)$/, function(v){ return v && v.ok ? { k:'cash', l:'🗄️ فتح الكاسة', c:v.why || v.reason || '', once:20000, key:'cash' } : null; }],
         [/^tah\/_hik\/cmd\/([^\/]+)$/, function(v){ return v && v.op === 'open' ? { k:'door', l:'🔓 فتح الباب بصفة استثنائية' } : null; }]
@@ -100101,12 +100137,12 @@ function printAugustList() {
     function scan(rel, v, ev){
         if(MONEY.test(rel)){
             if(/\/by$/.test(rel) && v === 'الإدارة') return U[ME].n;
-            if(/^(payLog|mealPays|payments|expenses|cashDrawer\/(cmd|log)|settings\/supplies\/ppay|staffSalaries|catPayments|tah\/_hik\/cmd)\/[^]*$/.test(rel) && v && typeof v === 'object' && !Array.isArray(v) && (v.amount != null || v.op || v.ok != null || v.st || v.history)) stamp(v);
+            if(/^(payLog|mealPays|payments|expenses|cashDrawer\/(cmd|log)|settings\/supplies\/ppay|staffSalaries|catPayments|tah\/_hik\/cmd|advances|incomes|payFix)\/[^]*$/.test(rel) && v && typeof v === 'object' && !Array.isArray(v) && (v.amount != null || v.op || v.ok != null || v.st || v.history)) stamp(v);
         }
         if(/^students\/[^\/]+\/registrationFee(\/payments)?$/.test(rel)){ var pp = rel.slice(-8) === 'payments' ? v : (v && v.payments); var h = last(pp); if(h && typeof h === 'object' && !h.who) h.who = U[ME].n; }
         for(var i = 0; i < RULES.length; i++){
             var m = RULES[i][0].exec(rel);
-            if(m){ try{ var e = RULES[i][1](v, m); if(e){ e.p = rel; ev.push(e); } }catch(x){} break; }
+            if(m){ try{ var e = RULES[i][1](v, m); if(e){ e.p = rel; if(e.cid != null) e.cid = String(e.cid); ev.push(e); } }catch(x){} break; }
         }
         return v;
     }
@@ -100119,8 +100155,31 @@ function printAugustList() {
             if(e.once && RECENT[k] && now - RECENT[k] < e.once) return;
             RECENT[k] = now;
             delete e.main; delete e.part; delete e.once; delete e.key;
-            log(e);
+            var at = log(e);
+            if(e.s && at){
+                if(!isBoss()) notify('⚠️ ' + U[ME].n + ': ' + e.l + (e.a ? ' ' + f3(e.a) + ' د.ت' : ''), e.c || '');
+                askWhy(at, e);
+            }
         });
+    }
+    /* ✍️ سبب (اختياري) للحركة الحسّاسة — ما يوقّفش الخدمة */
+    function askWhy(at, e){
+        var o = E('whoWhy'); if(o) o.remove();
+        o = document.createElement('div'); o.id = 'whoWhy';
+        o.style.cssText = 'position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:2147483200;background:#fff;border:2px solid #ffcdd2;border-radius:16px;box-shadow:0 8px 28px rgba(0,0,0,.25);padding:10px 12px;font-family:Cairo,sans-serif;direction:rtl;width:min(94vw,440px);box-sizing:border-box;';
+        o.innerHTML = '<div style="font-size:12.5px;font-weight:900;color:#c62828;margin-bottom:6px;">⚠️ ' + esc(e.l) + (e.c ? ' — ' + esc(e.c) : '') + '</div>'
+            + '<div style="display:flex;gap:6px;"><input id="whoWhyT" placeholder="✍️ علاش؟ (اختياري)" style="flex:1;width:auto;min-width:0;margin:0;padding:9px 10px;border-radius:10px;border:1.5px solid #ddd;font-family:Cairo;font-size:13.5px;">'
+            + '<button type="button" id="whoWhyOk" style="width:auto;margin:0;padding:8px 12px;border:none;border-radius:10px;background:#6a1b9a;color:#fff;font-family:Cairo;font-weight:900;cursor:pointer;">✔</button>'
+            + '<button type="button" id="whoWhyX" style="width:auto;margin:0;padding:8px 10px;border:none;border-radius:10px;background:#f4f4f4;font-family:Cairo;font-weight:900;cursor:pointer;">✕</button></div>';
+        document.body.appendChild(o);
+        var tm = setTimeout(function(){ if(document.activeElement !== E('whoWhyT')) o.remove(); }, 25000);
+        var save = function(){
+            var t = (E('whoWhyT').value || '').trim(); clearTimeout(tm); o.remove(); if(!t) return;
+            var u = {}, k = at.split('/')[1]; u[W + 'audit/' + at + '/why'] = t; if(e.cid) u[W + 'kid/' + e.cid + '/' + k + '/why'] = t;
+            db.ref().update(u).catch(function(){});
+        };
+        E('whoWhyOk').onclick = save; E('whoWhyX').onclick = function(){ clearTimeout(tm); o.remove(); };
+        E('whoWhyT').onkeydown = function(ev){ if(ev.key === 'Enter') save(); };
     }
     function relOf(full){ full = String(full || '').replace(/^\/+/, ''); return full.indexOf(P) === 0 ? full.slice(P.length) : (full + '/' === P ? '' : null); }
     function pathOf(r){
@@ -100185,6 +100244,7 @@ function printAugustList() {
             + it('lock', '🔒 اقفل توّا', '#4a148c')
             + (ids().length > 1 ? it('sw', '👥 بدّل الشخص', '#00695c') : '')
             + it('chg', '🔑 بدّل الكود متاعي', '#e65100')
+            + it('close', '🧾 تسكير الكاسة', '#33691e')
             + (isBoss() ? it('ppl', '👑 الأشخاص', '#6a1b9a') + it('log', '📜 السجلّ (شكون عمل شنوّة)', '#1565c0') : '');
         m.onclick = function(e){
             var t = e.target.closest ? e.target.closest('[data-a]') : e.target, a = t && t.getAttribute('data-a'); if(!a) return; m.remove();
@@ -100193,6 +100253,7 @@ function printAugustList() {
             if(a === 'chg'){ L.sel = ME; L.mode = U[ME] && U[ME].h ? 'old' : 'set'; L.locked = true; L.forced = false; L.buf = ''; L.msg = ''; L.pick = false; draw(); }
             if(a === 'ppl') people();
             if(a === 'log') audit(today());
+            if(a === 'close') closeSheet();
         };
         document.body.appendChild(m);
     }
@@ -100254,41 +100315,127 @@ function printAugustList() {
     }
 
     /* ══ 📜 السجلّ + 💰 قبض كل واحد (المدير برك، ما يتفسخش) ══ */
-    var KC = { in:'#2e7d32', out:'#c62828', del:'#b71c1c', edit:'#5d4037', cash:'#ef6c00', door:'#1565c0', login:'#78909c', ppl:'#6a1b9a' };
+    var KC = { in:'#2e7d32', out:'#c62828', del:'#b71c1c', edit:'#5d4037', cash:'#ef6c00', door:'#1565c0', login:'#78909c', ppl:'#6a1b9a', book:'#00838f', close:'#33691e' };
+    var CFG = { closeAt:'18:00' };
+    function boxOf(w){ return U[w] && U[w].cash ? w : '_'; }
+    function boxName(b){ return b === '_' ? '🏫 الإدارة (مع بعضهم)' : ((U[b] && U[b].n) || '?'); }
+    function sums(A, bx){
+        var r = { i:0, o:0, ci:0, co:0, c:0 };
+        A.forEach(function(e){
+            if((e.k !== 'in' && e.k !== 'out') || (bx && boxOf(e.w) !== bx)) return;
+            var a = +e.a || 0, cash = e.m !== 'o';
+            if(e.k === 'in'){ r.i += a; r.c++; if(cash) r.ci += a; } else { r.o += a; if(cash) r.co += a; }
+        });
+        r.exp = Math.round((r.ci - r.co) * 1000) / 1000; return r;
+    }
+    var CH = 'padding:5px 11px;border-radius:12px;cursor:pointer;font-weight:900;font-size:12px;display:inline-block;';
+    function row(e, withDate){
+        return '<div style="display:flex;gap:9px;align-items:flex-start;padding:8px 4px;border-bottom:1px dashed #eee;' + (e.s ? 'background:#fff5f5;border-right:3px solid #e53935;' : '') + '">'
+            + '<span style="font-size:12px;color:#888;font-weight:900;min-width:40px;direction:ltr;text-align:center;">' + (withDate && e.d ? e.d.slice(8) + '/' + e.d.slice(5, 7) + '<br>' : '') + hm(new Date(e.t)) + '</span>' + av(e.w, 26)
+            + '<div style="flex:1;min-width:0;font-size:13px;"><b style="color:' + (e.s ? '#c62828' : (KC[e.k] || '#333')) + ';">' + (e.s ? '⚠️ ' : '') + esc(e.l) + '</b>' + (e.a ? ' <b style="color:' + (KC[e.k] || '#333') + ';">' + f3(e.a) + ' د.ت</b>' : '') + (e.r ? ' <span style="color:#999;font-size:11px;">' + esc(e.r) + '</span>' : '')
+            + (e.c ? '<div style="color:#555;font-size:12px;">' + esc(e.c) + '</div>' : '') + (e.why ? '<div style="color:#6a1b9a;font-size:12px;">✍️ ' + esc(e.why) + '</div>' : '')
+            + '<div style="color:#aaa;font-size:10.5px;">' + esc(e.n) + (e.dev ? ' • ' + (e.dev === 'phone' ? '📱' : '💻') : '') + '</div></div></div>';
+    }
     function audit(day, flt){
         if(!isBoss()) return;
-        db.ref(W + 'audit/' + day).once('value').then(function(s){
-            var v = s.val() || {}, A = Object.keys(v).map(function(k){ return v[k]; }).filter(Boolean).sort(function(a, b){ return b.t - a.t; });
+        Promise.all([db.ref(W + 'audit/' + day).once('value'), db.ref(W + 'close/' + day).once('value')]).then(function(r){
+            var v = r[0].val() || {}, CL = r[1].val() || {}, A = Object.keys(v).map(function(k){ return v[k]; }).filter(Boolean).sort(function(a, b){ return b.t - a.t; });
             var who = {}; A.forEach(function(e){ who[e.w] = who[e.w] || e.n; });
-            /* 💰 قبض اليوم: اللي عندو «كاسة وحدو» وحدو، و البقيّة مع بعضهم */
-            var box = {};
-            A.forEach(function(e){
-                if(e.k !== 'in' && e.k !== 'out') return;
-                var own = U[e.w] && U[e.w].cash, k = own ? e.w : '_';
-                var b = box[k] = box[k] || { n:own ? e.n : '🏫 الإدارة (مع بعضهم)', i:0, o:0, c:0 };
-                if(e.k === 'in'){ b.i += +e.a || 0; b.c++; } else b.o += +e.a || 0;
-            });
-            var cash = Object.keys(box).map(function(k){ var b = box[k]; return '<div style="flex:1;min-width:150px;background:#f1f8e9;border-radius:14px;padding:10px;"><div style="font-weight:900;color:#33691e;font-size:13.5px;display:flex;align-items:center;gap:6px;">' + (k !== '_' ? av(k, 22) : '') + esc(b.n) + '</div><div style="font-size:19px;font-weight:900;color:#2e7d32;">' + f3(b.i) + ' د.ت</div><div style="font-size:11px;color:#666;">' + b.c + ' خلاص' + (b.o ? ' • 🧾 مصاريف ' + f3(b.o) : '') + ' • 💵 الصافي ' + f3(b.i - b.o) + '</div></div>'; }).join('');
-            var chips = '<span data-f="" style="padding:5px 11px;border-radius:12px;cursor:pointer;font-weight:900;font-size:12px;background:' + (!flt ? '#4a148c;color:#fff' : '#f3e5f5;color:#4a148c') + ';">الكل</span>'
-                + Object.keys(who).map(function(k){ return '<span data-f="' + esc(k) + '" style="padding:5px 11px;border-radius:12px;cursor:pointer;font-weight:900;font-size:12px;background:' + (flt === k ? '#4a148c;color:#fff' : '#f3e5f5;color:#4a148c') + ';">' + esc(who[k]) + '</span>'; }).join('');
-            var list = A.filter(function(e){ return !flt || e.w === flt; }).map(function(e){
-                return '<div style="display:flex;gap:9px;align-items:flex-start;padding:8px 2px;border-bottom:1px dashed #eee;">'
-                    + '<span style="font-size:12px;color:#888;font-weight:900;min-width:40px;direction:ltr;">' + hm(new Date(e.t)) + '</span>' + av(e.w, 26)
-                    + '<div style="flex:1;min-width:0;font-size:13px;"><b style="color:' + (KC[e.k] || '#333') + ';">' + esc(e.l) + '</b>' + (e.a ? ' <b style="color:' + (KC[e.k] || '#333') + ';">' + f3(e.a) + ' د.ت</b>' : '') + (e.r ? ' <span style="color:#999;font-size:11px;">' + esc(e.r) + '</span>' : '')
-                    + (e.c ? '<div style="color:#555;font-size:12px;">' + esc(e.c) + '</div>' : '') + '<div style="color:#aaa;font-size:10.5px;">' + esc(e.n) + ' • ' + (e.dev === 'phone' ? '📱' : '💻') + '</div></div></div>';
-            }).join('') || '<div style="text-align:center;color:#999;padding:24px;">ما فما حتّى حركة في النهار هذا</div>';
+            var bxs = {}; A.forEach(function(e){ if(e.k === 'in' || e.k === 'out') bxs[boxOf(e.w)] = 1; }); Object.keys(CL).forEach(function(k){ bxs[k] = 1; });
+            var cash = Object.keys(bxs).map(function(k){
+                var b = sums(A, k), c = CL[k];
+                return '<div style="flex:1;min-width:160px;background:#f1f8e9;border-radius:14px;padding:10px;"><div style="font-weight:900;color:#33691e;font-size:13.5px;display:flex;align-items:center;gap:6px;">' + (k !== '_' ? av(k, 22) : '') + esc(boxName(k)) + '</div>'
+                    + '<div style="font-size:19px;font-weight:900;color:#2e7d32;">' + f3(b.i) + ' د.ت</div><div style="font-size:11px;color:#666;">' + b.c + ' خلاص' + (b.o ? ' • 🧾 مصاريف ' + f3(b.o) : '') + ' • 💵 لازم في الكاسة ' + f3(b.exp) + '</div>'
+                    + (c ? '<div style="margin-top:5px;font-size:12px;font-weight:900;color:' + (c.diff ? '#c62828' : '#2e7d32') + ';">🧾 تسكّرت ' + hm(new Date(c.t)) + ' (' + esc(c.n) + '): ' + f3(c.cnt) + (c.diff ? ' • الفرق ' + (c.diff > 0 ? '+' : '') + f3(c.diff) : ' ✅') + '</div>' : '<div style="margin-top:5px;font-size:12px;color:#e65100;font-weight:900;">⏳ الكاسة ما تسكّرتش</div>')
+                    + '</div>';
+            }).join('');
+            var chip = function(f, t){ return '<span data-f="' + esc(f) + '" style="' + CH + 'background:' + ((flt || '') === f ? '#4a148c;color:#fff' : '#f3e5f5;color:#4a148c') + ';">' + t + '</span>'; };
+            var nS = A.filter(function(e){ return e.s; }).length;
+            var chips = chip('', 'الكل') + chip('!s', '⚠️ الحسّاس' + (nS ? ' (' + nS + ')' : '')) + chip('!b', '🗓️ الحجوزات') + chip('!m', '💰 الفلوس') + Object.keys(who).map(function(k){ return chip(k, esc(who[k])); }).join('');
+            var list = A.filter(function(e){ return !flt || (flt === '!s' ? e.s : flt === '!b' ? e.k === 'book' : flt === '!m' ? (e.k === 'in' || e.k === 'out' || e.k === 'close') : e.w === flt); }).map(function(e){ return row(e); }).join('')
+                || '<div style="text-align:center;color:#999;padding:24px;">ما فما حتّى حركة</div>';
             var d = new Date(day + 'T12:00:00'), prev = new Date(d), next = new Date(d); prev.setDate(d.getDate() - 1); next.setDate(d.getDate() + 1);
             var nav = '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">'
                 + '<span data-d="' + today(next) + '" style="cursor:pointer;font-size:20px;padding:4px 10px;' + (day >= today() ? 'visibility:hidden;' : '') + '">▶</span>'
                 + '<b style="color:#4a148c;">' + d.toLocaleDateString('ar-TN', { weekday:'long', day:'numeric', month:'long' }) + '</b>'
                 + '<span data-d="' + today(prev) + '" style="cursor:pointer;font-size:20px;padding:4px 10px;">◀</span></div>';
             var o = sheet('whoLog', '📜 شكون عمل شنوّة', nav
-                + '<div style="font-weight:900;color:#33691e;margin-bottom:6px;">💰 القبض</div><div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">' + (cash || '<div style="color:#999;font-size:12.5px;">ما فما حتّى خلاص</div>') + '</div>'
+                + '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;"><b style="color:#33691e;">💰 القبض و الكاسة</b><span id="whoMon" style="' + CH + 'background:#e3f2fd;color:#1565c0;">📅 الشهر الكلّ</span></div>'
+                + '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">' + (cash || '<div style="color:#999;font-size:12.5px;">ما فما حتّى خلاص</div>') + '</div>'
                 + '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px;">' + chips + '</div>' + list
-                + '<div style="font-size:11px;color:#aaa;text-align:center;margin-top:10px;">🔒 السجلّ ما يتفسخش</div>');
+                + '<div style="display:flex;align-items:center;justify-content:center;gap:8px;margin-top:12px;font-size:12.5px;color:#555;font-weight:900;">⏰ تذكير تسكير الكاسة على <input id="whoCAt" type="time" value="' + esc(CFG.closeAt) + '" style="width:auto;margin:0;padding:5px 8px;border-radius:9px;border:1.5px solid #ddd;font-family:Cairo;"></div>'
+                + '<div style="font-size:11px;color:#aaa;text-align:center;margin-top:8px;">🔒 السجلّ ما يتفسخش</div>');
             Array.prototype.forEach.call(o.querySelectorAll('[data-d]'), function(x){ x.onclick = function(){ audit(x.getAttribute('data-d'), flt); }; });
             Array.prototype.forEach.call(o.querySelectorAll('[data-f]'), function(x){ x.onclick = function(){ audit(day, x.getAttribute('data-f')); }; });
+            o.querySelector('#whoMon').onclick = function(){ month(day.slice(0, 7)); };
+            o.querySelector('#whoCAt').onchange = function(){ var t = this.value; if(/^\d\d:\d\d$/.test(t)){ CFG.closeAt = t; db.ref(W + 'cfg/closeAt').set(t).catch(function(){}); toast('⏰ التذكير على ' + t); } };
         });
+    }
+    /* 📅 الشهر: قدّاش قبض و صرف و حجز كل واحد */
+    function month(ym){
+        var y = +ym.slice(0, 4), mo = +ym.slice(5, 7), n = new Date(y, mo, 0).getDate(), days = [];
+        for(var i = 1; i <= n; i++) days.push(ym + '-' + pad(i));
+        Promise.all(days.map(function(d){ return db.ref(W + 'audit/' + d).once('value').then(function(s){ return s.val() || {}; }, function(){ return {}; }); })).then(function(R){
+            var P2 = {}, tot = { i:0, o:0 };
+            R.forEach(function(v){ Object.keys(v).forEach(function(k){ var e = v[k]; if(!e) return; var p = P2[e.w] = P2[e.w] || { n:e.n, i:0, o:0, c:0, b:0, s:0 }; if(e.k === 'in'){ p.i += +e.a || 0; p.c++; tot.i += +e.a || 0; } if(e.k === 'out'){ p.o += +e.a || 0; tot.o += +e.a || 0; } if(e.k === 'book') p.b++; if(e.s) p.s++; }); });
+            var pm = new Date(y, mo - 2, 1), nm = new Date(y, mo, 1), cur = today().slice(0, 7);
+            var body = '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;"><span data-m="' + today(nm).slice(0, 7) + '" style="cursor:pointer;font-size:20px;padding:4px 10px;' + (ym >= cur ? 'visibility:hidden;' : '') + '">▶</span><b style="color:#4a148c;">' + new Date(y, mo - 1, 1).toLocaleDateString('ar-TN', { month:'long', year:'numeric' }) + '</b><span data-m="' + today(pm).slice(0, 7) + '" style="cursor:pointer;font-size:20px;padding:4px 10px;">◀</span></div>'
+                + Object.keys(P2).map(function(k){ var p = P2[k]; return '<div style="display:flex;align-items:center;gap:10px;border:1.5px solid #ede7f6;border-radius:14px;padding:10px;margin-bottom:8px;">' + av(k, 38) + '<div style="flex:1;"><b style="color:#4a148c;">' + esc(p.n) + '</b><div style="font-size:12.5px;color:#555;line-height:1.7;">💰 قبض <b style="color:#2e7d32;">' + f3(p.i) + '</b> (' + p.c + ' خلاص) • 🧾 صرف <b style="color:#c62828;">' + f3(p.o) + '</b><br>🗓️ ' + p.b + ' حجز' + (p.s ? ' • <b style="color:#c62828;">⚠️ ' + p.s + ' حسّاسة</b>' : '') + '</div></div></div>'; }).join('')
+                + '<div style="text-align:center;font-weight:900;color:#4a148c;margin-top:6px;">المجموع: 💰 ' + f3(tot.i) + ' • 🧾 ' + f3(tot.o) + '</div>';
+            var o = sheet('whoLog', '📅 الشهر حسب الشخص', body || '<div style="text-align:center;color:#999;padding:20px;">ما فما شي</div>');
+            Array.prototype.forEach.call(o.querySelectorAll('[data-m]'), function(x){ x.onclick = function(){ month(x.getAttribute('data-m')); }; });
+        });
+    }
+    /* 📜 تاريخ الطفل (من ملفّو) — كل الإدارة تشوفو */
+    window.whoKidHist = function(cid){
+        cid = String(cid);
+        db.ref(W + 'kid/' + cid).once('value').then(function(s){
+            var v = s.val() || {}, A = Object.keys(v).map(function(k){ return v[k]; }).filter(Boolean).sort(function(a, b){ return b.t - a.t; });
+            sheet('whoKid', '📜 التاريخ — ' + esc(kidName(cid)), A.length ? A.map(function(e){ return row(e, true); }).join('') : '<div style="text-align:center;color:#999;padding:24px;line-height:1.8;">ما فما حتّى حركة مسجّلة بعد<br><span style="font-size:12px;">(يبدا يتسجّل من 22/12/2026)</span></div>');
+        });
+    };
+    /* 🧾 تسكير الكاسة آخر النهار */
+    function closeSheet(){
+        if(!ME) return;
+        var bx = boxOf(ME), d = today();
+        Promise.all([db.ref(W + 'audit/' + d).once('value'), db.ref(W + 'close/' + d + '/' + bx).once('value')]).then(function(r){
+            var v = r[0].val() || {}, A = Object.keys(v).map(function(k){ return v[k]; }).filter(Boolean), b = sums(A, bx), c = r[1].val();
+            var o = sheet('whoClose', '🧾 تسكير الكاسة — ' + esc(boxName(bx)),
+                '<div style="background:#f1f8e9;border-radius:14px;padding:12px;line-height:1.9;font-size:14px;">'
+                + '💰 قبض بالكاش: <b style="color:#2e7d32;">' + f3(b.ci) + ' د.ت</b> (' + b.c + ' خلاص)' + (b.i - b.ci ? '<br>💳 بطريقة أخرى: ' + f3(b.i - b.ci) + ' (موش في الكاسة)' : '')
+                + '<br>🧾 مصاريف من الكاسة: <b style="color:#c62828;">' + f3(b.co) + ' د.ت</b>'
+                + '<div style="border-top:1.5px dashed #aed581;margin-top:6px;padding-top:6px;font-size:16px;font-weight:900;color:#33691e;">💵 لازم يكون في الكاسة: ' + f3(b.exp) + ' د.ت</div></div>'
+                + (c ? '<div style="margin-top:10px;font-size:13px;font-weight:900;color:' + (c.diff ? '#c62828' : '#2e7d32') + ';">آخر تسكير ' + hm(new Date(c.t)) + ' (' + esc(c.n) + '): ' + f3(c.cnt) + (c.diff ? ' • الفرق ' + f3(c.diff) : ' ✅') + '</div>' : '')
+                + '<div style="margin-top:12px;font-weight:900;color:#4a148c;">🔢 قدّاش لقيت في الكاسة؟</div>'
+                + '<input id="whoCnt" type="number" inputmode="decimal" step="0.001" placeholder="المبلغ اللي عدّيتو" style="width:100%;box-sizing:border-box;margin:6px 0;padding:12px;border-radius:12px;border:1.5px solid #ddd;font-family:Cairo;font-size:17px;font-weight:900;">'
+                + '<input id="whoCntN" placeholder="✍️ ملاحظة (اختياري)" style="width:100%;box-sizing:border-box;margin:0 0 8px;padding:10px;border-radius:12px;border:1.5px solid #ddd;font-family:Cairo;font-size:13.5px;">'
+                + '<button type="button" id="whoCntOk" style="width:100%;margin:0;padding:13px;border:none;border-radius:14px;background:linear-gradient(135deg,#7cb342,#33691e);color:#fff;font-family:Cairo;font-weight:900;font-size:15px;cursor:pointer;">🧾 سكّر الكاسة</button>');
+            o.querySelector('#whoCntOk').onclick = function(){
+                var raw = String(o.querySelector('#whoCnt').value || '').replace(',', '.'); if(raw === '') return toast('⚠️ اكتب المبلغ اللي لقيتو', '#e65100');
+                var cnt = Math.round((+raw || 0) * 1000) / 1000, diff = Math.round((cnt - b.exp) * 1000) / 1000, note = (o.querySelector('#whoCntN').value || '').trim();
+                var rec = { exp:b.exp, cnt:cnt, diff:diff, w:ME, n:U[ME].n, t:Date.now() }; if(note) rec.note = note;
+                db.ref(W + 'close/' + d + '/' + bx).set(rec).then(function(){
+                    log({ k:'close', s:diff ? 1 : null, l:'🧾 تسكير الكاسة' + (bx === '_' ? '' : ' (' + U[ME].n + ')'), a:cnt, c:diff ? 'لازم ' + f3(b.exp) + ' • الفرق ' + (diff > 0 ? '+' : '') + f3(diff) : 'مضبوطة ✅', why:note || null }, true);
+                    if(diff) notify('🧾 فرق في الكاسة: ' + (diff > 0 ? '+' : '') + f3(diff) + ' د.ت', U[ME].n + ' • لازم ' + f3(b.exp) + ' • لقى ' + f3(cnt));
+                    o.remove(); var pl = E('whoCloseP'); if(pl) pl.remove(); L.closedOn = d + bx;
+                    toast(diff ? '⚠️ تسكّرت — الفرق ' + (diff > 0 ? '+' : '') + f3(diff) + ' د.ت' : '✅ الكاسة مضبوطة', diff ? '#e65100' : '#2e7d32');
+                });
+            };
+        });
+    }
+    /* ⏰ تذكير: بعد الساعة، كان فما قبض بالكاش و الكاسة ما تسكّرتش */
+    function remind(){
+        if(!ME || L.locked) return;
+        var d = today(), bx = boxOf(ME); if(hm() < (CFG.closeAt || '18:00') || L.closedOn === d + bx) return;
+        Promise.all([db.ref(W + 'audit/' + d).once('value'), db.ref(W + 'close/' + d + '/' + bx).once('value')]).then(function(r){
+            if(r[1].val()){ L.closedOn = d + bx; var x = E('whoCloseP'); if(x) x.remove(); return; }
+            var v = r[0].val() || {}, b = sums(Object.keys(v).map(function(k){ return v[k]; }).filter(Boolean), bx);
+            if(!b.c || E('whoCloseP')) return;
+            var p = document.createElement('div'); p.id = 'whoCloseP';
+            p.style.cssText = 'position:fixed;bottom:18px;left:14px;z-index:2147483000;background:linear-gradient(135deg,#7cb342,#33691e);color:#fff;padding:11px 16px;border-radius:24px;font-family:Cairo,sans-serif;font-weight:900;font-size:14px;cursor:pointer;box-shadow:0 6px 20px rgba(51,105,30,.4);direction:rtl;';
+            p.textContent = '🧾 سكّر الكاسة (' + f3(b.exp) + ' د.ت)';
+            p.onclick = closeSheet; document.body.appendChild(p);
+        }).catch(function(){});
     }
 
     /* ══ التشغيل ══
@@ -100313,6 +100460,7 @@ function printAugustList() {
                 else lock(true);
                 return;
             }
+            if(!L.locked && ME && Date.now() - (L.rmAt || 0) > 120000){ L.rmAt = Date.now(); remind(); }
             if(!L.locked){
                 if(!MOBILE && Date.now() - L.last > IDLE) lock(true);
                 if(MOBILE && ME && ls('lkDay') !== today()) lock(true);
