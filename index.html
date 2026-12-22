@@ -53148,7 +53148,7 @@ function boot(){
 
     /* ══ ② بطاقة الطفل ══ */
     var ACC = { cid:null, mk:'' };
-    window.mlAcc = function(cid, mk){ bind(); ACC.cid = String(cid); ACC.mk = mk || today().slice(0, 7); accDraw(); };
+    window.mlAcc = function(cid, mk){ bind(); ACC.cid = String(cid); ACC.mk = mk || today().slice(0, 7); accDraw(); if(window.whoTrLoad) window.whoTrLoad(cid, function(){ if(E('mlAccModal') && ACC.cid === String(cid)) accDraw(); }); };
     window.mlAccM = function(n){ ACC.mk = mAdd(ACC.mk, n); accDraw(); };
     function accDraw(){
         var cid = ACC.cid, s = kid(cid), name = (s && s.name) || '';
@@ -53179,7 +53179,7 @@ function boot(){
             return '<div style="border:1px solid #eee;border-radius:12px;padding:8px 10px;margin-bottom:6px;' + (o.late ? 'border-right:4px solid #ff9800;' : '') + '">'
                 + '<div style="display:flex;justify-content:space-between;gap:6px;align-items:center;"><b style="font-size:13px;">' + dName(i) + ' ' + dS(i) + ' — ' + IC[k] + ' ' + esc(LBL(k)) + '</b>'
                 + '<b style="font-size:13.5px;">' + (full(o) > 0 ? f(full(o)) + ' د.ت' : '<span style="color:#c62828;">0 ⚠️</span>') + (num(o.lateFee) > 0 ? ' <span style="font-size:10.5px;color:#e65100;">(+' + f(o.lateFee) + ' تأخير)</span>' : '') + '</b></div>'
-                + '<div style="display:flex;justify-content:space-between;gap:6px;align-items:center;font-size:11.5px;margin-top:3px;flex-wrap:wrap;"><span style="color:#777;">' + chan(o) + ' • ' + at + (o.note ? ' • «' + esc(o.note) + '»' : '') + '</span>'
+                + '<div style="display:flex;justify-content:space-between;gap:6px;align-items:center;font-size:11.5px;margin-top:3px;flex-wrap:wrap;"><span style="color:#777;">' + (window.whoLine ? window.whoLine(cid, 'm|' + i + '|' + k, o, chan(o)) : chan(o)) + ' • ' + at + (o.note ? ' • «' + esc(o.note) + '»' : '') + '</span>'
                 + '<span style="display:flex;gap:4px;align-items:center;">' + st
                 + (!o.settled && !(full(o) > 0) ? B('حدّد السوم', 'mlSetPr(' + id + ')', '#c62828', '#fff', 'padding:4px 8px;font-size:11px;') : '')
                 + B('🗑️', 'mlCx(' + id + ')', '#ffebee', '#c62828', 'padding:4px 8px;font-size:11px;') + '</span></div></div>';
@@ -100084,7 +100084,7 @@ function printAugustList() {
     function last(a){ return Array.isArray(a) && a.length ? a[a.length - 1] : (a && typeof a === 'object' ? a[Object.keys(a).sort().pop()] : null); }
     function oldPay(cid, mk){ try{ var x = financePayments[cid] && financePayments[cid][mk]; return x ? +x.amount || 0 : null; }catch(e){ return null; } }
     function cashOf(h){ return !h || /نقد|cash|كاش/i.test(h) ? 'c' : 'o'; }
-    function mealLbl(k){ return ({ breakfast:'فطور', lunch:'غداء', snack:'لمجة', snack1:'لمجة الصباح', snack2:'لمجة العشية', dinner:'عشاء' })[k] || k; }
+    function mealLbl(k){ return ({ breakfast:'الفطور', morning:'لمجة الصباح', evening:'لمجة العشية', lunch:'الغداء', snack:'اللمجة' })[k] || k; }
     var MONEY = /^(payLog|mealPays|payments|expenses|extras|cashDrawer|staffSalaries|catPayments|settings\/supplies|tah\/_hik\/cmd|advances|incomes|payFix)\//;
     /* k: in/out (فلوس) • book (حجز) • del/edit • cash/door • s:1 = حركة حسّاسة (⚠️ + إشعار للمدير) */
     var RULES = [
@@ -100140,6 +100140,7 @@ function printAugustList() {
             if(/^(payLog|mealPays|payments|expenses|cashDrawer\/(cmd|log)|settings\/supplies\/ppay|staffSalaries|catPayments|tah\/_hik\/cmd|advances|incomes|payFix)\/[^]*$/.test(rel) && v && typeof v === 'object' && !Array.isArray(v) && (v.amount != null || v.op || v.ok != null || v.st || v.history)) stamp(v);
         }
         if(/^students\/[^\/]+\/registrationFee(\/payments)?$/.test(rel)){ var pp = rel.slice(-8) === 'payments' ? v : (v && v.payments); var h = last(pp); if(h && typeof h === 'object' && !h.who) h.who = U[ME].n; }
+        try{ trail(rel, v); }catch(x){}
         for(var i = 0; i < RULES.length; i++){
             var m = RULES[i][0].exec(rel);
             if(m){ try{ var e = RULES[i][1](v, m); if(e){ e.p = rel; if(e.cid != null) e.cid = String(e.cid); ev.push(e); } }catch(x){} break; }
@@ -100181,6 +100182,94 @@ function printAugustList() {
         E('whoWhyOk').onclick = save; E('whoWhyX').onclick = function(){ clearTimeout(tm); o.remove(); };
         E('whoWhyT').onkeydown = function(ev){ if(ev.key === 'Enter') save(); };
     }
+    /* ══ 🧭 مسار الحجز: tah/_who/tr/{طفل}/{حجز} = { ch, e:{ {t,n,w,a} } } ══
+       حجز = m|يوم|وجبة • s|يوم (السبت) • t|طلب (النقل) • c|id (النادي الصيفي) */
+    var CHN = { room:'🏫 في الروضة', phone:'☎️ تليفون', wa:'💬 واتساب' }, TRD = {};
+    function trAdd(cid, bk, a, extra){
+        if(!cid || !bk || !ME || !U[ME]) return;
+        var k = cid + '/' + bk + '|' + a, now = Date.now(); if(TRD[k] && now - TRD[k] < 4000) return; TRD[k] = now;
+        var base = W + 'tr/' + cid + '/' + bk, id = db.ref(base + '/e').push().key, u = {};
+        u[base + '/e/' + id] = { t:now, n:U[ME].n, w:ME, a:a };
+        if(extra && extra.ch) u[base + '/ch'] = extra.ch;
+        db.ref().update(u).catch(function(){});
+    }
+    function stLbl(v){ return v === 'confirmed' ? '✅ قبلها' : v === 'rejected' ? '❌ رفضها' : /cancel/.test(v || '') ? '❌ ألغاها' : v === 'pending' ? '⏳ رجّعها في الانتظار' : ''; }
+    function cook(i, txt){ try{ db.ref(P + 'tah/_cookN/' + i).push({ t:txt, ts:Date.now(), by:U[ME].n }).catch(function(){}); }catch(e){} }
+    function trail(rel, v){
+        var m;
+        if((m = /^mealOrders\/([^\/]+)\/([^\/]+)\/([^\/]+)(?:\/([^\/]+))?$/.exec(rel))){
+            var i = m[1], cid = m[2], k = m[3], f = m[4], bk = 'm|' + i + '|' + k;
+            if(!f){
+                if(!v) return trAdd(cid, bk, '🗑️ حذفها');
+                if(typeof v !== 'object') return;
+                if(v.status === 'confirmed' && v.late){
+                    trAdd(cid, bk, '🕐 قبلها بعد التسكير', { ch:'room' });
+                    return cook(i, '🕐 وجبة زايدة بعد التسكير: ' + (v.childName || kidName(cid)) + ' — ' + mealLbl(k) + ' • قبلها ' + U[ME].n);
+                }
+                if(v.status === 'confirmed') return trAdd(cid, bk, v.requestedAt ? '✅ قبلها' : '📝 حجزها', v.requestedAt ? null : { ch:'room' });
+                var l = stLbl(v.status); if(l) trAdd(cid, bk, l);
+                return;
+            }
+            if(f === 'status'){ var l2 = stLbl(v); if(l2) trAdd(cid, bk, l2); return; }
+            if(f === 'settled' && v) return trAdd(cid, bk, '💰 تخلّصت');
+            if(f === 'price') return trAdd(cid, bk, '💲 حدّد السوم: ' + f3(v));
+            if(f === 'absDecided' && v) return trAdd(cid, bk, v === 'charged' ? '🚫 غايب — تتحسب' : '🚫 غايب — ما تتحسبش');
+            return;
+        }
+        if((m = /^mealOrders\/([^\/]+)\/([^\/]+)$/.exec(rel)) && v && typeof v === 'object'){
+            Object.keys(v).forEach(function(k){ var o = v[k]; if(o && typeof o === 'object') trail('mealOrders/' + m[1] + '/' + m[2] + '/' + k, o); });
+            return;
+        }
+        if((m = /^satBookings\/([^\/]+)\/([^\/]+)(?:\/([^\/]+))?$/.exec(rel))){
+            var bs = 's|' + m[1];
+            if(!m[3]) return v ? trAdd(m[2], bs, v.status && v.status !== 'confirmed' ? (stLbl(v.status) || '📝 حجزها') : '📝 حجزها', { ch:'room' }) : trAdd(m[2], bs, '❌ ألغاها');
+            if(m[3] === 'status'){ var l3 = stLbl(v); if(l3) trAdd(m[2], bs, l3); }
+            return;
+        }
+        if((m = /^tah\/_trReq\/([^\/]+)$/.exec(rel)) && v && v.cid) return trAdd(String(v.cid), 't|' + m[1], v.by === 'parent' ? '✅ سجّلت الطلب' : '📝 طلب نقل', { ch:'room' });
+        if((m = /^summerClub\/([^\/]+)$/.exec(rel)) && v && (v.childId || v.cid)) return trAdd(String(v.childId || v.cid), 'c|' + m[1], '📝 النادي الصيفي');
+    }
+    /* سطر قصير تحت الحجز + المسار الكامل كي تنزل عليه */
+    var TR = {}, TRL = {}, OBJ = {};
+    window.whoTrLoad = function(cid, cb){
+        cid = String(cid);
+        if(!TRL[cid]){ TRL[cid] = []; try{ db.ref(W + 'tr/' + cid).on('value', function(s){ TR[cid] = s.val() || {}; TRL[cid].forEach(function(f){ try{ f(); }catch(e){} }); }, function(){}); }catch(e){} }
+        if(cb){ TRL[cid].length = 0; TRL[cid].push(cb); }
+    };
+    function ents(cid, bk){ var n = (TR[cid] || {})[bk] || {}, e = n.e || {}; return Object.keys(e).map(function(k){ return e[k]; }).filter(Boolean).sort(function(a, b){ return a.t - b.t; }); }
+    function dt(t){ var d = new Date(t); return pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + ' ' + hm(d); }
+    function origin(cid, bk, o){
+        var n = (TR[cid] || {})[bk] || {};
+        if(o && o.late) return '🕐 بعد التسكير' + (n.ch ? ' ' + (CHN[n.ch] || '').split(' ')[0] : '');
+        if(o && (o.requestedAt || o.by === 'parent' || o.src === 'parent')) return '📱 الوليّ';
+        if(n.ch) return CHN[n.ch] || n.ch;
+        if(o && o.channel === 'phone') return '📞 الإدارة';
+        return '📱 التطبيقة';
+    }
+    window.whoLine = function(cid, bk, o, old){
+        cid = String(cid); OBJ[cid + '/' + bk] = o || {};
+        var E2 = ents(cid, bk), l = E2[E2.length - 1];
+        if(!l && !(o && o.requestedAt)) return old || origin(cid, bk, o);
+        var txt = origin(cid, bk, o) + (l ? ' • ' + esc(l.a.split(' ')[0]) + ' ' + esc(l.n) + ' ' + dt(l.t) : ' • ' + dt(o.requestedAt));
+        return '<a href="#" onclick="event.preventDefault();event.stopPropagation();whoTrail(\'' + esc(cid) + '\',\'' + esc(bk) + '\')" style="color:#4a148c;text-decoration:none;border-bottom:1px dashed #b39ddb;">' + txt + ' ›</a>';
+    };
+    window.whoTrail = function(cid, bk){
+        cid = String(cid);
+        var o = OBJ[cid + '/' + bk] || {}, n = (TR[cid] || {})[bk] || {}, p = bk.split('|'), steps = [];
+        if(o.requestedAt) steps.push({ t:o.requestedAt, a:'📱 طلبها الوليّ من التطبيقة' });
+        ents(cid, bk).forEach(function(e){ steps.push({ t:e.t, a:e.a, n:e.n, w:e.w }); });
+        if(!steps.length && o.decidedAt) steps.push({ t:o.decidedAt, a:'✅ تقبلت (قبل السجلّ)' });
+        steps.sort(function(a, b){ return a.t - b.t; });
+        var ttl = p[0] === 'm' ? '🍽️ ' + mealLbl(p[2]) + ' ' + p[1].slice(8) + '/' + p[1].slice(5, 7) : p[0] === 's' ? '🗓️ السبت ' + p[1].slice(8) + '/' + p[1].slice(5, 7) : p[0] === 't' ? '🚌 طلب نقل' : '☀️ النادي الصيفي';
+        var adm = !o.requestedAt && !(o.by === 'parent');
+        var body = '<div style="font-weight:900;color:#4a148c;margin-bottom:8px;">' + esc(kidName(cid)) + ' — ' + ttl + '</div>'
+            + steps.map(function(x, j){ return '<div style="display:flex;gap:10px;align-items:flex-start;"><div style="display:flex;flex-direction:column;align-items:center;"><span style="width:14px;height:14px;border-radius:50%;background:' + (j === steps.length - 1 ? '#6a1b9a' : '#d1c4e9') + ';margin-top:4px;"></span>' + (j < steps.length - 1 ? '<span style="width:2px;flex:1;min-height:26px;background:#d1c4e9;"></span>' : '') + '</div>'
+                + '<div style="flex:1;padding-bottom:10px;"><b style="font-size:13.5px;">' + esc(x.a) + '</b>' + (x.n ? ' — <b style="color:#6a1b9a;">' + esc(x.n) + '</b>' : '') + '<div style="font-size:11.5px;color:#888;direction:rtl;">' + new Date(x.t).toLocaleDateString('ar-TN', { weekday:'long', day:'numeric', month:'numeric' }) + ' • ' + hm(new Date(x.t)) + '</div></div></div>'; }).join('')
+            + (!steps.length ? '<div style="color:#999;text-align:center;padding:12px;">ما فماش مسار (حجز قديم)</div>' : '')
+            + (adm ? '<div style="margin-top:8px;font-size:12.5px;font-weight:900;color:#555;">كيف جا الحجز؟</div><div style="display:flex;gap:6px;margin-top:5px;">' + Object.keys(CHN).map(function(c){ return '<span data-ch="' + c + '" style="' + CH + 'background:' + ((n.ch || 'room') === c ? '#4a148c;color:#fff' : '#f3e5f5;color:#4a148c') + ';">' + CHN[c] + '</span>'; }).join('') + '</div>' : '');
+        var sh = sheet('whoTr', '🧭 مسار الحجز', body);
+        Array.prototype.forEach.call(sh.querySelectorAll('[data-ch]'), function(x){ x.onclick = function(){ var c = x.getAttribute('data-ch'); db.ref(W + 'tr/' + cid + '/' + bk + '/ch').set(c).then(function(){ TR[cid] = TR[cid] || {}; TR[cid][bk] = TR[cid][bk] || {}; TR[cid][bk].ch = c; whoTrail(cid, bk); }); }; });
+    };
     function relOf(full){ full = String(full || '').replace(/^\/+/, ''); return full.indexOf(P) === 0 ? full.slice(P.length) : (full + '/' === P ? '' : null); }
     function pathOf(r){
         try{ if(typeof r.path === 'string') return r.path.replace(/^\/+/, ''); }catch(e){}
