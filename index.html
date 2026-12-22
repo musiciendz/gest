@@ -65849,7 +65849,7 @@ function boot(){
         { k:'other',i:'🧩', t:'أخرى', c:'#777', s:function(){ return ''; } }
     ];
     function tile(k){ for(var i = 0; i < TILES.length; i++) if(TILES[i].k === k) return TILES[i]; return TILES[TILES.length - 1]; }
-    var BYID = { ramaSettingsCard:'year', salCfgCard:'team', tpSetBox:'team', migPhotoCard:'mt', rnCard:'comm', crCard:'ev', ffCard:'fees', ffFixCard:'mt', recCard:'mt', nzCard:'mt', mtPanel:'mt',
+    var BYID = { waSetCard:'comm', ramaSettingsCard:'year', salCfgCard:'team', tpSetBox:'team', migPhotoCard:'mt', rnCard:'comm', crCard:'ev', ffCard:'fees', ffFixCard:'mt', recCard:'mt', nzCard:'mt', mtPanel:'mt',
         stIdCard:'id', stYearCard:'year', stHolCard:'hol', stTeamCard:'team', stDrvCard:'comm', stPartyCard:'ev', stBkCard:'mt', stHealthCard:'mt', stLogCard:'mt' };
     var BYH3 = [[/بيانات الروضة/, 'id'], [/اللون/, 'id'], [/المعاليم والأنشطة|المعاليم و الأنشطة/, 'fees'], [/أسعار الفطور/, 'fees'], [/نافذة الدفع/, 'fees'], [/معلوم الترسيم/, 'fees'],
         [/يوم خلاص الفريق/, 'team'], [/النوادي والتظاهرات|النوادي و التظاهرات/, 'ev'], [/أخبار اليوم/, 'comm'], [/النظام الداخلي/, 'comm'], [/الاقسام|الأقسام/, 'cls'], [/الوثائق/, 'cls'],
@@ -97278,29 +97278,42 @@ function printAugustList() {
     function GA(){ if(!GAC){ var AC = window.AudioContext || window.webkitAudioContext; GAC = new AC(); } if(GAC.state !== 'running' && GAC.resume) GAC.resume(); return GAC; }
     function vSrc(v){ if(!v._sn){ try{ v._sn = GA().createMediaElementSource(v); }catch(e){} } return v._sn; }
     function recType(){ var L = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp8,opus', 'video/webm']; for(var i = 0; i < L.length; i++){ try{ if(window.MediaRecorder && MediaRecorder.isTypeSupported(L[i])) return L[i]; }catch(e){} } return ''; }
-    function stampVid(V, lg, lab, ds, prog, live){
+    /* 🎵 22/12: موسيقى الروضة (petit_ange_spot.mp3) تعوّض صوت الفيديو، تتعاود على طولو */
+    var MUS = null;
+    function musOn(){ return ls('waMus') === '1'; }
+    function musP(){
+        if(!MUS) MUS = fetch('petit_ange_spot.mp3?v=1').then(function(r){ if(!r.ok) throw 'mp3'; return r.arrayBuffer(); }).then(function(ab){ return new Promise(function(res, rej){ var p = GA().decodeAudioData(ab, res, rej); if(p && p.then) p.then(res, rej); }); });
+        MUS.catch(function(){ MUS = null; }); return MUS;
+    }
+    function stampVid(V, lg, lab, ds, prog, live, mus, noSt){
         return new Promise(function(res, rej){
             var v = V.v, sc = Math.min(1, 1280 / Math.max(v.videoWidth || 1280, v.videoHeight || 720)), W = Math.round((v.videoWidth || 1280) * sc / 2) * 2, H = Math.round((v.videoHeight || 720) * sc / 2) * 2;
             var cv = document.createElement('canvas'); cv.width = W; cv.height = H; var c = cv.getContext('2d');
             if(!cv.captureStream || !window.MediaRecorder) return rej('المتصفّح هذا ما يعرفش يسجّل الفيديو');
-            var st = cv.captureStream(30), dn = null, sn = null;
-            try{ sn = vSrc(v); dn = GA().createMediaStreamDestination(); sn.connect(dn); dn.stream.getAudioTracks().forEach(function(t){ st.addTrack(t); }); }catch(e){}
+            var st = cv.captureStream(30), dn = null, sn = null, ms = null, mg = null;
+            try{
+                dn = GA().createMediaStreamDestination();
+                if(mus){ ms = GA().createBufferSource(); ms.buffer = mus; ms.loop = true; mg = GA().createGain(); mg.gain.value = 1; ms.connect(mg); mg.connect(dn); }
+                else { sn = vSrc(v); sn.connect(dn); }
+                dn.stream.getAudioTracks().forEach(function(t){ st.addTrack(t); });
+            }catch(e){}
             var mt = recType(), rec, ch = [], done = false, drop = false;
             try{ rec = new MediaRecorder(st, mt ? { mimeType:mt, videoBitsPerSecond:2500000 } : {}); }catch(e){ return rej('rec'); }
-            var off = function(){ done = true; v._rec = 0; v.onended = v.onpause = v.onplay = null; document.removeEventListener('visibilitychange', vis); try{ if(sn && dn) sn.disconnect(dn); }catch(e){} };
+            var off = function(){ done = true; v._rec = 0; v.onended = v.onpause = v.onplay = null; document.removeEventListener('visibilitychange', vis); try{ if(sn && dn) sn.disconnect(dn); }catch(e){} try{ if(ms){ ms.stop(); ms.disconnect(); mg.disconnect(); } }catch(e){} };
             var kill = function(w){ if(done) return; off(); drop = true; try{ v.pause(); }catch(e){} try{ rec.stop(); }catch(e){} rej(w); };
             var go = function(){ var p = v.play(); if(p && p.catch) p.catch(function(){ kill('tap'); }); };
             var vis = function(){ if(!done && document.visibilityState === 'visible' && v.paused && !v.ended) go(); };
             rec.ondataavailable = function(e){ if(e.data && e.data.size) ch.push(e.data); };
             rec.onstop = function(){ st.getTracks().forEach(function(t){ t.stop(); }); cv.width = cv.height = 0; if(drop) return; var b = new Blob(ch, { type:String(rec.mimeType || mt || 'video/mp4').split(';')[0] }); if(b.size) res(b); else rej('rec'); };
-            var draw = function(){ if(done) return; if(live && !live()) return kill('x'); try{ c.drawImage(v, 0, 0, W, H); stampOn(c, W, H, lg, lab, ds); }catch(e){} if(prog && v.duration) prog(Math.min(1, v.currentTime / v.duration)); requestAnimationFrame(draw); };
+            var draw = function(){ if(done) return; if(live && !live()) return kill('x'); try{ c.drawImage(v, 0, 0, W, H); if(!noSt) stampOn(c, W, H, lg, lab, ds); }catch(e){}
+                if(mg && v.duration && v.duration - v.currentTime < 0.6 && !mg._f){ mg._f = 1; try{ mg.gain.setTargetAtTime(0, GA().currentTime, 0.15); }catch(e){} } if(prog && v.duration) prog(Math.min(1, v.currentTime / v.duration)); requestAnimationFrame(draw); };
             v.onended = function(){ if(done) return; off(); setTimeout(function(){ try{ rec.stop(); }catch(e){ rej('stop'); } }, 250); };
             /* خرج من الشاشة: التسجيل يستنّى و يكمّل كي يرجع */
             v.onpause = function(){ if(!done && !v.ended) try{ rec.pause(); }catch(e){} }; v.onplay = function(){ if(!done && rec.state === 'paused') try{ rec.resume(); }catch(e){} };
             document.addEventListener('visibilitychange', vis);
-            v._rec = 1; v.muted = false; try{ v.currentTime = 0; }catch(e){}
-            c.drawImage(v, 0, 0, W, H); stampOn(c, W, H, lg, lab, ds);
-            rec.start(1000); go(); draw();
+            v._rec = 1; v.muted = !!mus; try{ v.currentTime = 0; }catch(e){}
+            c.drawImage(v, 0, 0, W, H); if(!noSt) stampOn(c, W, H, lg, lab, ds);
+            rec.start(1000); if(ms) try{ ms.start(0); }catch(e){} go(); draw();
         });
     }
     function uploadX(blob, kind, prog, cb){
@@ -97335,7 +97348,7 @@ function printAugustList() {
             try{ var p = v.play(); if(p && p.then) p.then(function(){ if(!v._rec) v.pause(); }, function(){ v._ul = 0; }); }catch(e){ v._ul = 0; }
         });
     }
-    function flow(o){ FN = { o:o, i:0, out:[], st:'stamp', p:0, err:'', msg:'' }; unlock(o.vst && !o.stamped ? o.m : []); var m = E('waM'); if(m) m.remove(); finDraw(); finStep(); }
+    function flow(o){ if(o.mus) o.mus = o.m.some(function(x){ return x.k === 'v'; }); if(o.mus) musP(); FN = { o:o, i:0, out:[], st:'stamp', p:0, err:'', msg:'' }; unlock((o.vst && !o.stamped) || o.mus ? o.m : []); var m = E('waM'); if(m) m.remove(); finDraw(); finStep(); }
     function finDraw(){
         var f = FN; if(!f) return; var o = f.o, h = '';
         h += '<div style="background:#f3e5f5;border-radius:12px;padding:8px 11px;font-size:13px;color:#4a148c;margin-bottom:8px;">🏷️ <b>' + esc(o.lab || '—') + '</b> • ' + esc(o.ds || '') + ' • ' + cnt(o.m) + '</div>';
@@ -97343,8 +97356,8 @@ function printAugustList() {
         else {
             if(f.msg) h += '<div style="font-size:14px;font-weight:900;color:#555;text-align:center;">' + f.msg + '</div>';
             if(f.p != null && !f.err) h += bar(f.p);
-            if(f.st === 'vtap') h += btn('🎬 كمّل الختم على الفيديو', 'waFinTap()', 'linear-gradient(135deg,#7b1fa2,#ec407a)', '#fff', 'width:100%;padding:14px;font-size:15.5px;margin-top:6px;');
-            if(/^v/.test(f.st)) h += '<div style="font-size:11.5px;color:#888;text-align:center;margin-top:6px;">ياخو قدّ طول الفيديو — خلّي الشاشة محلولة.</div>' + btn('⚡ ابعث الفيديو بلا ختم', 'waFinRaw()', '#f5f5f5', '#666', 'width:100%;margin-top:7px;');
+            if(f.st === 'vtap') h += btn(o.mus ? '🎵 كمّل: الموسيقى على الفيديو' : '🎬 كمّل الختم على الفيديو', 'waFinTap()', 'linear-gradient(135deg,#7b1fa2,#ec407a)', '#fff', 'width:100%;padding:14px;font-size:15.5px;margin-top:6px;');
+            if(/^v/.test(f.st)) h += '<div style="font-size:11.5px;color:#888;text-align:center;margin-top:6px;">ياخو قدّ طول الفيديو — خلّي الشاشة محلولة.</div>' + btn(o.mus ? '⚡ ابعثو كيف ما هو (بصوتو)' : '⚡ ابعث الفيديو بلا ختم', 'waFinRaw()', '#f5f5f5', '#666', 'width:100%;margin-top:7px;');
             if(f.err) h += '<div style="background:#ffebee;border-radius:10px;padding:9px;color:#c62828;font-weight:900;font-size:12.5px;margin-top:8px;">❌ ' + esc(f.err) + '</div>'
                 + btn('🔄 عاود', 'waFinRetry()', '#c62828', '#fff', 'width:100%;margin-top:7px;padding:12px;')
                 + (f.st === 'stamp' && o.m.length > 1 ? btn('⏭️ كمّل بلاها', 'waFinSkip()', '#f5f5f5', '#777', 'width:100%;margin-top:7px;') : '');
@@ -97359,28 +97372,29 @@ function printAugustList() {
         var ok = function(b, du){ if(FN !== f) return; f.out.push({ k:x.k, blob:b, du:du || x.pv || '' }); f.i++; f.st = 'stamp'; finStep(); };
         var bad = function(t){ return function(e){ if(FN !== f) return; f.st = 'stamp'; f.err = t + (typeof e === 'string' ? ' (' + e + ')' : ''); finDraw(); }; };
         f.err = ''; f.st = 'stamp';
-        if(x.sb && x.sl === o.lab) return ok(x.sb, x.sdu);
+        if(x.sb && x.sl === o.lab && (x.k === 'i' || !!x.sm === !!o.mus)) return ok(x.sb, x.sdu);
         f.msg = '⏳ ' + (f.i + 1) + ' / ' + n; f.p = f.i / n; finDraw();
         if(x.k === 'i'){
             if(o.stamped) return blobOf(x.src).then(function(b){ ok(b, x.src); }, bad('الصورة ' + (f.i + 1) + ' ما تحلّتش'));
             return stampImg(x.blob || x.src, o.lab, o.ds).then(function(r){ x.sb = r.blob; x.sdu = r.du; x.sl = o.lab; ok(r.blob, r.du); }, bad('الصورة ' + (f.i + 1) + ' ما تحلّتش'));
         }
-        if(o.stamped || !o.vst || x.raw || (x.dur || 0) > VMAX) return blobOf(x.blob || x.src).then(function(b){ ok(b, ''); }, bad('الفيديو ما تحلّش'));
+        if(x.raw || (x.dur || 0) > VMAX || (!o.mus && (o.stamped || !o.vst))) return blobOf(x.blob || x.src).then(function(b){ ok(b, ''); }, bad('الفيديو ما تحلّش'));
         if(!x.V){ f.msg = '🎬 الفيديو يتحضّر…'; finDraw(); return vidPrep(x.src || x.blob).then(function(V){ if(FN !== f) return; x.V = V; x.dur = V.dur; if(V.dur > VMAX) return finStep(); f.st = 'vtap'; f.p = null; f.msg = '🎬 فيديو ' + Math.round(V.dur) + ' ثانية'; finDraw(); }, bad('الفيديو ما تحلّش')); }
         finRec();
     }
     function finRec(){
         var f = FN, o = f.o, x = o.m[f.i];
-        f.st = 'vrec'; f.err = ''; f.p = 0; f.msg = '🎬 الختم على الفيديو' + (o.m.length > 1 ? ' (' + (f.i + 1) + ' / ' + o.m.length + ')' : '') + '…'; finDraw();
-        logoP().then(function(lg){
-            if(FN !== f) return;
-            return stampVid(x.V, lg, o.lab, o.ds, function(p){ if(FN === f) finP(p); }, function(){ return FN === f && !x.raw; }).then(function(b){ if(FN !== f || x.raw) return; x.sb = b; x.sdu = x.pv || ''; x.sl = o.lab; f.out.push({ k:'v', blob:b, du:x.pv || '' }); f.i++; finStep(); });
-        }).catch(function(e){ if(FN !== f || x.raw) return; x.V.v._ul = 0; f.p = null; f.st = 'vtap'; f.msg = e === 'tap' ? '🎬 iPhone يحبّ كبسة باش يبدا الفيديو' : '⚠️ الفيديو ما تختمش — عاود ولّا ابعثو بلا ختم'; finDraw(); });
+        var noSt = o.stamped || !o.vst;
+        f.st = 'vrec'; f.err = ''; f.p = 0; f.msg = (o.mus ? (noSt ? '🎵 موسيقى الروضة على الفيديو' : '🎵 الموسيقى و الختم على الفيديو') : '🎬 الختم على الفيديو') + (o.m.length > 1 ? ' (' + (f.i + 1) + ' / ' + o.m.length + ')' : '') + '…'; finDraw();
+        Promise.all([logoP(), o.mus ? musP().catch(function(){ throw 'mus'; }) : null]).then(function(a){
+            if(FN !== f) return; var lg = a[0];
+            return stampVid(x.V, lg, o.lab, o.ds, function(p){ if(FN === f) finP(p); }, function(){ return FN === f && !x.raw; }, a[1], noSt).then(function(b){ if(FN !== f || x.raw) return; x.sb = b; x.sdu = x.pv || ''; x.sl = o.lab; x.sm = !!o.mus; f.out.push({ k:'v', blob:b, du:x.pv || '' }); f.i++; finStep(); });
+        }).catch(function(e){ if(FN !== f || x.raw) return; x.V.v._ul = 0; f.p = null; f.st = 'vtap'; f.msg = e === 'tap' ? '🎬 iPhone يحبّ كبسة باش يبدا الفيديو' : e === 'mus' ? '⚠️ الموسيقى ما تحمّلتش — ثبّت الإنترنت و عاود' : '⚠️ الفيديو ما تختمش — عاود ولّا ابعثو بلا ختم'; finDraw(); });
     }
     window.waFinTap = function(){ var f = FN; if(!f) return; unlock([f.o.m[f.i]]); finRec(); };
     window.waFinRaw = function(){ var f = FN; if(!f) return; var x = f.o.m[f.i]; if(x){ x.raw = 1; try{ x.V && x.V.v.pause(); }catch(e){} } finStep(); };
     window.waFinSkip = function(){ var f = FN; if(!f) return; f.o.m.splice(f.i, 1); finStep(); };
-    window.waFinRetry = function(){ var f = FN; if(!f) return; f.err = ''; if(f.st === 'up') return finUp(); unlock(f.o.vst ? f.o.m : []); finStep(); };
+    window.waFinRetry = function(){ var f = FN; if(!f) return; f.err = ''; if(f.st === 'up') return finUp(); unlock(f.o.vst || f.o.mus ? f.o.m : []); finStep(); };
     window.waFinX = function(){ var m = E('waFin'), f = FN; if(m) m.remove(); FN = null; if(f && f.o.ks){ if(f.st === 'done') rvAfter(); else unlockKs(f.o.ks); } };
     function unlockKs(ks){ ks = ks.filter(function(k){ return REQ[k] && REQ[k].rv; }); if(ks.length) rvMulti(ks, function(){ return { rv:null }; }).catch(function(){}); }
     /* كل شي تختم: الواتساب هو الأوّل، و التطبيقة بعدو */
@@ -97574,6 +97588,7 @@ function printAugustList() {
             h += consentBox(DR) + '<div style="height:9px;"></div>';
         }
         if(L.some(function(x){ return x.k === 'v'; }) && isA) h += '<label style="display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:900;color:#6a1b9a;margin-bottom:10px;cursor:pointer;"><input type="checkbox" onchange="waVst(this.checked)"' + (vstOn() ? ' checked' : '') + ' style="width:18px;height:18px;"> 🏷️ الختم على الفيديو <span style="font-weight:400;color:#888;">(ياخو حوالي ' + Math.round(L.reduce(function(a, x){ return a + (x.k === 'v' && x.dur <= VMAX ? x.dur : 0); }, 0)) + ' ثانية)</span></label>';
+        h += musBox(L, DR.dest);
         h += '<input id="waTi" value="' + esc(DR.title) + '" oninput="waIn()" placeholder="✏️ كلمة مع الصور (اختياري)" style="width:100%;box-sizing:border-box;padding:9px 11px;border:2px solid #eee;border-radius:11px;font-family:Cairo;font-size:13.5px;margin-bottom:10px;">';
         var er = albErr(), T = isA ? (DR.dest === 'app' ? '📱 ابعث للأولياء في التطبيقة' : DR.dest === 'both' ? '📲 واتساب، و بعدو التطبيقة' : '📲 ابعث للواتساب') : DR.rid ? '📨 ابعثها من جديد' : '📨 ابعث للإدارة';
         h += '<div id="waBusy"></div>' + btn(T, 'waAlbGo()', er ? '#cfd8dc' : !isA ? 'linear-gradient(135deg,#7b1fa2,#ec407a)' : DR.dest === 'app' ? '#1565c0' : 'linear-gradient(135deg,#25d366,#128c7e)', '#fff', 'width:100%;padding:15px;font-size:16.5px;position:sticky;bottom:0;')
@@ -97581,6 +97596,14 @@ function printAugustList() {
             + (DR.rid ? '<div onclick="waPull()" style="text-align:center;color:#c62828;font-size:12.5px;font-weight:900;margin-top:12px;cursor:pointer;">🗑️ اسحبها، ما عادش نبعثها</div>' : '');
         return h;
     }
+    /* 🎵 الإدارة برك، كي فمّا فيديو و يمشي للواتساب برك (موش التطبيقة) */
+    function musBox(L, dest){
+        if(!adm() || dest !== 'wa' || !L.some(function(x){ return x.k === 'v' && !x.off; })) return '';
+        var on = musOn();
+        return '<label style="display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:900;color:#ad1457;margin-bottom:' + (on ? 5 : 10) + 'px;cursor:pointer;"><input type="checkbox" onchange="waMus(this.checked)"' + (on ? ' checked' : '') + ' style="width:18px;height:18px;"> 🎵 بدّل صوت الفيديو بموسيقى الروضة <span style="font-weight:400;color:#888;">(على طول الفيديو)</span></label>'
+            + (on ? '<audio controls preload="none" src="petit_ange_spot.mp3?v=1" style="width:100%;height:34px;margin-bottom:10px;"></audio>' : '');
+    }
+    window.waMus = function(v){ ls('waMus', v ? '1' : '0'); if(v) musP(); if(RV && E('waRV')) rvDraw(); else if(E('waM')){ window.waIn(); draw(); } };
     function kidChips(K, SEL, fn){
         return '<div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:9px;max-height:190px;overflow:auto;">' + K.map(function(s){ var on = SEL.indexOf(String(s.id)) !== -1, c = consent(s);
             return '<span onclick="' + fn + '(' + q(s.id) + ')" style="border:2px solid ' + (on ? '#c2185b' : '#e0e0e0') + ';background:' + (on ? '#fce4ec' : '#fff') + ';border-radius:16px;padding:4px 9px;font-size:12px;font-weight:900;cursor:pointer;color:' + (on ? '#ad1457' : '#666') + ';">' + CI[c] + ' ' + esc(s.name) + '</span>'; }).join('') + '</div>'
@@ -97651,7 +97674,7 @@ function printAugustList() {
         if(!adm()) return window.waAsk();
         var o = cur(), rec = recOf(o); rec.by = uid(); rec.byN = 'الإدارة'; rec.at = Date.now();
         ls('waLastCls', JSON.stringify(o.cls));
-        flow({ m:o.m.slice(), lab:o.lab, ds:dStr(), dest:o.dest, vst:vstOn(), rec:rec, share:o.dest !== 'app', so:{ t:'album', title:o.title, cls:o.cls } });
+        flow({ m:o.m.slice(), lab:o.lab, ds:dStr(), dest:o.dest, vst:vstOn(), mus:musOn() && o.dest === 'wa', rec:rec, share:o.dest !== 'app', so:{ t:'album', title:o.title, cls:o.cls } });
     };
     function draw(){
         var o = DR, isA = adm(), CL = targets(), CS = closings(), T = DR.t;
@@ -97804,11 +97827,22 @@ function printAugustList() {
     window.waIn2 = function(){ /* الكارت: ألبومات برك ← المراجعة مباشرة */ var W = waiting(); if(W.length && W.every(function(k){ return REQ[k].t === 'album'; })) return window.waRev(W[0]); window.waQueue(); };
     window.waQueue = function(){
         var W = waiting(), G = groups(), h = W.length ? '' : '<div style="text-align:center;color:#999;padding:14px;">ما فمّا شي يستنّى 👍</div>';
-        G.forEach(function(g){
+        /* 📥 22/12 سلّة اليوم: قسم بقسم • كل ألبوم يتبعث مجموعة وحدة */
+        var BY = {}, ORD = [];
+        G.forEach(function(g){ var ck = clsKey(REQ[g[0]]); if(!BY[ck]){ BY[ck] = []; ORD.push(ck); } BY[ck].push(g); });
+        var row = function(g){ var h = '';
             var r = REQ[g[0]], M = []; g.forEach(function(k){ M = M.concat(medOf(REQ[k])); }); var im = M.filter(function(x){ return x.k === 'i'; })[0];
             h += '<div onclick="waRev(' + q(g[0]) + ')" style="display:flex;gap:10px;align-items:center;border:2px solid #a5d6a7;background:#f6fff8;border-radius:14px;padding:8px;margin-bottom:8px;cursor:pointer;">'
                 + '<div style="width:62px;height:62px;border-radius:10px;flex:none;background:#37474f' + (im ? ' url(' + esc(im.src) + ') center/cover' : '') + ';display:flex;align-items:center;justify-content:center;font-size:24px;">' + (im ? '' : '🎬') + '</div>'
                 + '<div style="flex:1;font-size:13px;line-height:1.7;"><b style="color:#4a148c;">' + esc(r.lab || 'صور') + '</b>' + late(r) + '<br><span style="color:#666;">' + esc(whoOf(g)) + ' • ' + esc(clsLab(r.cls)) + ' • ' + cnt(M) + '</span></div><b style="color:#128c7e;">راجع ‹</b></div>';
+            return h; };
+        ORD.forEach(function(ck){
+            var L = BY[ck], r0 = REQ[L[0][0]], M = []; L.forEach(function(g){ g.forEach(function(k){ M = M.concat(medOf(REQ[k])); }); });
+            h += '<div style="border:2px solid #c8e6c9;border-radius:16px;padding:9px 9px 10px;margin-bottom:11px;background:#fbfffc;">'
+                + '<div style="display:flex;align-items:center;gap:8px;margin:0 2px 8px;"><b style="flex:1;color:#1b5e20;font-size:14.5px;">🏫 ' + esc(clsLab(r0.cls) || 'القسم') + '</b><span style="font-size:12px;color:#666;">' + L.length + (L.length > 1 ? ' ألبومات' : ' ألبوم') + ' • ' + cnt(M) + '</span></div>'
+                + L.map(row).join('')
+                + btn('▶️ راجع و ابعث' + (L.length > 1 ? ' الكلّ (' + L.length + ')' : ''), 'waRev(' + q(L[0][0]) + ')', 'linear-gradient(135deg,#25d366,#128c7e)', '#fff', 'width:100%;padding:12px;font-size:15px;')
+                + '</div>';
         });
         W.filter(function(k){ return REQ[k].t !== 'album'; }).forEach(function(k){
             var r = REQ[k], th = TPL[r.t] || TPL.free;
@@ -97830,6 +97864,40 @@ function printAugustList() {
         W.forEach(function(k){ var r = REQ[k]; if(r.t === 'album') return; prep('rq_' + k, reqObj(r), function(B){ var c = E('waQ_' + k); if(c && B) c.innerHTML = B.urls.map(function(u){ return '<img src="' + u + '" style="height:110px;border-radius:9px;flex:none;background:#f5f5f5;">'; }).join(''); }); });
     };
     window.waSupSet = function(v){ db.ref(P + 'settings/waSup').set(!!v).then(function(){ try{ settings.waSup = !!v; }catch(e){} toast(v ? '✅ المسؤولة تنجّم تأكّد' : '🔒 التأكيد عند الإدارة برك'); }).catch(function(){ toast('❌ ما تسجّلتش', '#c62828'); window.waQueue(); }); };
+    /* ⏰ 22/12 تذكير الألبومات اللي تستنّى — الوقت يختارو حمادي من ⚙️ الإعدادات ← 📢 التواصل */
+    function remT(){ var L = S().waRem; return (Array.isArray(L) ? L : []).filter(function(t){ return /^\d\d:\d\d$/.test(t); }).sort(); }
+    function remCard(){
+        var sec = E('settings'); if(!sec || !adm()) return; var c = E('waSetCard');
+        if(!c){ c = document.createElement('div'); c.id = 'waSetCard'; c.setAttribute('data-stt', 'comm'); c.style.cssText = 'background:#fff;border-radius:16px;padding:14px;margin:10px 0;box-shadow:0 3px 12px rgba(0,0,0,.07);font-family:Cairo,sans-serif;direction:rtl;border-top:4px solid #25d366;'; sec.appendChild(c); }
+        if(c.contains(document.activeElement)) return;
+        var L = remT(), sig = L.join(); if(c._s === sig) return; c._s = sig;
+        var inp = 'flex:1;min-width:0;box-sizing:border-box;padding:9px;border:2px solid #e0e0e0;border-radius:11px;font-family:Cairo;font-size:15px;text-align:center;';
+        c.innerHTML = '<div style="font-weight:900;color:#128c7e;font-size:15px;">📲 واتساب — تذكير الألبومات</div>'
+            + '<div style="font-size:12px;color:#777;line-height:1.7;margin:4px 0 9px;">كي فمّا صور ولّا فيديو من الأنيسات يستنّاو تأكيدك، يجيك تذكير في 🔔 الجرس في الأوقات هاذي. خلّي الخانة فارغة باش تنحّي وقت.</div>'
+            + '<div style="display:flex;gap:7px;">' + [0, 1, 2].map(function(i){ return '<input id="waRemT' + i + '" type="time" value="' + (L[i] || '') + '" style="' + inp + '">'; }).join('') + '</div>'
+            + (L.length ? '' : '<div style="font-size:12px;color:#e65100;font-weight:900;margin-top:7px;">⏸️ مازال ما اخترتش وقت — التذكير مسكّر</div>')
+            + btn('💾 حفظ', 'waRemSave()', 'linear-gradient(135deg,#25d366,#128c7e)', '#fff', 'width:100%;margin-top:10px;padding:12px;font-size:14.5px;');
+    }
+    window.waRemSave = function(){
+        var L = []; [0, 1, 2].forEach(function(i){ var e = E('waRemT' + i), v = e ? e.value : ''; if(/^\d\d:\d\d$/.test(v) && L.indexOf(v) === -1) L.push(v); }); L.sort();
+        db.ref(P + 'settings/waRem').set(L.length ? L : null).then(function(){ try{ settings.waRem = L; }catch(e){} var c = E('waSetCard'); if(c) c._s = null; if(document.activeElement && document.activeElement.blur) document.activeElement.blur(); remCard(); toast(L.length ? '✅ التذكير: ' + L.join(' • ') : '⏸️ التذكير تسكّر'); }).catch(function(){ toast('❌ ما تسجّلش', '#c62828'); });
+    };
+    var REM = {};
+    function remTick(){
+        if(!adm()) return; var now = HM(), d = today();
+        remT().forEach(function(t){
+            var k = d + '_' + t.replace(':', ''); if(REM[k] || now < t) return;
+            var e = t.split(':'), lim = (+e[0] + 1 < 10 ? '0' : '') + (+e[0] + 1) + ':' + e[1]; if(now >= lim){ REM[k] = 1; return; }   /* فات الوقت بأكثر من ساعة: ما نفكّروش */
+            var W = waiting(); if(!W.length) return; REM[k] = 1;
+            db.ref(P + 'tah/_wa/rem/' + d + '/' + t.replace(':', '')).transaction(function(v){ return v ? undefined : Date.now(); }).then(function(r){
+                if(!r || !r.committed) return;
+                var C = {}; W.forEach(function(x){ var lb = clsLab(REQ[x].cls) || '—'; C[lb] = (C[lb] || 0) + 1; });
+                db.ref(P + 'adminNotifs').push({ type:'wa', title:'📸 واتساب: ' + W.length + ' يستنّاو', body:Object.keys(C).map(function(c){ return c + ': ' + C[c]; }).join(' • ') + ' — افتح «📲 واتساب الروضة» و ابعث', ts:Date.now(), seen:false }).catch(function(){});
+                toast('📸 فمّا ' + W.length + ' ألبوم يستنّاو تأكيدك', '#128c7e');
+            }).catch(function(){});
+        });
+    }
+    setInterval(function(){ try{ remCard(); remTick(); }catch(e){} }, 3000);
     function whoOf(g){ var o = []; g.forEach(function(k){ var n = REQ[k].byN || 'أنيسة'; if(o.indexOf(n) === -1) o.push(n); }); return o.join(' + '); }
     function meN(){ return adm() ? 'الإدارة' : (me() || {}).name || 'المسؤولة'; }
 
@@ -97855,13 +97923,12 @@ function printAugustList() {
     function rvDraw(){
         var v = RV; if(!v) return; var r = v.r, back = !!v.back, on = v.m.filter(function(x){ return !x.off; }), T = targets(), h = '';
         h += '<div style="font-size:13px;color:#666;margin-bottom:8px;">👩‍🏫 <b>' + esc(whoOf(v.ks.filter(function(k){ return REQ[k]; }))) + '</b> • ' + cnt(v.m) + late(r) + (v.ks.length > 1 ? ' • <span style="color:#1565c0;">' + v.ks.length + ' ألبومات مجموعين</span>' : '') + '</div>';
-        /* الصور كبار: اسحب يمين/يسار */
-        h += '<div id="waRVs" style="display:flex;gap:9px;overflow-x:auto;padding:2px 0 8px;-webkit-overflow-scrolling:touch;">' + v.m.map(function(x, i){
-            var dim = x.off ? 'opacity:.25;' : '';
-            return '<div style="position:relative;flex:none;border-radius:14px;' + (x.bad ? 'outline:4px solid #c62828;outline-offset:-4px;' : '') + '"' + (back ? ' onclick="waRvBad(' + i + ')"' : '') + '>'
-                + (x.k === 'i' ? '<img id="waRi' + i + '" src="' + esc(x.sdu && x.sl === v.lab ? x.big || x.sdu : x.src) + '" style="height:270px;max-width:76vw;object-fit:contain;border-radius:14px;background:#f5f5f5;display:block;' + dim + '">'
-                    : '<video src="' + esc(x.src) + '" ' + (back ? '' : 'controls ') + 'playsinline preload="metadata" style="height:270px;max-width:76vw;border-radius:14px;background:#000;display:block;' + dim + '"></video>')
-                + (back ? '' : '<span onclick="waRvOff(' + i + ')" style="position:absolute;top:7px;left:7px;background:' + (x.off ? '#2e7d32' : 'rgba(198,40,40,.92)') + ';color:#fff;border-radius:16px;padding:4px 11px;font-size:12.5px;font-weight:900;cursor:pointer;">' + (x.off ? '↩️ رجّعها' : '✕ نحّيها') + '</span>') + '</div>'; }).join('') + '</div>';
+        /* 22/12: وحدة بوحدة كبيرة — اسحب ولّا ‹ › • تحتها الصغار (اضغط تمشي ليها) • الزرّ يخصّ اللي قدّامك */
+        var nOff = v.m.filter(function(x){ return x.off; }).length; v.cur = Math.max(0, Math.min(v.cur || 0, v.m.length - 1));
+        h += '<div id="waRvView" ontouchstart="waRvTs(event)" ontouchend="waRvTe(event)" style="position:relative;border-radius:16px;overflow:hidden;background:#111;">' + rvView(v.cur) + '</div>'
+            + '<div id="waRvTh">' + rvThumbs() + '</div>'
+            + '<div id="waRvBar" style="margin:6px 0 10px;">' + rvBar(v.cur) + '</div>'
+            + (nOff ? '<div style="text-align:center;font-size:12.5px;color:#c62828;font-weight:900;margin:-4px 0 9px;">🗑️ نحّيت ' + nOff + ' — يتبعثو ' + (v.m.length - nOff) + '</div>' : '');
         if(back){
             var RS = ['صورة مضبّبة', 'طفل بلا موافقة', 'النشاط غالط', 'عاود صوّر'];
             h += '<div style="font-size:13px;font-weight:900;color:#e65100;margin-bottom:7px;">↩️ علاش؟ ' + (v.m.length > 1 ? '<span style="font-weight:400;color:#777;">(و اضغط على الصورة اللي فيها المشكل)</span>' : '') + '</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">' + RS.map(function(x){ var o = v.back.indexOf(x) !== -1; return '<span onclick="waRvWhy(' + q(x) + ')" style="border:2px solid ' + (o ? '#e65100' : '#e0e0e0') + ';background:' + (o ? '#e65100' : '#fff') + ';color:' + (o ? '#fff' : '#555') + ';border-radius:16px;padding:6px 12px;font-size:13px;font-weight:900;cursor:pointer;">' + x + '</span>'; }).join('') + '</div>'
@@ -97883,14 +97950,14 @@ function printAugustList() {
             else if(v.dest === 'wa'){ var N = rvCons(), nm = esc(N.map(function(s){ return s.name; }).join('، '));
                 if(N.length) h += v.ck ? '<details style="background:#e8f5e9;border-radius:11px;padding:9px 11px;font-size:12.5px;color:#2e7d32;"><summary style="font-weight:900;cursor:pointer;">✅ الأنيسة ثبّتت: ما فمّا حدّ بلا موافقة (' + N.length + ')</summary><div style="color:#5d4037;margin-top:5px;">' + nm + '</div></details>'
                     : '<label style="display:flex;gap:9px;background:#fff8e1;border:2px solid #ffe082;border-radius:12px;padding:9px 11px;cursor:pointer;font-size:12.5px;line-height:1.7;color:#5d4037;"><input type="checkbox" onchange="waRvCk()" style="width:21px;height:21px;flex:none;margin-top:2px;"><span><b>ما فمّا حدّ من هاذوما في الصور:</b> ' + nm + '</span></label>'; }
+            h += musBox(v.m, v.dest);
             var er = rvErr(), lk = v.r.rv && v.r.rv.n !== meN() && Date.now() - v.r.rv.at < 5 * 60000 ? v.r.rv.n : '';
             h += (lk ? '<div style="background:#fff3e0;border-radius:10px;padding:8px;text-align:center;color:#e65100;font-weight:900;font-size:12.5px;margin-top:8px;">👀 ' + esc(lk) + ' قاعد يبعثها توّا</div>' : '')
                 + btn(v.dest === 'app' ? '✅ أكّد و ابعث للتطبيقة' : '✅ أكّد و ابعث للواتساب', 'waRvOk()', er ? '#cfd8dc' : 'linear-gradient(135deg,#25d366,#128c7e)', '#fff', 'width:100%;padding:15px;font-size:16.5px;margin-top:10px;')
                 + (er ? '<div style="text-align:center;color:#e65100;font-size:12.5px;font-weight:900;margin-top:6px;">' + esc(er) + '</div>' : '')
                 + '<div style="display:flex;gap:7px;margin-top:8px;">' + btn('↩️ رجّعها', 'waRvBack(1)', '#fff3e0', '#e65100', 'flex:1;padding:11px;') + (v.n > 1 ? btn('⏭️ بعد', 'waRvNext()', '#f5f5f5', '#555', 'flex:1;padding:11px;') : '') + '</div>';
         }
-        var old = E('waRVs'), sl = old ? old.scrollLeft : 0;
-        modal('waRV', '📥 راجع' + (v.n > 1 ? ' (' + (v.i + 1) + '/' + v.n + ')' : ''), h, 500, 'waRvX()'); var el = E('waRVs'); if(el && sl) el.scrollLeft = sl;
+        modal('waRV', '📥 راجع' + (v.n > 1 ? ' (' + (v.i + 1) + '/' + v.n + ')' : ''), h, 500, 'waRvX()');
         rvStamp();
     }
     /* المعاينة = النسخة المختومة بالضبط */
@@ -97900,10 +97967,41 @@ function printAugustList() {
         rvB = true;
         stampImg(x.src, lab, dStr(v.r.date)).then(function(r){ if(x.big) URL.revokeObjectURL(x.big); x.sb = r.blob; x.sdu = r.du; x.sl = lab; x.big = URL.createObjectURL(r.blob); var e = RV === v && E('waRi' + v.m.indexOf(x)); if(e) e.src = x.big; }, function(){ x.er = lab; }).then(function(){ rvB = false; rvStamp(); });
     }
+    function rvView(i){
+        var v = RV, x = v && v.m[i]; if(!x) return '';
+        var ms = 'width:100%;height:min(56vh,480px);object-fit:contain;display:block;' + (x.off ? 'opacity:.22;filter:grayscale(1);' : '');
+        var arr = function(d, side, ch){ return '<span onclick="waRvGo(' + d + ')" style="position:absolute;top:50%;' + side + ':6px;transform:translateY(-50%);width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.9);color:#333;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:900;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.3);direction:ltr;unicode-bidi:isolate;' + ((d < 0 ? i === 0 : i === v.m.length - 1) ? 'opacity:.25;pointer-events:none;' : '') + '">' + ch + '</span>'; };
+        return (x.k === 'i' ? '<img id="waRi' + i + '" src="' + esc(x.sdu && x.sl === v.lab ? x.big || x.sdu : x.src) + '" style="' + ms + '">'
+                : '<video src="' + esc(x.src) + '" controls playsinline preload="metadata" style="' + ms + 'background:#000;"></video>')
+            + '<span style="position:absolute;top:8px;left:8px;background:rgba(0,0,0,.6);color:#fff;border-radius:14px;padding:3px 10px;font-size:13px;font-weight:900;direction:ltr;">' + (x.k === 'v' ? '🎬 ' : '🖼️ ') + (i + 1) + ' / ' + v.m.length + '</span>'
+            + (x.off ? '<span style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:#c62828;color:#fff;border-radius:14px;padding:7px 15px;font-weight:900;font-size:14px;pointer-events:none;">🗑️ متنحّية</span>' : '')
+            + (x.bad ? '<span style="position:absolute;top:44px;left:8px;background:#c62828;color:#fff;border-radius:14px;padding:3px 10px;font-size:12.5px;font-weight:900;">⚠️</span>' : '')
+            + (v.m.length > 1 ? arr(-1, 'right', '›') + arr(1, 'left', '‹') : '');
+    }
+    function rvThumbs(){
+        var v = RV; if(!v || v.m.length < 2) return '';
+        return '<div style="display:flex;gap:5px;overflow-x:auto;padding:6px 1px 2px;">' + v.m.map(function(x, i){
+            var on = i === v.cur, src = x.k === 'i' ? (x.sdu && x.sl === v.lab ? x.sdu : x.src) : '';
+            return '<span onclick="waRvAt(' + i + ')" style="flex:none;width:46px;height:46px;border-radius:9px;cursor:pointer;position:relative;background:#37474f' + (src ? ' url(' + esc(src) + ') center/cover' : '') + ';box-sizing:border-box;border:3px solid ' + (on ? '#25d366' : x.bad ? '#c62828' : 'transparent') + ';' + (x.off ? 'opacity:.3;' : '') + 'display:flex;align-items:center;justify-content:center;font-size:17px;">' + (x.k === 'v' ? '🎬' : '') + (x.off ? '<b style="position:absolute;color:#c62828;font-size:20px;">✕</b>' : '') + '</span>';
+        }).join('') + '</div>';
+    }
+    function rvBar(i){
+        var v = RV, x = v && v.m[i]; if(!x) return '';
+        if(v.back) return btn(x.bad ? '✓ فيها المشكل (اضغط باش تنحّي العلامة)' : '⚠️ هذي فيها المشكل', 'waRvBad(' + i + ')', x.bad ? '#c62828' : '#fff3e0', x.bad ? '#fff' : '#e65100', 'width:100%;padding:11px;');
+        return btn(x.off ? '↩️ رجّعها' : (x.k === 'v' ? '🗑️ نحّي الفيديو هذا' : '🗑️ نحّي الصورة هذي'), 'waRvOff(' + i + ')', x.off ? '#e8f5e9' : '#ffebee', x.off ? '#2e7d32' : '#c62828', 'width:100%;padding:11px;font-size:14px;');
+    }
+    window.waRvAt = function(i){
+        var v = RV; if(!v) return; i = Math.max(0, Math.min(i, v.m.length - 1)); v.cur = i;
+        var a = E('waRvView'), t = E('waRvTh'), b = E('waRvBar'); if(a) a.innerHTML = rvView(i); if(t){ var sc = t.firstChild ? t.firstChild.scrollLeft : 0; t.innerHTML = rvThumbs(); if(t.firstChild) t.firstChild.scrollLeft = sc; } if(b) b.innerHTML = rvBar(i);
+    };
+    window.waRvGo = function(d){ if(RV) window.waRvAt((RV.cur || 0) + d); };
+    var TX = null;
+    window.waRvTs = function(e){ var t = e.touches && e.touches[0]; TX = t ? { x:t.clientX, y:t.clientY } : null; };
+    window.waRvTe = function(e){ var t = e.changedTouches && e.changedTouches[0]; if(!TX || !t) return; var dx = t.clientX - TX.x, dy = t.clientY - TX.y; TX = null; if(Math.abs(dx) < 45 || Math.abs(dx) < Math.abs(dy) * 1.3) return; window.waRvGo(dx > 0 ? 1 : -1); };   /* RTL: تسحب لليمين ← اللي بعدها */
     window.RVt = function(t){ if(RV) RV.title = t; }; window.RVn = function(t){ if(RV) RV.note = t; };
     window.waRvX = function(){ var m = E('waRV'); if(m) m.remove(); RV = null; };
     window.waRvEd = function(){ RV.ed = !RV.ed; rvDraw(); };
-    window.waRvOff = function(i){ RV.m[i].off = RV.m[i].off ? 0 : 1; rvDraw(); };
+    window.waRvOff = function(i){ var x = RV.m[i]; x.off = x.off ? 0 : 1; rvDraw(); if(x.off && i < RV.m.length - 1) setTimeout(function(){ if(RV && RV.cur === i) window.waRvAt(i + 1); }, 300); };
     window.waRvBad = function(i){ RV.m[i].bad = RV.m[i].bad ? 0 : 1; rvDraw(); };
     window.waRvLab = function(x){ if(x == null){ x = prompt('إسم النشاط:', RV.lab || ''); if(x === null) return; x = x.trim().slice(0, 40); if(!x) return; } RV.lab = x; rvDraw(); };
     window.waRvCls = function(c){ var T = targets(), L = RV.cls.indexOf('*') !== -1 ? T.slice() : RV.cls.slice(), i = L.indexOf(c); if(i === -1) L.push(c); else if(L.length > 1) L.splice(i, 1); else L = [c]; RV.cls = L; RV.ck = false; RV.kids = RV.kids.filter(function(k){ var s = kidById(k); return s && L.indexOf(clsOf(s)) !== -1; }); rvDraw(); };
@@ -97915,7 +98013,13 @@ function printAugustList() {
     window.waRvNext = function(){ var G = groups(); if(!G.length) return window.waRvX(); window.waRev(G[(RV.i + 1) % G.length][0]); };
     function rvStill(){ var v = RV; if(v && v.ks.every(function(k){ return REQ[k] && REQ[k].st === 'wait'; }) && v.ks.map(function(k){ return REQ[k].at; }).join() === v.at) return true; toast('🔄 الألبوم هذا تبدّل — راجعو من جديد', '#e65100'); var k = v && v.ks.filter(function(x){ return REQ[x] && REQ[x].st === 'wait'; })[0]; if(k) window.waRev(k); else window.waRvX(); return false; }
     /* بعد ما يكمل ألبوم: اللي بعدو يتحلّ وحدو */
-    function rvAfter(){ window.waRvX(); setTimeout(function(){ if(E('waFin') || E('waTo') || RV) return; var G = groups(); if(G.length) window.waRev(G[0][0]); else if(E('waQM')) window.waQueue(); }, 700); }
+    /* 22/12: يكمّل في نفس القسم؛ كي يوفا القسم يرجع للسلّة */
+    var LASTC = null;
+    function clsKey(r){ return clsArr(r && r.cls).slice().sort().join(); }
+    function rvAfter(){ window.waRvX(); setTimeout(function(){ if(E('waFin') || E('waTo') || RV) return; var G = groups(), nx = G.filter(function(g){ return clsKey(REQ[g[0]]) === LASTC; })[0];
+        if(nx) return window.waRev(nx[0]);
+        if(LASTC != null){ var lb = clsLab(LASTC.split(',')); toast('✅ ' + (lb || 'القسم') + ': الألبومات الكلّ تبعثو', '#2e7d32'); LASTC = null; }
+        if(G.length || E('waQM')) window.waQueue(); }, 700); }
     function rvMulti(ks, f){ var u = {}; ks.forEach(function(k){ var o = f(k); Object.keys(o).forEach(function(p){ u[k + '/' + p] = o[p]; }); }); return db.ref(RQ).update(u); }
     window.waRvFix = function(){
         if(!rvStill()) return; var v = RV, note = v.back.concat(v.note ? [v.note.trim()] : []).join(' • '); if(!note) return toast('اختار السبب', '#e65100');
@@ -97932,8 +98036,8 @@ function printAugustList() {
         if(off) chg.push('تنحّات ' + off); if(v.lab !== (r.lab || '')) chg.push('النشاط: ' + v.lab); if(v.cls.slice().sort().join() !== clsArr(r.cls).slice().sort().join()) chg.push('القسم: ' + clsLab(v.cls)); if(v.title !== (r.title || '')) chg.push('الكلمة');
         var base = { t:'album', title:v.title, lab:v.lab, cls:v.cls.slice(), kids:v.kids.slice(), noKids:v.noKids, date:r.date, by:r.by, byN:whoOf(v.ks), at:r.at, ck:v.ck ? 1 : null, vst:r.vst === 0 ? 0 : 1, chg:chg.join(' • ') || null, okN:meN() };
         rvMulti(v.ks, function(){ return { rv:{ n:meN(), at:Date.now() } }; }).catch(function(){});
-        var mm = E('waRV'); if(mm) mm.remove(); RV = null;
-        flow({ m:m, lab:v.lab, ds:dStr(r.date), dest:v.dest, vst:r.vst !== 0, rec:base, ks:v.ks, share:v.dest !== 'app', so:{ t:'album', title:v.title, cls:v.cls } });
+        var mm = E('waRV'); if(mm) mm.remove(); RV = null; LASTC = clsKey(r);
+        flow({ m:m, lab:v.lab, ds:dStr(r.date), dest:v.dest, vst:r.vst !== 0, mus:musOn() && v.dest === 'wa', rec:base, ks:v.ks, share:v.dest !== 'app', so:{ t:'album', title:v.title, cls:v.cls } });
     };
     /* 📜 السجلّ: آخر 30 يوم (بلا صور) • الحذف ينحّي السطر برك */
     function logK(){ return Object.keys(REQ).filter(function(k){ var r = REQ[k]; return r && r.t === 'album' && !r.mg && (r.st === 'ok' || r.st === 'app'); }).sort(function(a, b){ return (REQ[b].okAt || 0) - (REQ[a].okAt || 0); }); }
