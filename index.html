@@ -48040,7 +48040,7 @@ function sendCampaignMsg(phone, name, type) {
     function entryBtns(){
         return '<div id="mpEntry" style="display:flex;gap:7px;margin:0 0 10px;">'
             + '<button onclick="var g=document.getElementById(\'navGroupModal\');if(g)g.remove();openWhoEats()" style="flex:1;background:linear-gradient(135deg,#e65100,#bf360c);color:#fff;border:none;border-radius:13px;padding:13px 6px;font-weight:900;font-family:Cairo;cursor:pointer;font-size:13.5px;">👀 شكون ياكل</button>'
-            + '<button onclick="var g=document.getElementById(\'navGroupModal\');if(g)g.remove();openMenuPro()" style="flex:1;background:linear-gradient(135deg,#ef6c00,#f57c00);color:#fff;border:none;border-radius:13px;padding:13px 6px;font-weight:900;font-family:Cairo;cursor:pointer;font-size:13.5px;">📋 البرنامج الذكي</button></div>';
+            + '<button onclick="var g=document.getElementById(\'navGroupModal\');if(g)g.remove();openMenuPro()" style="flex:1;background:linear-gradient(135deg,#ef6c00,#f57c00);color:#fff;border:none;border-radius:13px;padding:13px 6px;font-weight:900;font-family:Cairo;cursor:pointer;font-size:13.5px;">📋 برنامج الأكل (المنيو)</button></div>';
     }
     function inject(){
         if(!window._isAdmin) return;
@@ -50122,7 +50122,7 @@ function sendCampaignMsg(phone, name, type) {
     /* ══ المداخل ══ */
     function navEntry(){
         var g = document.getElementById('navGroupModal');
-        if(!admin() || !g || g.querySelector('#kbEntry') || (g.textContent || '').indexOf('برنامج الوجبات') === -1) return;
+        if(!admin() || !g || g.querySelector('#kbEntry') || (g.textContent || '').indexOf('حجوزات السبت') === -1) return;
         var host = g.querySelector('div[style*="padding:14px"]') || g.firstElementChild; if(!host) return;
         var w = document.createElement('div');
         w.innerHTML = '<div id="kbEntry" style="display:flex;gap:7px;margin:0 0 10px;">'
@@ -92944,7 +92944,7 @@ function printAugustList() {
         { k:'day', need:['المواعيد','حجوزات السبت'], s:[
             ['📅 اليوم', '#2e7d32', ['المواعيد','حجوزات السبت','فتح و تسكير الحجوزات','التنبيهات الصحّية','واتساب','البثّ المباشر']] ] },
         { k:'meals', need:['برنامج الوجبات'], s:[
-            ['🍽️ الوجبات', '#e65100', ['برنامج الوجبات','تخطيط الوجبات','متابعة التحضير','بعث الطلبية','تذكير حجز','تحريشة']],
+            ['🍽️ الوجبات', '#e65100', ['حجوزات الوجبات','برنامج الوجبات','تخطيط الوجبات','متابعة التحضير','بعث الطلبية','تذكير حجز','تحريشة']],
             ['🍳 المطبخ', '#6d4c41', ['حسابات المطبخ','عقد المطبخ']] ] },
         { k:'team', need:['لوحة الفريق'], s:[
             ['👥 الفريق', '#00897b', ['لوحة الفريق','ملفّات الفريق','حسابات الفريق','حسابات الأنيسات','تغطية الأقسام']],
@@ -93013,7 +93013,7 @@ function printAugustList() {
         o.addEventListener('click', function(e){ if(e.target === o || (e.target.getAttribute && e.target.getAttribute('data-x'))) o.remove(); });
         document.body.appendChild(o);
     }
-    var SHORT = { 'رمضان: النوادي و الفريق و النقل':'رمضان: النوادي', 'Porte-clé Accès':'إيقاف Porte-clé', 'الباب — الحضور بالـPorte-clé':'الحضور بالباب' };
+    var SHORT = { 'برنامج الوجبات':'حجوزات الوجبات', 'رمضان: النوادي و الفريق و النقل':'رمضان: النوادي', 'Porte-clé Accès':'إيقاف Porte-clé', 'الباب — الحضور بالـPorte-clé':'الحضور بالباب' };
     var SHORT_IC = { '👕المستلزمات':'الميدعة و الزيّ' };
     var CLOSE = /^(\s*(❌|✖️|×)?\s*)(غلق|إغلاق|سكّر|رجوع)\s*$/;
     function E(id){ return document.getElementById(id); }
@@ -93056,9 +93056,10 @@ function printAugustList() {
         var cnt = '', m = /\((\d+)\)\s*$/.exec(lb); if(m){ cnt = m[1]; lb = lb.replace(/\s*\(\d+\)\s*$/, ''); }
         if(!cnt && sp[2] && /^\d+$/.test((sp[2].textContent || '').trim())) cnt = sp[2].textContent.trim();
         if(!cnt){ var m2 = /\((\d+)\)\s*$/.exec((x.textContent || '').trim()); if(m2) cnt = m2[1]; }
-        lb = SHORT_IC[ic + lb] || SHORT[lb] || lb;
-        b.innerHTML = '<span class="aoI">' + ic + '</span><span class="aoL"></span>' + (cnt ? '<span class="aoN">' + cnt + '</span>' : '');
+        var orig = lb; lb = SHORT_IC[ic + lb] || SHORT[lb] || lb;
+        b.innerHTML = '<span class="aoI">' + ic + '</span><span class="aoL"></span>' + (cnt ? '<span class="aoN">' + cnt + '</span>' : '') + (orig !== lb ? '<span class="aoO" style="display:none"></span>' : '');
         b.querySelector('.aoL').textContent = lb;
+        if(orig !== lb) b.querySelector('.aoO').textContent = orig;   /* الإسم القديم مخبّي: البلوكات اللي تلوّج عليه يقعدو يلقاوه */
         b.setAttribute('data-aol', lb); b._ao = 1;
         b.style.setProperty('border-top', '3px solid ' + color, 'important');
         return b;
