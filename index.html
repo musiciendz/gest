@@ -27108,7 +27108,8 @@ function adminLogout(){
             ['🌱','آفاق','show(\'prospects\')'],
             ['👨‍👩‍👧','حسابات الأولياء','openParentsModal()'],
             ['📦','الأرشيف','openArchiveList()'],
-            ['📊','نشاط الأولياء','openLoginTrack()']
+            ['📊','نشاط الأولياء','openLoginTrack()'],
+            ['🎒','حاجات الطفل الشهرية','openNeedsModal()']
         ]},
         { k:'day',   icon:'📅', label:'اليوم',    color:'#2e7d32', items:[
             ['📅','المواعيد','openApptAdmin()'],
@@ -27137,8 +27138,7 @@ function adminLogout(){
         ]},
         { k:'money', icon:'💰', label:'المالية',  color:'#f57c00', items:[
             ['💰','المالية العامّة','show(\'finance\')'],
-            ['🧾','سجلّ الخلاص','openLedger()'],
-            ['🎒','المستلزمات','openNeedsModal()']
+            ['🧾','سجلّ الخلاص','openLedger()']
         ]},
         { k:'sys',   icon:'⚙️', label:'النظام',   color:'#5e35b1', items:[
             ['⚙️','الإعدادات','show(\'settings\')'],
@@ -50366,10 +50366,10 @@ function sendCampaignMsg(phone, name, type) {
         if(rm) L.push('⏳ <b>' + rm + '</b> خلاص ناقص (تذكير)');
         return { sec:act ? 'U' : 'L', html:card(act ? '#c62828' : '#757575', '🔑 Porte-clé Accès', L.join('<br>'), 'openPorteCle()') };
     }
-    /* زرّ ثابت في 💰 المالية */
+    /* زرّ ثابت في 👶 الأطفال (ملفّ «🔑 الباب» مع الحضور بالباب) */
     function finEntry(){
         var g = E('navGroupModal');
-        if(!window._isAdmin || !g || g.querySelector('#hmPcEntry') || (g.textContent || '').indexOf('سجلّ الخلاص') === -1) return;
+        if(!window._isAdmin || !g || g.querySelector('#hmPcEntry') || (g.textContent || '').indexOf('أطفالي') === -1) return;
         var host = g.querySelector('div[style*="padding:14px"]') || g.firstElementChild; if(!host) return;
         var b = document.createElement('button'); b.id = 'hmPcEntry';
         b.setAttribute('onclick', "var g=document.getElementById('navGroupModal');if(g)g.remove();openPorteCle()");
@@ -92936,7 +92936,9 @@ function printAugustList() {
        + كارت «توقيت رمضان» القديم يتنحّى من الإعدادات ══ */
     var G = [
         { k:'kids', need:['أطفالي','ترسيم جديد'], s:[
-            ['👶 الأطفال', '#e91e63', ['أطفالي','ترسيم جديد','آفاق','أطفال السبت','الأرشيف','المستلزمات']],
+            ['👶 الأطفال', '#e91e63', ['أطفالي','ترسيم جديد','آفاق','أطفال السبت','النادي الصيفي','الأرشيف']],
+            ['📋 المتابعة', '#00897b', ['الحضور بالباب','إيقاف Porte-clé','إعلام صحّي','جلسة تصوير','بطاقات التقييم','أغلفة الدفاتر']],
+            ['🎒 المستلزمات', '#e65100', ['الميدعة و الزيّ','حاجات الطفل الشهرية']],
             ['🎓 العام الجاي', '#5e35b1', ['معانا العام الجاي','ما جاوبوش','إغلاق السنة','فسخ حسابات']],
             ['👨‍👩‍👧 الأولياء', '#1565c0', ['حسابات الأولياء','دليل الأولياء','نشاط الأولياء']] ] },
         { k:'day', need:['المواعيد','حجوزات السبت'], s:[
@@ -92945,19 +92947,20 @@ function printAugustList() {
             ['🍽️ الوجبات', '#e65100', ['برنامج الوجبات','تخطيط الوجبات','متابعة التحضير','بعث الطلبية','تذكير حجز','تحريشة']],
             ['🍳 المطبخ', '#6d4c41', ['حسابات المطبخ','عقد المطبخ']] ] },
         { k:'team', need:['لوحة الفريق'], s:[
-            ['👥 الفريق', '#00897b', ['لوحة الفريق','ملفّات الفريق','حسابات الأنيسات','تغطية الأقسام','الأقسام و الشخصيات']],
+            ['👥 الفريق', '#00897b', ['لوحة الفريق','ملفّات الفريق','حسابات الفريق','حسابات الأنيسات','تغطية الأقسام']],
             ['⏰ الوقت و الحضور', '#1565c0', ['توقيت العمل','طلبات الإجازة','برنامج العطل','تبادل الجمعة','لقاء الأنيسات']],
-            ['📝 المتابعة', '#7b1fa2', ['تقارير الأنيسات','صور الأنيسات','طلبات الأدوات']],
-            ['💰 الأجور', '#f57c00', ['خلاص الأجور','الأجور']] ] },
+            ['📝 المتابعة و الأجور', '#7b1fa2', ['تقارير الأنيسات','صور الأنيسات','طلبات الأدوات','التنظيف الكبير','خلاص الأجور','الأجور']] ] },
         { k:'money', need:['المالية العامّة'], s:[
-            ['💰 المالية', '#f57c00', ['المالية العامّة','سجلّ الخلاص','الديون القديمة','Porte-clé']],
-            ['🎒 المبيعات', '#00838f', ['المستلزمات']] ] },
+            ['💰 المالية', '#f57c00', ['المالية العامّة','سجلّ الخلاص','الديون القديمة']] ] },
         { k:'sys', need:['سجلّ الأخطاء','الإعدادات'], s:[
             ['⚙️ الروضة', '#5e35b1', ['الإعدادات','مركز التلفاز','لوحات التلفاز','حسابات التلفاز','رابط الشاشة','معرض الصور','الأقسام و الشخصيات','وضع رمضان','رمضان:']],
             ['🛠️ التقني', '#c62828', ['الصيانة','حارس الكتابة','مراقبة الأبواب','سجلّ الأخطاء','تقرير السرعة']] ] }
     ];
     /* 📁 «ملفّات»: برشا تويلات من نفس العائلة تولّي تويلة وحدة، تحلّ نافذة صغيرة فيها الكلّ (الأزرار الأصليّة ما تتمسّش، تتخبّى برك) */
     var FOLD = {
+        kids: [
+            { id:'door', ic:'🔑', t:'الباب', c:'#00897b', m:[['الحضور بالباب','الحضور بالباب'],['إيقاف Porte-clé','إيقاف Porte-clé (الخلاص)']] }
+        ],
         sys: [
             { id:'tv', ic:'📺', t:'التلفاز', c:'#00838f', m:[['مركز التلفاز','مركز التلفاز'],['لوحات التلفاز','اللوحات (Affiches)'],['معرض الصور','معرض صور التلفاز'],['حسابات التلفاز','الشاشات'],['رابط الشاشة','رابط الشاشة']] },
             { id:'rmd', ic:'🌙', t:'رمضان', c:'#5e35b1', m:[['وضع رمضان','التوقيت و التواريخ'],['رمضان:','النوادي و الفريق و النقل']] },
@@ -93010,7 +93013,8 @@ function printAugustList() {
         o.addEventListener('click', function(e){ if(e.target === o || (e.target.getAttribute && e.target.getAttribute('data-x'))) o.remove(); });
         document.body.appendChild(o);
     }
-    var SHORT = { 'رمضان: النوادي و الفريق و النقل':'رمضان: النوادي' };
+    var SHORT = { 'رمضان: النوادي و الفريق و النقل':'رمضان: النوادي', 'Porte-clé Accès':'إيقاف Porte-clé', 'الباب — الحضور بالـPorte-clé':'الحضور بالباب' };
+    var SHORT_IC = { '👕المستلزمات':'الميدعة و الزيّ' };
     var CLOSE = /^(\s*(❌|✖️|×)?\s*)(غلق|إغلاق|سكّر|رجوع)\s*$/;
     function E(id){ return document.getElementById(id); }
     (function(){
@@ -93034,15 +93038,25 @@ function printAugustList() {
         return true;
     }
     /* نقلب الزرّ لتويلة: أيقونة + إسم + شارة العدد (onclick و id ما يتمسّوش) */
+    function rawLbl(b){
+        var sp = b.querySelectorAll(':scope > span'), ic = sp[0] ? (sp[0].textContent || '').trim() : '', x = sp[1], lb = '';
+        if(!x) return '';
+        for(var i = 0; i < x.childNodes.length; i++){ var n = x.childNodes[i]; if(n.nodeType === 3 && n.nodeValue.trim()){ lb = n.nodeValue.trim(); break; } }
+        if(!lb && x.firstElementChild) lb = (x.firstElementChild.textContent || '').trim();
+        if(!lb) lb = (x.textContent || '').trim();
+        lb = lb.replace(/\s*\(\d+\)\s*$/, '');
+        return SHORT_IC[ic + lb] || SHORT[lb] || lb;
+    }
     function tile(b, color){
         if(b._ao) return b;
         var sp = b.querySelectorAll(':scope > span'), ic = (sp[0].textContent || '').trim(), x = sp[1], lb = '';
         for(var i = 0; i < x.childNodes.length; i++){ var n = x.childNodes[i]; if(n.nodeType === 3 && n.nodeValue.trim()){ lb = n.nodeValue.trim(); break; } }
+        if(!lb && x.firstElementChild) lb = (x.firstElementChild.textContent || '').trim();
         if(!lb) lb = (x.textContent || '').trim();
         var cnt = '', m = /\((\d+)\)\s*$/.exec(lb); if(m){ cnt = m[1]; lb = lb.replace(/\s*\(\d+\)\s*$/, ''); }
         if(!cnt && sp[2] && /^\d+$/.test((sp[2].textContent || '').trim())) cnt = sp[2].textContent.trim();
         if(!cnt){ var m2 = /\((\d+)\)\s*$/.exec((x.textContent || '').trim()); if(m2) cnt = m2[1]; }
-        lb = SHORT[lb] || lb;
+        lb = SHORT_IC[ic + lb] || SHORT[lb] || lb;
         b.innerHTML = '<span class="aoI">' + ic + '</span><span class="aoL"></span>' + (cnt ? '<span class="aoN">' + cnt + '</span>' : '');
         b.querySelector('.aoL').textContent = lb;
         b.setAttribute('data-aol', lb); b._ao = 1;
@@ -93072,7 +93086,7 @@ function printAugustList() {
         var all = Array.prototype.slice.call(org.querySelectorAll('button')).filter(function(b){ return !b.hasAttribute('data-fold'); }), key = function(b){ return b.getAttribute('onclick') || b.id || (b.textContent || '').trim(); };
         cand.forEach(function(b){ var k = key(b); all.filter(function(o){ return key(o) === k; }).forEach(function(o){ o.remove(); all.splice(all.indexOf(o), 1); }); all.push(b); });
         var S = D.s.map(function(){ return []; }).concat([[]]);
-        all.forEach(function(b){ var lb = b._ao ? b.getAttribute('data-aol') : ''; if(!lb){ var sp = b.querySelectorAll(':scope > span'); lb = sp[1] ? (sp[1].textContent || '').trim() : ''; } var r = sec(D, lb); S[r[0]].push({ b:b, j:r[1] }); });
+        all.forEach(function(b){ var lb = b._ao ? b.getAttribute('data-aol') : rawLbl(b); var r = sec(D, lb || ''); S[r[0]].push({ b:b, j:r[1] }); });
         var frag = document.createDocumentFragment();
         S.forEach(function(L, i){
             if(!L.length) return;
