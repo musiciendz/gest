@@ -27114,6 +27114,7 @@ function adminLogout(){
         { k:'day',   icon:'📅', label:'اليوم',    color:'#2e7d32', items:[
             ['📅','المواعيد','openApptAdmin()'],
             ['🗓️','حجوزات السبت','openSatAdmin()'],
+            ['🎭','النوادي','openClubsAdmin()'],
             ['⚠️','التنبيهات الصحّية','openAllergyAdmin()']
         ]},
         { k:'meals', icon:'🍽️', label:'المطبخ',   color:'#e65100', items:[
@@ -92942,7 +92943,7 @@ function printAugustList() {
             ['🎓 العام الجاي', '#5e35b1', ['معانا العام الجاي','ما جاوبوش','إغلاق السنة','فسخ حسابات']],
             ['👨‍👩‍👧 الأولياء', '#1565c0', ['حسابات الأولياء','دليل الأولياء','نشاط الأولياء']] ] },
         { k:'day', need:['المواعيد','حجوزات السبت'], s:[
-            ['📅 اليوم', '#2e7d32', ['المواعيد','حجوزات السبت','فتح و تسكير الحجوزات','التنبيهات الصحّية','واتساب','البثّ المباشر']] ] },
+            ['📅 اليوم', '#2e7d32', ['المواعيد','حجوزات السبت','النوادي','فتح و تسكير الحجوزات','التنبيهات الصحّية','واتساب','البثّ المباشر']] ] },
         { k:'meals', need:['برنامج الوجبات'], s:[
             ['🍽️ الوجبات', '#e65100', ['حجوزات الوجبات','برنامج الوجبات','تخطيط الوجبات','متابعة التحضير','بعث الطلبية','تذكير حجز','تحريشة']],
             ['🍳 المطبخ', '#6d4c41', ['حسابات المطبخ','عقد المطبخ']] ] },
@@ -92990,6 +92991,8 @@ function printAugustList() {
         });
         Array.prototype.forEach.call(org.querySelectorAll('.aoG'), function(gr){ if(!gr.children.length){ var h = gr.previousElementSibling; if(h && h.className === 'aoH') h.remove(); gr.remove(); } });
     }
+    /* 🎭 النوادي: زرّ وحدو في «📅 اليوم» يحلّ قسم النوادي متاع الإعدادات طول */
+    window.openClubsAdmin = function(){ try{ show('settings', null, true); }catch(e){} setTimeout(function(){ try{ if(window.stGo) window.stGo('ev'); window.scrollTo(0, 0); }catch(e){} }, 60); };
     function openFold(f){
         var g = E('navGroupModal'); if(!g) return;
         var mem = Array.prototype.slice.call(g.querySelectorAll('#admOrg .aoHid button[data-fl]')).filter(function(b){ return f.m.some(function(x){ return (b.getAttribute('data-aol') || '').indexOf(x[0]) === 0; }); })
