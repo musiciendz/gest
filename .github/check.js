@@ -22,4 +22,24 @@ for (const f of ['index.html', 'tv.html']) {
   }
   console.log(`✓ ${f}: ${lines} سطر، ${ok}/${n} سكريبت سليم`);
 }
+// 🛡️ ما ينقص شي من القديم: كل وظيفة / شاشة / زرّ كان موجود لازم يقعد موجود.
+// كي ننحّيو حاجة بالقصد: نزيدو اسمها في .github/removed.txt. كي نزيدو جديد: node .github/check.js --save
+const names = (h) => {
+  const S = new Set(), add = (re, k) => { let m; while ((m = re.exec(h))) S.add(k + m[1]); };
+  add(/\bwindow\.([A-Za-z_$][\w$]*)\s*=(?!=)/g, 'w:');
+  add(/\bfunction\s+([A-Za-z_$][\w$]*)\s*\(/g, 'f:');
+  add(/\bid=\\?["']([A-Za-z_][\w-]*)\\?["']/g, 'i:');
+  add(/\.id\s*=\s*['"]([A-Za-z_][\w-]*)['"]/g, 'i:');
+  return S;
+};
+const MF = '.github/manifest.json', RM = '.github/removed.txt';
+if (fs.existsSync('index.html')) {
+  const now = names(fs.readFileSync('index.html', 'utf8'));
+  const old = fs.existsSync(MF) ? JSON.parse(fs.readFileSync(MF, 'utf8')) : [];
+  const ok = new Set(fs.existsSync(RM) ? fs.readFileSync(RM, 'utf8').split('\n').map((x) => x.split('#')[0].trim()).filter(Boolean) : []);
+  const miss = old.filter((x) => !now.has(x) && !ok.has(x));
+  if (miss.length) { console.log(`❌ نقصو ${miss.length} حاجات من القديم: ${miss.slice(0, 40).join('، ')}`); bad++; }
+  else console.log(`✓ ما نقص شي من القديم (${old.length} وظيفة و شاشة) • جديد: ${[...now].filter((x) => !old.includes(x)).length}`);
+  if (process.argv.includes('--save') && !miss.length) { fs.writeFileSync(MF, JSON.stringify([...now].sort())); console.log(`💾 تسجّلو ${now.size}`); }
+}
 if (bad) { console.log('⛔ الـdeploy توقّف باش ما يفسدش الموقع'); process.exit(1); }
