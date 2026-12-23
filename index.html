@@ -7015,6 +7015,7 @@ function parentActsHTML(s){
 function parentTrackHTML(s){
     var t = s.trans || {};
     var dir = t.dir || 'ذهاب وإياب';
+    if(window.trLegs){ var d0 = window.trLegs(s); if(!d0) return ''; dir = { go:'ذهاب فقط', back:'إياب فقط', both:'ذهاب وإياب' }[d0]; }
     var log = (window._parentLog && window._parentLog[s.id]) || {};
     var steps = [];
     if(dir.indexOf('ذهاب') !== -1){
@@ -8712,7 +8713,7 @@ function adminLogout(){
             + '<h3 style="margin:0;">🚌 مركز النقل</h3>'
             + '<span onclick="document.getElementById(\'transHubModal\').remove()" style="cursor:pointer; font-size:24px;">×</span></div>'
             + '<div style="padding:16px; display:grid; grid-template-columns:1fr 1fr; gap:12px;">'
-            + card('🗓️','المخطّط الأسبوعي','شكون يمشي أنهي نهار', "document.getElementById('transHubModal').remove(); openWeeklyTransport();")
+            + card('🚐','البرنامج و السوّاق','اليوم، غدوة، الأسبوع، الاستثناء', "document.getElementById('transHubModal').remove(); (window.trHub || openWeeklyTransport)();")
             + card('🚚','السائقين','الحسابات و كلمات السرّ', "document.getElementById('transHubModal').remove(); openDriversModal();")
             + card('💰','مالية النقل','المداخيل و أجرة السائق', "transHubGoFinance();")
             + card('🔔','إشعارات النقل','تتبّع اليوم', "document.getElementById('transHubModal').remove(); openNotifPanel();")
@@ -26211,7 +26212,7 @@ function adminLogout(){
     /* ══ ملخّص فوق: كم طفل كمّل ══ */
     function driverSummary(){
         var app=document.getElementById('driverApp'); if(!app) return;
-        var old=document.getElementById('drvSum'); if(old) old.remove();
+        var old=document.getElementById('drvSum'); if(old) old.remove(); if(window._trpV1) return;   /* 🚐 النقل v1 فيه العدد */
         var list=(typeof students!=='undefined'?students:[])||[];
         var log=window._transLog_today||{};
         var kids=list.filter(function(s){
@@ -41141,7 +41142,7 @@ function sendCampaignMsg(phone, name, type) {
         if(typeof f !== 'function' || f._wtV2) return;
         var g = function(s){
             try{
-                var h = card(s);
+                var h = (window.trParCard && window.trParCard(s)) || card(s);
                 if(h) return h;                  /* خانة وحدة تعوّض القديمة */
             }catch(e){}
             return f.apply(this, arguments);
@@ -41152,7 +41153,7 @@ function sendCampaignMsg(phone, name, type) {
 
     /* ══ ② ملفّ الطفل يتحدّث من مخطّط الأسبوع ══ */
     function syncDirs(wk){
-        if(!window._isAdmin) return;
+        if(!window._isAdmin || wk !== monday(new Date())) return;   /* الأسبوع الجاي ما يبدّلش اتّجاه الأسبوع هذا */
         var pl = plan(wk), upd = {}, n = 0;
         Object.keys(pl).forEach(function(id){
             var s = stu().filter(function(x){ return String(x.id) === String(id); })[0];
@@ -41379,8 +41380,8 @@ function sendCampaignMsg(phone, name, type) {
         D.forEach(function(d){ tot[d] = { go:0, back:0 }; });
         var rows = list.map(function(s, i){
             var mine = pl[s.id] || {}, r = resp(s);
-            var cells = D.map(function(d){
-                var v = norm(mine[d]);
+            var cells = D.map(function(d, di){
+                var v = window.trDir ? window.trDir(s.id, shift(wk, di)) : norm(mine[d]);
                 if(v === 'go' || v === 'both') tot[d].go++;
                 if(v === 'back' || v === 'both') tot[d].back++;
                 return '<td style="border:1px solid #bbb;text-align:center;padding:7px;font-size:19px;">' + (v ? ICON[v] : '') + '</td>';
@@ -41423,7 +41424,8 @@ function sendCampaignMsg(phone, name, type) {
         var wk = monday(d), pl = plan(wk);
         var go = [], back = [];
         if(dn){
-            kids(wk).forEach(function(s){
+            if(window.trDay){ var D0 = window.trDay(i); go = D0.go.map(function(x){ return { s:x.s, r:resp(x.s), ab:false }; }); back = D0.back.map(function(x){ return { s:x.s, r:resp(x.s), ab:false }; }); D0.no.forEach(function(x){ if(x.g && !x.g.on) go.push({ s:x.s, r:resp(x.s), ab:x.g.w }); if(x.b && !x.b.on) back.push({ s:x.s, r:resp(x.s), ab:x.b.w }); }); }
+            else kids(wk).forEach(function(s){
                 var v = norm((pl[s.id] || {})[dn]); if(!v) return;
                 var r = resp(s), ab = absentOn(s.id, i);
                 var row = { s:s, r:r, ab:ab };
@@ -41441,7 +41443,7 @@ function sendCampaignMsg(phone, name, type) {
                 + (list.length ? list.map(function(x, n){
                     return '<tr style="' + (x.ab ? 'text-decoration:line-through;color:#bbb;background:#fff5f5;' : (n % 2 ? 'background:#fafafa;' : '')) + '">'
                         + '<td style="border:1px solid #bbb;padding:5px;text-align:center;font-size:12px;">' + (n+1) + '</td>'
-                        + '<td style="border:1px solid #bbb;padding:6px;font-weight:900;font-size:14px;">' + esc(x.s.name) + (x.ab ? ' <span style="color:#c62828;font-size:11px;">غايب</span>' : '') + '</td>'
+                        + '<td style="border:1px solid #bbb;padding:6px;font-weight:900;font-size:14px;">' + esc(x.s.name) + (x.ab ? ' <span style="color:#c62828;font-size:11px;">' + (x.ab === true ? 'غايب' : esc(x.ab)) + '</span>' : '') + '</td>'
                         + '<td style="border:1px solid #bbb;padding:6px;font-size:12.5px;">' + esc(x.r.n || '—')
                         + '<div style="font-weight:900;direction:ltr;unicode-bidi:plaintext;color:' + (x.r.p ? '#1565c0' : '#c62828') + ';">' + (x.r.p ? esc(x.r.p) : '⚠️ بلا رقم') + '</div></td>'
                         + '<td style="border:1px solid #bbb;padding:6px;font-size:11.5px;">' + esc(addrOf(x.s, dir) || '—') + '</td>'
@@ -50481,7 +50483,7 @@ function sendCampaignMsg(phone, name, type) {
     /* ══ الكروت القدم: نعرضو «نسخة» منهم في القسم متاعهم ══
        الأصل يقعد في بلاصتو (مخبّي) و البلوكات متاعو تخدم و تنظّف كيف العادة؛ النقرة على النسخة تمشي للأصل. */
     var KILL = { bdayHomeAlert:1, haBday2:1, haHead:1 };
-    var TODAY = { haIncome2:1, haClubs:1, haVisit:1, exSatHome:1, evHome:1, hxWaQ:1, rtAdm:1 };
+    var TODAY = { haIncome2:1, haClubs:1, haVisit:1, exSatHome:1, evHome:1, hxWaQ:1, rtAdm:1, trHomeC:1 };
     var OUTER = ['mpRemind','ksLow','tpHome','fmHome','exSatHome','evHome'];
     var SKIP = /أعياد ميلاد|عيد ميلاد|Pointage|حصيلة اليوم/;      /* عندهم بديل (🎂 متاعنا، 👥 الفريق، 💰 دخل اليوم) */
     var SEEN = {}, MISS = {};
@@ -63216,6 +63218,7 @@ function boot(){
     function busHome(s, i){
         try{
             var d = new Date(i + 'T12:00:00'), g = d.getDay(); if(!s.trans || !s.trans.active) return false;
+            if(window.trDay && window._trpDay){ return window._trpDay(s, i); }
             var wk = (typeof getMonday === 'function') ? getMonday(d) : null, dn = (typeof WT_DAYS !== 'undefined') ? WT_DAYS[g - 1] : null;
             var v = wk && dn ? ((((S().weeklyTransport || {})[wk] || {})[s.id] || {})[dn]) : null;
             if(v == null) return String(s.trans.dir || '').indexOf('إياب') !== -1;
@@ -76147,6 +76150,7 @@ function printAugustList() {
     function bus(s, d){
         try{
             if(!(s.trans && s.trans.active) || typeof getMonday !== 'function') return false;
+            if(window.trDir){ var d1 = window.trDir(s.id, d); return d1 === 'back' || d1 === 'both'; }
             var v = ((((S().weeklyTransport || {})[getMonday(dOf(d))] || {})[s.id]) || {})[dayName(d)];
             return v === true || v === 'true' || v === 'back' || v === 'both';
         }catch(e){ return false; }
@@ -77007,11 +77011,11 @@ function printAugustList() {
     function realPlan(wk){ var w = S().weeklyTransport || {}, d = Object.getOwnPropertyDescriptor(w, wk); return d && d.enumerable ? d.value : null; }
     function meta(wk){ return (S().weeklyTransportMeta || {})[wk] || null; }
     function nKids(p){ return p ? Object.keys(p).filter(function(k){ return p[k] && Object.keys(p[k]).length; }).length : 0; }
-    function done(wk){ return !!meta(wk) || nKids(realPlan(wk)) > 0; }
+    function done(wk){ var p = realPlan(wk), n = window.trNWk ? window.trNWk(p) : nKids(p); return !!(meta(wk) && !meta(wk).auto) || n > 0; }   /* سبت النادي وحدو موش أسبوع معمّر */
     function hol(i){ var H = S().holidays || [], L = Array.isArray(H) ? H : Object.keys(H).map(function(k){ return H[k]; }); return L.some(function(h){ return h && (h === i || h.date === i); }); }
     function schoolDays(wk){ var out = []; for(var i = 0; i < 6; i++){ var d = shift(wk, i); if(!hol(d)) out.push(d); } return out; }
     function fW(wk){ var a = dOf(wk), b = dOf(shift(wk, 5)); return a.getDate() + (a.getMonth() !== b.getMonth() ? ' ' + MN[a.getMonth()] : '') + ' ← ' + b.getDate() + ' ' + MN[b.getMonth()]; }
-    function prevPlan(wk){ for(var k = 1; k <= 6; k++){ var w = shift(wk, -7 * k), p = realPlan(w); if(nKids(p)) return { wk:w, p:p }; } return null; }
+    function prevPlan(wk){ for(var k = 1; k <= 6; k++){ var w = shift(wk, -7 * k), p = realPlan(w); if(window.trNWk ? window.trNWk(p) : nKids(p)) return { wk:w, p:p }; } return null; }
     function kidName(id){ var s = STU().filter(function(x){ return x && String(x.id) === String(id); })[0]; return s ? s.name : ''; }
     function tKids(wk){
         var end = dOf(shift(wk, 6));
@@ -77075,6 +77079,7 @@ function printAugustList() {
         if(!schoolDays(nm).length) return wrapCard('#81c784', '#e8f5e9', '<div style="display:flex;align-items:center;gap:6px;"><b style="flex:1;color:#2e7d32;font-size:14px;">🏖️ الأسبوع الجاي (' + fW(nm) + ') عطلة — ما فماش نقل</b>' + cfg + '</div>');
         if(done(nm)){
             var n = nKids(realPlan(nm)), m = meta(nm);
+            if(m && m.auto && !m.ok && window.trHub) return wrapCard('#b39ddb', '#f3e5f5', '<b style="color:#4527a0;font-size:14.5px;">🤖 نقل الأسبوع الجاي (' + fW(nm) + ') تعمّر وحدو: ' + n + ' طفل</b><div style="font-size:12.5px;color:#555;margin-top:3px;">شوفو و عدّل اللي تحبّ، ولا اضغط «باهي».</div><div style="display:flex;gap:6px;margin-top:8px;">' + B('✅ باهي', 'trOkW(' + q(nm) + ')', '#2e7d32', '#fff', 'flex:1;') + B('✏️ شوف و عدّل', 'trHub(\'plan\',' + q(nm) + ')', '#fff', '#4527a0', 'flex:1;border:2px solid #b39ddb;') + '</div>');
             return wrapCard('#81c784', '#e8f5e9', '<div style="display:flex;align-items:center;gap:6px;"><b style="flex:1;color:#2e7d32;font-size:14px;">✅ نقل الأسبوع الجاي (' + fW(nm) + ') جاهز: ' + n + ' طفل</b>'
                 + B('✏️', 'wtOpen(' + q(nm) + ')', '#fff', '#2e7d32', 'padding:6px 9px;font-size:12px;border:2px solid #a5d6a7;') + cfg + '</div>'
                 + (m && m.at ? '<div style="font-size:11.5px;color:#66bb6a;margin-top:2px;">تسجّل ' + DN7[dow7(new Date(m.at))] + ' ' + pad(new Date(m.at).getHours()) + ':' + pad(new Date(m.at).getMinutes()) + '</div>' : ''));
@@ -77112,6 +77117,7 @@ function printAugustList() {
     }
     window.wtOpen = function(wk){ window.openWeeklyTransport(wk); };
     window.wtCopyOpen = function(wk){
+        if(window.trHub){ window.trHub('plan', wk); return window.trGenB(wk); }
         window.openWeeklyTransport(wk);
         var pv = prevPlan(wk), tries = 0;
         (function look(){
@@ -77180,7 +77186,7 @@ function printAugustList() {
         if(!w || dow7() === 7 || done(cm) || !schoolDays(cm).length) return;
         var pv = prevPlan(cm); if(!pv) return;
         var fresh = false;
-        if(!Object.getOwnPropertyDescriptor(w, cm)){ try{ Object.defineProperty(w, cm, { value:JSON.parse(JSON.stringify(pv.p)), enumerable:false, configurable:true, writable:true }); fresh = true; }catch(e){ return; } }
+        if(!Object.getOwnPropertyDescriptor(w, cm)){ try{ Object.defineProperty(w, cm, { value:JSON.parse(JSON.stringify(window.trGen ? window.trGen(cm) : pv.p)), enumerable:false, configurable:true, writable:true }); fresh = true; }catch(e){ return; } }
         window._wtFb = { wk:cm, from:pv.wk };
         if(fresh){ try{ if(E('driverApp') && typeof window.renderDriverApp === 'function') window.renderDriverApp(); }catch(e){} }
     }
@@ -78044,6 +78050,511 @@ function printAugustList() {
             if(app && pObs !== app){ pObs = app; try{ new MutationObserver(function(){ decoParent(); }).observe(app, { childList:true }); }catch(e){} }
         }catch(e){}
     }, 1500);
+})();
+</script>
+<!-- ══ 🚐 النقل v1: قايمة الصباح و قايمة العشية • الغياب و «وليّو هزّو» يوصلو للسوّاق • برنامج غدوة / اليوم / الأسبوع في ميساج • الأسبوع يتعمّر وحدو • 🔁 استثناء • 📆 فترة ══ -->
+<!-- ✨ للأولياء: 🚌 النقل: أيّام الأسبوع بالتواريخ، «🙋 نجي ناخذو أنا اليوم»، و تنجّم تطلب تبديل نهار ولا فترة -->
+<!-- ✨ للفريق: 🚐 الكار: قايمة العشية تتبدّل وحدها، و زرّ «👨‍👩‍👧 خرج مع وليّو» يعلم السوّاق -->
+<script>
+(function(){
+    if(window._trpV1) return; window._trpV1 = 1;
+    /* tah/_trEx/{طفل}/{نهار}   { d:'go'|'back'|'both'|'', k:'swap'|'add'|'off'|'adm', o:النهار الآخر, by, at, x:1 (تحسب بفلوس) }   استثناء نهار برك (d فارغ = ما يركبش)
+       tah/_trPk/{نهار}/{طفل}  { hm, at, by, src:'parent'|'staff'|'admin'|'drv' }        الوليّ هزّ ولدو وحدو
+       tah/_trAck/{نهار}        { g:{طفل:1}, b:{طفل:1}, at, by }                          آخر برنامج قراه السوّاق (الفرق معاه = التبديلات)
+       tah/_trSent/{نهار|w_الإثنين} { g, b, at, by }                                        آخر ميساج واتساب تبعث
+       tah/_trAsk/{عايلة}/{id}  { cid, k:'per'|'swap'|'add'|'off', d, from, to, ram, f, t, at, by, st:'wait'|'ok'|'no', rby, rat }
+       students/{}/trans/per    { d, from, to, ram:1, base:{نهار:اتّجاه}, by, at }         📆 فترة (فوق النظام العادي / التناوب)
+       settings/weeklyTransportMeta/{الإثنين} { auto:1 (تعمّر وحدو), ok:1 } */
+    var P = 'GestionPetitAnge/', T = P + 'tah/', WD = ['الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+    var MN = ['جانفي','فيفري','مارس','أفريل','ماي','جوان','جويلية','أوت','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+    var IC = { go:'🚗', back:'🏠', both:'🔄' }, LB = { go:'الصباح برك', back:'العشية برك', both:'الصباح و العشية' }, L1 = { go:'ذهاب', back:'إياب', both:'الزوز' };
+    var RAM = { 2027:'2027-02-08', 2028:'2028-01-28', 2029:'2029-01-16', 2030:'2030-01-05' };   /* تقريباً — «وضع رمضان» هو الأصحّ */
+
+    /* ── أدوات ── */
+    function E(id){ return document.getElementById(id); }
+    function esc(x){ return String(x == null ? '' : x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+    function q(x){ return esc(JSON.stringify(String(x == null ? '' : x))); }
+    function pad(n){ return (n < 10 ? '0' : '') + n; }
+    function iso(d){ return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+    function today(){ return iso(new Date()); }
+    function dOf(i){ return new Date(i + 'T12:00:00'); }
+    function shf(i, n){ var d = dOf(i); d.setDate(d.getDate() + n); return iso(d); }
+    function dow(i){ return dOf(i).getDay(); }                                    /* 0 الأحد … 6 السبت */
+    function mon(i){ return shf(i, dow(i) === 0 ? -6 : 1 - dow(i)); }
+    function HM(t){ var d = t ? new Date(t) : new Date(); return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+    function mins(h){ var m = /(\d{1,2})\s*[:hH]\s*(\d{2})/.exec(String(h || '')); return m ? +m[1] * 60 + +m[2] : null; }
+    function dn(i){ return dow(i) === 0 ? '' : WD[dow(i) - 1]; }
+    function dS(i){ var d = dOf(i); return d.getDate() + '/' + (d.getMonth() + 1); }
+    function dL(i){ return (dn(i) || 'الأحد') + ' ' + dS(i); }
+    function rng(a, b){ var A = dOf(a), B = dOf(b); return a === b ? A.getDate() + ' ' + MN[A.getMonth()] : A.getDate() + (A.getMonth() === B.getMonth() ? '' : ' ' + MN[A.getMonth()]) + ' ← ' + B.getDate() + ' ' + MN[B.getMonth()]; }
+    function S(){ try{ return (typeof settings !== 'undefined' && settings) || {}; }catch(e){ return {}; } }
+    function STU(){ try{ return ((typeof students !== 'undefined' && students) || []).filter(function(s){ return s && s.id != null; }); }catch(e){ return []; } }
+    function kid(c){ return STU().filter(function(s){ return String(s.id) === String(c); })[0] || null; }
+    function key(s){ return s.firebaseKey || s.id; }
+    function fam(s){ try{ return String(famKeyOf(s)); }catch(e){ return String(s.familyId || s.id); } }
+    function uid(){ try{ return (firebase.auth().currentUser || {}).uid || ''; }catch(e){ return ''; } }
+    function role(){ return E('tvApp') ? '' : E('driverApp') ? 'driver' : E('anissaApp') ? 'staff' : E('parentApp') ? 'parent' : window._isAdmin ? 'admin' : ''; }
+    function who(){ var r = role(); if(r === 'admin'){ try{ return (window.whoName && window.whoName()) || 'الإدارة'; }catch(e){ return 'الإدارة'; } } if(r === 'staff') return (window._anissaInfo || {}).name || ''; if(r === 'driver'){ try{ return (_driverInfo && _driverInfo.name) || 'السوّاق'; }catch(e){ return 'السوّاق'; } } return 'الوليّ'; }
+    function f1(s){ return !!(s && /نثى|بنت/.test(String(s.gen || ''))); }
+    function gT(s, m, f){ return f1(s) ? f : m; }
+    function toast(t, c){ var d = document.createElement('div'); d.style.cssText = 'position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:2147483647;background:' + (c || '#2e7d32') + ';color:#fff;padding:12px 20px;border-radius:14px;font-family:Cairo,sans-serif;font-weight:900;font-size:14px;direction:rtl;max-width:92vw;text-align:center;'; d.textContent = t; document.body.appendChild(d); setTimeout(function(){ d.remove(); }, 3400); }
+    function err(e){ toast('❌ ما تسجّلش: ' + ((e && (e.code || e.message)) || 'الأنترنت'), '#c62828'); }
+    function push(s, t, b){ try{ if(typeof window.pushParentNotif === 'function') window.pushParentNotif(fam(s), t, b, '🚌'); }catch(e){} }
+    function beep(){ try{ if(typeof window.pBeep === 'function') window.pBeep(); }catch(e){} try{ if(navigator.vibrate) navigator.vibrate([200, 90, 200]); }catch(e){} }
+
+    /* ── الرزنامة ── */
+    function off(i){
+        if(dow(i) === 0) return 'الأحد'; var C = S().calendar || {}, ev = C.ev || {}, vc = C.vac || {}, o = '';
+        Object.keys(ev).forEach(function(k){ var e = ev[k]; if(o || !e || !e.from || i < e.from || i > (e.to || e.from) || e.t === 'early') return; if(e.t === 'urgent' && e.pickBy && i === e.from) return; o = e.name || 'عطلة'; });
+        if(!o) Object.keys(vc).forEach(function(k){ var v = vc[k]; if(o || !v || i < v.from || i > v.to) return; if(v.mode === 'closed' || (v.mode === 'days' && (v.days || []).indexOf(i) !== -1)) o = v.name || 'عطلة'; });
+        if(!o){ var H = S().holidays || []; (Array.isArray(H) ? H : Object.keys(H).map(function(k){ return H[k]; })).forEach(function(h){ if(!o && (h === i || (h && h.date === i) || (h && h.from && h.to && i >= h.from && i <= h.to))) o = (h && h.name) || 'عطلة'; }); }
+        return o;
+    }
+    function ramFrom(a){ var r = (S().rmd || {}).from || (S().ramadan || {}).from || ''; if(r && r > a) return r; var y = +a.slice(0, 4); return RAM[y] && RAM[y] > a ? RAM[y] : RAM[y + 1] || ''; }
+    function ramSure(a){ var r = (S().rmd || {}).from || (S().ramadan || {}).from || ''; return !!(r && r > a); }
+
+    /* ── المعطيات ── */
+    var X = { ex:{}, pk:{}, ack:{}, sent:{}, ask:{}, att:{}, half:{}, ret:{}, log:{} }, RF = [], sig = '';
+    function lis(ref, fn){ RF.push(ref); ref.on('value', function(s){ fn(s.val() || {}); chg(); }, function(){}); }
+    function pKids(){ try{ return famChildren(_parentInfo.familyId) || []; }catch(e){ return []; } }
+    function bind(){
+        var r = role(), u = uid(), t = today(); if(!r || !u) return; var k = r + u + t + (r === 'parent' ? pKids().map(function(s){ return s.id; }).join() : ''); if(k === sig) return; sig = k;
+        RF.forEach(function(x){ try{ x.off(); }catch(e){} }); RF = []; X = { ex:{}, pk:{}, ack:{}, sent:{}, ask:{}, att:{}, half:{}, ret:{}, log:{} };
+        if(r === 'parent'){
+            pKids().forEach(function(s){ var c = String(s.id); lis(db.ref(T + '_trEx/' + c), function(v){ X.ex[c] = v; }); lis(db.ref(T + '_trPk/' + t + '/' + c), function(v){ (X.pk[t] = X.pk[t] || {})[c] = v.hm ? v : null; }); lis(db.ref(P + 'attendance/' + t + '/' + c), function(v){ X.att[c] = v; }); lis(db.ref(P + 'transportLog/' + t + '/' + c), function(v){ X.log[c] = v; });
+                lis(db.ref(T + '_absH/' + t + '/' + c), function(v){ (X.half[t] = X.half[t] || {})[c] = v.h ? v : null; }); lis(db.ref(T + '_ret/' + t + '/' + c), function(v){ X.ret[c] = v.t || v.arr ? v : null; }); });
+            var f = pKids()[0]; if(f) lis(db.ref(T + '_trAsk/' + fam(f)), function(v){ X.ask[fam(f)] = v; }); return;
+        }
+        lis(db.ref(T + '_trEx'), function(v){ X.ex = v; }); lis(db.ref(T + '_trPk').orderByKey().startAt(t), function(v){ X.pk = v; }); lis(db.ref(P + 'attendance/' + t), function(v){ X.att = v; }); lis(db.ref(T + '_absH').orderByKey().startAt(t), function(v){ X.half = v; }); lis(db.ref(T + '_ret/' + t), function(v){ X.ret = v; }); lis(db.ref(P + 'transportLog/' + t), function(v){ X.log = v; });
+        if(r !== 'staff') lis(db.ref(T + '_trAck').orderByKey().startAt(t), function(v){ X.ack = v; });
+        if(r === 'admin'){ lis(db.ref(T + '_trAsk'), function(v){ X.ask = v; }); lis(db.ref(T + '_trSent').orderByKey().startAt(t), function(v){ X.sent = v; }); }
+    }
+    function g1(o, c){ return (o || {})[c] || (o || {})[String(c)] || null; }
+
+    /* ══ ① الاتّجاه ══ */
+    function norm(v){ return !v ? '' : (v === 'go' || v === 'back' || v === 'both') ? v : 'both'; }
+    function hs(d, l){ return d === 'both' || d === l; }
+    function flip(d){ return d === 'go' ? 'back' : d === 'back' ? 'go' : d; }
+    function dirK(a){ a = String(a || ''); return a.indexOf('ذهاب فقط') !== -1 ? 'go' : a.indexOf('إياب فقط') !== -1 ? 'back' : 'both'; }
+    function onBus(s, i){ var t = s && s.trans; if(!t || s.archived) return false; if(!(t.active || (t.src === 'tr' && t.soon))) return false; if(t.src === 'tr' && ((t.from && i < t.from) || (t.until && i > t.until))) return false; return !(s.joinDate && String(s.joinDate).slice(0, 10) > i); }
+    function perOf(s){ var p = s && s.trans && s.trans.per; if(!p || !p.d || !p.from) return null; var e = p.ram ? shf(ramFrom(p.from) || p.to || p.from, -1) : p.to; return e && e >= p.from ? Object.assign({}, p, { end:e }) : null; }
+    function planD(s, i){ var c = s && s.id, d = dn(i); if(!d || !onBus(s, i)) return ''; var r = g1((S().weeklyTransport || {})[mon(i)], c), v = norm(r && r[d]), p = v && perOf(s); return p && i >= p.from && i <= p.end ? p.d : v; }
+    function exOf(c, i){ return g1(g1(X.ex, c), i); }
+    function dirD(s, i){ var e = exOf(s.id, i); return e ? norm(e.d) : planD(s, i); }
+    window.trDir = function(c, i){ var s = kid(c); return s && !off(i) ? dirD(s, i) : ''; };
+
+    /* ══ ② شكون يركب بالحقّ: المخطّط + الاستثناء + الغياب + الرجوع + «وليّو هزّو» ══ */
+    function absRec(c, i){ var m = g1(window._absData, c) || {}, o = null; Object.keys(m).forEach(function(k){ var r = m[k]; if(r && r.status !== 'cancelled' && r.from && r.to && i >= r.from && i <= r.to) o = r; }); return o; }
+    function leg(s, i, l){
+        var c = s.id, d = dirD(s, i), b = planD(s, i), e = exOf(c, i), t = today(), A = function(on, w, x){ return Object.assign({ on:on, w:w || '' }, x || {}); };
+        if(off(i)) return null;
+        if(!hs(d, l)) return e && hs(b, l) ? A(0, e.o ? '🔁 بدّل' + gT(s, '', 'ت') + ' النهار بـ' + dL(e.o) : '🚫 بلا كار النهار هذا', { c:'v' }) : null;
+        var lg = i === t ? g1(X.log, c) || {} : {}, a = i === t ? g1(X.att, c) : null, h = g1(X.half[i], c), r = i === t ? g1(X.ret, c) : null, pk = g1(X.pk[i], c), full = absRec(c, i), tag = e ? '🔁 استثناء' : '';
+        if(a && a.ts && a.ts < new Date(i + 'T00:00:00').getTime()) a = null; var pr = a && a.st === 'present', AB = '🤒 ' + gT(s, 'غايب', 'غايبة');
+        if(l === 'go'){
+            if(lg.arrived || lg.atNursery) return A(1, tag);
+            if(full && !pr && !(r && r.arr)) return A(0, AB, { c:'d', ab:1 });
+            if((h && h.h === 'am') || full || r) return A(0, '🌞 ' + gT(s, 'غايب', 'غايبة') + ' الصباح', { c:'o' });
+            if(a && a.st === 'absent') return A(0, AB, { c:'d', ab:1 });
+            return A(1, tag);
+        }
+        if(lg.leftNursery || lg.delivered) return A(1, tag);
+        if(pk) return A(0, '👨‍👩‍👧 مع ' + gT(s, 'وليّو', 'وليّها') + (pk.hm && pk.src !== 'parent' ? ' ' + pk.hm : ''), { c:'o', pk:1 });
+        if(a && a.early) return A(0, '🏠 روّح' + gT(s, '', 'ت') + ' ' + a.early, { c:'o', pk:1 });
+        if(a && a.hikOut && far(s, a.hikOut)) return A(0, '🔑 خرج' + gT(s, '', 'ت') + ' ' + a.hikOut, { c:'o', pk:1 });
+        if(h && h.h === 'pm') return A(0, '🌙 ' + gT(s, 'غايب', 'غايبة') + ' العشية', { c:'o' });
+        var ex = a && a.hikOut ? { door:a.hikOut } : {};
+        if(r && !(r.nos)){ if(r.arr || pr) return A(1, '🌙 جا' + gT(s, '', 'ت') + ' ' + ((r.arr && r.arr.at) || a.at || 'العشية'), Object.assign({ bk:1 }, ex)); return A(0, '🕛 ممكن ' + gT(s, 'يرجع', 'ترجع') + ' ' + (r.t || ''), { c:'v' }); }
+        if(r && r.nos) return A(0, AB, { c:'d', ab:1 });
+        if(full) return pr ? A(1, '🌙 جا' + gT(s, '', 'ت') + ' ' + (a.at || ''), Object.assign({ bk:1 }, ex)) : A(0, AB, { c:'d', ab:1 });
+        if(a && a.st === 'absent') return A(0, AB, { c:'d', ab:1 });
+        if(h && h.h === 'am') return A(1, '🌞 كان' + gT(s, ' غايب', 'ت غايبة') + ' الصباح', Object.assign({ bk:1 }, ex));
+        return A(1, tag, ex);
+    }
+    /* خرج من الباب برشا قبل وقت الكار = مع وليّو؛ قريب من الوقت = نسألو السوّاق */
+    function far(s, hm){ var r = mins((s.trans || {}).ret); return mins(hm) != null && mins(hm) < (r != null ? r : 1020) - 20; }
+    function tm(s, l){ var t = s.trans || {}; return l === 'go' ? t.depart || '' : t.ret || ''; }
+    var DC = {};
+    function day(i){
+        var o = { i:i, off:off(i), go:[], back:[], no:[] };
+        if(o.off) return o;
+        STU().forEach(function(s){ if(s.archived) return; var g = leg(s, i, 'go'), b = leg(s, i, 'back'); if(g && g.on) o.go.push({ s:s, l:g }); if(b && b.on) o.back.push({ s:s, l:b }); if((g && !g.on) || (b && !b.on)) o.no.push({ s:s, g:g, b:b }); });
+        ['go', 'back'].forEach(function(l){ o[l].sort(function(x, y){ var a = mins(tm(x.s, l)), b = mins(tm(y.s, l)); return (a == null ? 9999 : a) - (b == null ? 9999 : b) || String(x.s.name).localeCompare(String(y.s.name), 'ar'); }); });
+        o.no.sort(function(x, y){ return String(x.s.name).localeCompare(String(y.s.name), 'ar'); }); return o;
+    }
+    window.trDay = day;
+    /* آش يركب اليوم بالحقّ (للتتبّع عند الوليّ) */
+    window.trLegs = function(s){ var i = today(), g = leg(s, i, 'go'), b = leg(s, i, 'back'); g = g && g.on; b = b && b.on; return g && b ? 'both' : g ? 'go' : b ? 'back' : ''; };
+    window._trpDay = function(s, i){ var b = leg(s, i, 'back'); return !!(b && b.on); };
+    function snap(D){ var o = { g:{}, b:{} }; D.go.forEach(function(x){ o.g[x.s.id] = 1; }); D.back.forEach(function(x){ o.b[x.s.id] = 1; }); return o; }
+    /* التبديلات بين البرنامج توّا و آخر واحد قراه السوّاق (ولا تبعث) */
+    function diff(D, A){
+        if(!A || !A.at || D.off) return []; var N = snap(D), out = [], t = D.i === today(), h = HM();
+        [['go','g'],['back','b']].forEach(function(z){
+            if(t && z[0] === 'go' && h > '10:00') return; var o = A[z[1]] || {}, n = N[z[1]];
+            Object.keys(n).forEach(function(c){ if(!o[c]){ var s = kid(c); out.push({ s:s, l:z[0], add:1, w:leg(s, D.i, z[0]).w }); } });
+            Object.keys(o).forEach(function(c){ if(!n[c]){ var s = kid(c); if(!s) return; var g = leg(s, D.i, z[0]); out.push({ s:s, l:z[0], add:0, w:(g && g.w) || '🚫 ما عندوش كار' }); } });
+        });
+        return out;
+    }
+    function dTxt(x){ return x.s.name + ': ' + (x.l === 'go' ? '🚗 الصباح' : '🏠 العشية') + (x.w ? ' — ' + x.w : ''); }
+
+    /* ══ ③ الميساجات ══ */
+    function line(x, l, n){ return n + '. ' + x.s.name + (tm(x.s, l) ? ' — ' + tm(x.s, l) : '') + (x.l.w ? ' ' + x.l.w : ''); }
+    function dayTxt(i){
+        var D = day(i), t = i === today() ? 'اليوم' : i === shf(today(), 1) ? 'غدوة' : 'النهار', o = ['🚐 *برنامج ' + t + ': ' + dL(i) + '*', '']; if(D.off) return o[0] + '\n\n😴 ما فماش نقل (' + D.off + ')';
+        [['go', '🚗 *الصباح'], ['back', '🏠 *العشية']].forEach(function(z){ o.push(z[1] + ' (' + D[z[0]].length + ')*'); D[z[0]].forEach(function(x, n){ o.push(line(x, z[0], n + 1)); }); if(!D[z[0]].length) o.push('ما فماش'); o.push(''); });
+        if(D.no.length){ o.push('🚫 *ما يركبوش:*'); D.no.forEach(function(x){ o.push('• ' + x.s.name + ': ' + noW(x)); }); o.push(''); }
+        return o.concat(['روضة الملاك الصغير 🌸']).join('\n');
+    }
+    function noW(x){ var g = x.g && !x.g.on ? x.g : null, b = x.b && !x.b.on ? x.b : null; if(g && b && g.w === b.w) return g.w; return [g ? g.w + (x.b && !b && !/الصباح/.test(g.w) ? ' (الصباح برك)' : '') : '', b ? b.w : ''].filter(Boolean).join(' • '); }
+    function chTxt(i, L){ var D = day(i), o = ['⚠️ *تبديل في برنامج ' + (i === today() ? 'اليوم' : dL(i)) + '* — ' + HM(), '']; L.forEach(function(x){ o.push((x.add ? '➕ ' : '➖ ') + dTxt(x)); }); o.push(''); if(i !== today() || HM() <= '10:00') o.push('🚗 *الصباح توّا (' + D.go.length + '):* ' + (nm(D.go) || '—')); o.push('🏠 *العشية توّا (' + D.back.length + '):* ' + (nm(D.back) || '—')); return o.join('\n'); }
+    function nm(L){ return L.map(function(x){ return x.s.name; }).join('، '); }
+    function weekTxt(wk){
+        var o = ['📅 *برنامج النقل: ' + rng(wk, shf(wk, 5)) + '*', ''], G = [];
+        for(var n = 0; n < 6; n++){ var i = shf(wk, n), D = day(i), k = D.off ? 'X' + D.off : JSON.stringify([D.go.map(function(x){ return x.s.id; }), D.back.map(function(x){ return x.s.id; })]), l = G[G.length - 1]; if(n === 5 && !D.off && !D.go.length && !D.back.length) continue; if(l && l.k === k) l.b = i; else G.push({ k:k, a:i, b:i, D:D }); }
+        G.forEach(function(g){ o.push('*' + (g.a === g.b ? dL(g.a) : 'من ' + dL(g.a) + ' لـ ' + dL(g.b)) + '*'); if(g.D.off) o.push('🏖️ ' + g.D.off + ' — ما فماش نقل'); else { o.push('🚗 الصباح (' + g.D.go.length + '): ' + (nm(g.D.go) || '—')); o.push('🏠 العشية (' + g.D.back.length + '): ' + (nm(g.D.back) || '—')); } o.push(''); });
+        return o.concat(['روضة الملاك الصغير 🌸']).join('\n');
+    }
+
+    /* ══ ④ الشكل ══ */
+    function css(){
+        if(E('trpCss')) return; var s = document.createElement('style'); s.id = 'trpCss';
+        s.textContent = [500, 700, 800].map(function(w){ return ['arabic','latin'].map(function(l){ return '@font-face{font-family:PrB;font-weight:' + w + ';font-display:swap;src:url(fonts/baloo-bhaijaan-2-' + l + '-' + w + '-normal.woff2) format("woff2");unicode-range:' + (l === 'arabic' ? 'U+0600-06FF,U+0750-077F,U+200C-200E,U+FB50-FDFF,U+FE70-FEFC' : 'U+0000-00FF,U+2013-2026') + '}'; }).join(''); }).join('')
+            + '#trA{position:fixed;inset:0;z-index:2147483100;overflow:auto;-webkit-overflow-scrolling:touch;background:#F3F6FB}.tp{direction:rtl;font-family:PrB,Cairo,sans-serif;font-weight:500;color:#26323f;font-size:16px;line-height:1.5}.tp *{box-sizing:border-box}.tp .pw{max-width:620px;margin:0 auto;padding:12px 13px 44px}'
+            + '.tp .hd{background:linear-gradient(120deg,#D31E75,#26327A);color:#fff;border-radius:0 0 24px 24px;padding:13px 16px;padding-top:calc(13px + env(safe-area-inset-top))}.tp .hd>div{max-width:592px;margin:0 auto;display:flex;align-items:center;gap:10px}'
+            + '.tp .pdBar button{flex:0 0 auto!important;width:auto!important;font-size:12.5px!important;padding:6px 12px!important}.tp button{font-family:inherit;font-weight:700;border:none;border-radius:13px;padding:11px;font-size:15.5px;cursor:pointer;width:100%;margin:8px 0 0;line-height:1.3;box-shadow:none}.tp input,.tp select{font-family:inherit;font-size:16px;border:1.6px solid #d5d9ee;border-radius:12px;padding:9px 11px;background:#fff;color:#26323f;margin:0;width:100%;height:46px;-webkit-appearance:none;appearance:none}'
+            + '.tp .k{background:#fff;border-radius:17px;padding:11px 13px;margin-bottom:9px;box-shadow:0 2px 9px rgba(30,50,90,.08)}.tp .r{display:flex;align-items:center;gap:9px}.tp .r>b{font-weight:800;font-size:17px;flex:1;line-height:1.35;min-width:0}.tp .s{font-size:14px;color:#5b667e}.tp .l{font-weight:700;font-size:14.5px;color:#26327A;margin:13px 3px 6px}'
+            + '.tp .t{border-radius:20px;padding:2px 11px;font-size:13px;font-weight:700;white-space:nowrap}.tp .tg{background:#E6F5E7;color:#2e7d32}.tp .to{background:#FFF1DC;color:#b35900}.tp .tv{background:#EEE8FA;color:#5e35b1}.tp .td{background:#FDE8E8;color:#c62828}.tp .tb{background:#E3F0FD;color:#1565c0}'
+            + '.tp .n{background:#FFF7E3;border:1.6px solid #f3cf7a;border-radius:16px;padding:10px 13px;margin-bottom:10px;font-size:14.8px;line-height:1.65}.tp .ts{display:flex;gap:8px;margin-bottom:11px}.tp .ts div{flex:1;text-align:center;border-radius:15px;padding:9px 3px;font-weight:700;font-size:15.5px;background:#fff;color:#5b667e;line-height:1.3;cursor:pointer}.tp .ts .on{background:#1565c0;color:#fff}.tp .ts small{display:block;font-size:12.3px;font-weight:500}'
+            + '.tp .ch{display:flex;flex-wrap:wrap;gap:7px}.tp .ch i{font-style:normal;border:1.6px solid #1565c055;color:#1565c0;border-radius:20px;padding:5px 13px;font-weight:700;font-size:14.8px;background:#fff;cursor:pointer}.tp .ch i.on{background:#1565c0;color:#fff;border-color:#1565c0}.tp .ch i.no{opacity:.35;pointer-events:none}'
+            + '.tp table{width:100%;border-collapse:separate;border-spacing:0 5px;table-layout:fixed;margin:0}.tp td,.tp th{text-align:center;padding:0;border:none;font-size:12.5px;line-height:1.25}.tp th{color:#5b667e;font-weight:700;background:none}.tp td{background:#fff;height:44px}.tp td:first-child,.tp th:first-child{text-align:right;width:31%;padding-right:9px}.tp td:first-child{border-radius:0 12px 12px 0;font-weight:700;font-size:13.8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}.tp td:last-child{border-radius:12px 0 0 12px}'
+            + '.tp .x{display:inline-flex;width:36px;height:33px;border-radius:10px;align-items:center;justify-content:center;font-size:16px;background:#E6F5E7;cursor:pointer;line-height:1}.tp .xy{background:#E3F0FD}.tp .xz{background:#FFF1DC}.tp .xe{background:#F1F2F6;color:#b3b9c7}.tp .xa{background:#FDE8E8}.tp .xq{background:#EEE8FA;box-shadow:0 0 0 2px #7e57c2}'
+            + '#trS{position:fixed;inset:0;z-index:2147483200;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center}#trS>div{background:#F3F6FB;border-radius:24px 24px 0 0;width:100%;max-width:560px;max-height:92vh;overflow:auto;padding:16px 15px calc(20px + env(safe-area-inset-bottom))}';
+        document.head.appendChild(s);
+    }
+    function B(t, js, bg, co, x){ return '<button type="button" onclick="' + js + '" style="background:' + bg + ';color:' + co + ';' + (x || '') + '">' + t + '</button>'; }
+    var BL = '#1565c0', GR = '#2e7d32', RD = '#c62828', WB = 'border:1.6px solid #1565c055;';
+    function wh(t, js, x){ return B(t, js, '#fff', BL, WB + (x || '')); }
+    function tag(t, c){ return t ? '<span class="t t' + (c || 'v') + '">' + esc(t) + '</span>' : ''; }
+
+    /* ══ ⑤ 🚐 السوّاق ══ */
+    var DV = { t:'', h:'', s:'', seen:'' };
+    function P0(){ return S().trpHM || '19:00'; }
+    window.trT = function(t){ DV.t = t; DV.pick = today() + (HM() < '12:00' ? 'a' : 'p'); drv(1); };
+    function curT(){ var d = today() + (HM() < '12:00' ? 'a' : 'p'); if(DV.t && DV.pick === d) return DV.t; var D = day(today()); return D.off ? 'tom' : HM() < '11:30' ? 'go' : HM() >= P0() && D.back.every(function(x){ return (g1(X.log, x.s.id) || {}).delivered; }) ? 'tom' : 'back'; }
+    function phones(s){ var L = []; try{ L = driverContacts(s); }catch(e){} return L.map(function(c){ return '<a href="tel:' + esc(String(c.phone || '').replace(/\s/g, '')) + '" class="t tb" style="text-decoration:none;padding:5px 12px;font-size:14px;">📞 ' + esc(c.role) + '</a>'; }).join(' '); }
+    function kcard(x, l, first){
+        var s = x.s, c = s.id, t = s.trans || {}, lg = g1(X.log, c) || {}, a = l === 'go' ? ['arrived', 'atNursery'] : ['leftNursery', 'delivered'], N = l === 'go' ? ['🚗 وصلت لطفلك', '🏫 وصّلتو للروضة'] : ['🚪 خرج من الروضة', '🏠 وصّلتو للدار'], ad = l === 'go' ? t.departAddr || t.returnAddr : t.returnAddr || t.departAddr, id = typeof c === 'number' ? c : q(c), h = '';
+        if(lg[a[1]]) return '<div class="k" style="opacity:.8;"><div class="r"><b>🧒 ' + esc(s.name) + '</b><span class="t tg">✅ ' + (l === 'go' ? 'في الروضة ' : 'في الدار ') + esc(lg[a[1] + '_time'] || '') + '</span><span onclick="driverUndo(' + id + ',\'' + a[1] + '\')" style="cursor:pointer;color:#999;font-size:19px;">↩️</span></div></div>';
+        if(x.l.door && !lg.leftNursery && l === 'back') h = '<div class="n" style="margin:8px 0 0;">🔑 خرج من الباب ' + esc(x.l.door) + '. ركب معاك؟<div style="display:flex;gap:8px;">' + B('✅ نعم', 'driverMark(' + id + ',\'leftNursery\')', GR, '#fff') + B('❌ لا، مع ' + gT(s, 'وليّو', 'وليّها'), 'trHe(' + q(c) + ',1)', '#fff', RD, 'border:1.6px solid #c6282855;') + '</div></div>';
+        else h = lg[a[0]] ? '<div class="s" style="margin-top:5px;color:#2e7d32;font-weight:700;">✓ ' + N[0].slice(3) + ' ' + esc(lg[a[0] + '_time'] || '') + ' <span onclick="driverUndo(' + id + ',\'' + a[0] + '\')" style="cursor:pointer;">↩️</span></div>' + B(N[1], 'driverMark(' + id + ',\'' + a[1] + '\')', GR, '#fff', 'padding:13px;') : first ? B(N[0], 'driverMark(' + id + ',\'' + a[0] + '\')', BL, '#fff', 'padding:13px;') : wh(N[0], 'driverMark(' + id + ',\'' + a[0] + '\')');
+        return '<div class="k"><div class="r"><b>🧒 ' + esc(s.name) + '</b>' + tag(x.l.w, x.l.c) + '</div><div class="s">' + (tm(s, l) ? '⏰ <b style="font-weight:800;color:#26323f;">' + esc(tm(s, l)) + '</b> • ' : '') + '📍 ' + esc(ad || 'العنوان ناقص') + (t.mark ? ' • 🏪 ' + esc(t.mark) : '') + (l === 'back' && t.recv ? ' • 🙋 ' + esc(t.recv) : '') + '</div><div style="display:flex;flex-wrap:wrap;gap:7px;margin-top:6px;">' + phones(s) + (t.loc ? '<a class="t tg" target="_blank" style="text-decoration:none;padding:5px 12px;font-size:14px;" href="https://maps.google.com/?q=' + (+t.loc.lat) + ',' + (+t.loc.lng) + '">🗺️ الخريطة</a>' : '') + '</div>' + h + '</div>';
+    }
+    function noBox(L, t, l){ return L.length ? '<div class="l">🚫 ' + t + ' (' + L.length + ')</div><div class="k" style="padding:4px 13px;background:#fafbfd;">' + L.map(function(x, n){ var z = l ? x[l === 'go' ? 'g' : 'b'] : null; return '<div class="r" style="padding:7px 0;' + (n ? 'border-top:1px dashed #dfe3ec;' : '') + '"><b style="font-size:15.5px;color:#6d778d;">' + esc(x.s.name) + '</b>' + (l ? tag(z.w, z.c) : '<span class="s" style="font-weight:700;">' + esc(noW(x)) + '</span>') + '</div>'; }).join('') + '</div>' : ''; }
+    function drv(force){
+        var box = E('driverApp'); if(!box) return; css(); var i = today(), D = day(i), t = curT(), h = '', L = [];
+        var tb = function(k, a, b){ return '<div class="' + (t === k ? 'on' : '') + '" onclick="trT(\'' + k + '\')">' + a + '<small>' + b + '</small></div>'; }, st = function(l, k){ var n = D[l].filter(function(x){ return (g1(X.log, x.s.id) || {})[k]; }).length; return D[l].length && n === D[l].length ? 'كمّلت ✅' : n ? n + ' من ' + D[l].length : ''; };
+        var nx = shf(i, 1), g = 0; while(off(nx) && g++ < 40) nx = shf(nx, 1); var tN = HM() >= P0() || D.off || t === 'tom';
+        h += '<div class="ts">' + (D.off ? '' : tb('go', '🚗 الصباح (' + D.go.length + ')', st('go', 'atNursery') || 'نهزّهم من الدار') + tb('back', '🏠 العشية (' + D.back.length + ')', st('back', 'delivered') || 'نروّحهم للدار')) + (tN ? tb('tom', '🌙 ' + (nx === shf(i, 1) ? 'غدوة' : dn(nx)), dL(nx)) : '') + '</div>';
+        if(D.off) h += '<div class="k" style="text-align:center;padding:20px;"><div style="font-size:38px;">😴</div><b style="font-weight:800;font-size:19px;color:#1565c0;">يوم راحة</b><div class="s">' + esc(D.off) + '</div></div>';
+        L = diff(D, X.ack[i]);
+        if(L.length) h += '<div class="n"><b style="font-weight:800;font-size:16px;">🔔 تبدّل برنامج اليوم</b>' + L.map(function(x){ return '<div>' + (x.add ? '➕' : '➖') + ' <b style="font-weight:800;">' + esc(x.s.name) + '</b>: ' + (x.add ? (x.l === 'go' ? 'هزّ' + gT(x.s, 'و', 'ها') + ' الصباح' : 'روّح' + gT(x.s, 'و', 'ها') + ' العشية') : (x.l === 'go' ? 'ما تعدّيش علي' + gT(x.s, 'ه', 'ها') : 'ما تستنّا' + gT(x.s, 'هش', 'هاش'))) + (x.w ? ' <span class="s">(' + esc(x.w) + ')</span>' : '') + '</div>'; }).join('') + B('👍 فهمت', 'trAck(' + q(i) + ')', '#b7791f', '#fff') + '</div>';
+        if(!D.off && t !== 'tom'){
+            var fst = 1; h += D[t].map(function(x){ var dn0 = (g1(X.log, x.s.id) || {})[t === 'go' ? 'atNursery' : 'delivered'], z = kcard(x, t, !dn0 && fst); if(!dn0) fst = 0; return z; }).join('') || '<div class="k" style="text-align:center;padding:18px;color:#5b667e;">ما فماش أطفال في ' + (t === 'go' ? 'الصباح' : 'العشية') + ' اليوم.</div>';
+            h += noBox(D.no.filter(function(x){ var z = x[t === 'go' ? 'g' : 'b']; return z && !z.on; }), t === 'go' ? 'ما تعدّيش عليهم الصباح' : 'ما تروّحهمش العشية', t);
+        }
+        if(t === 'tom'){
+            var M = day(nx), L2 = diff(M, X.ack[nx]); h += '<div class="k" style="border:2px solid #90caf9;"><div class="r"><b>🌙 برنامج ' + dL(nx) + '</b></div><div class="s">🚗 ' + M.go.length + ' الصباح • 🏠 ' + M.back.length + ' العشية</div></div>' + (L2.length ? '<div class="n"><b style="font-weight:800;">🔔 تبدّل:</b>' + L2.map(function(x){ return '<div>' + (x.add ? '➕ ' : '➖ ') + esc(dTxt(x)) + '</div>'; }).join('') + B('👍 فهمت', 'trAck(' + q(nx) + ')', '#b7791f', '#fff') + '</div>' : '');
+            [['go', '🚗 الصباح'], ['back', '🏠 العشية']].forEach(function(z){ h += '<div class="l">' + z[1] + ' (' + M[z[0]].length + ')</div><div class="k" style="padding:4px 13px;">' + (M[z[0]].map(function(x, n){ return '<div class="r" style="padding:7px 0;' + (n ? 'border-top:1px dashed #dfe3ec;' : '') + '"><b style="font-size:16px;">' + (n + 1) + '. ' + esc(x.s.name) + '</b>' + tag(x.l.w, x.l.c) + '<span class="s" style="font-weight:700;">' + esc(tm(x.s, z[0])) + '</span></div>'; }).join('') || '<div class="s" style="padding:8px 0;">ما فماش</div>') + '</div>'; }); h += noBox(M.no, 'ما يركبوش');
+            DV.tom = nx;
+        } else DV.tom = '';
+        h += wh('📅 برنامج الأسبوع', 'trWkRo()'); if(!force && h === DV.h && E('tdB')) return;
+        var hd = E('tdH'), bd = E('tdB'), n0 = (function(){ try{ return _driverInfo && _driverInfo.name; }catch(e){ return ''; } })() || 'السوّاق';
+        if(!hd || !box.contains(hd)){ box.innerHTML = ''; hd = document.createElement('div'); hd.id = 'tdH'; hd.className = 'tp'; hd.style.cssText = 'position:sticky;top:0;z-index:3;'; bd = document.createElement('div'); bd.id = 'tdB'; bd.className = 'tp'; box.appendChild(hd); box.appendChild(bd); }
+        var H = '<div class="hd" style="background:linear-gradient(120deg,#1565c0,#26327A);"><div><div style="flex:1;min-width:0;"><div style="font-size:20px;font-weight:800;line-height:1.3;">🚐 ' + esc(n0) + '</div><div style="font-size:14.5px;opacity:.93;">' + (dn(i) || 'الأحد') + ' ' + dOf(i).getDate() + ' ' + MN[dOf(i).getMonth()] + '</div></div><button onclick="firebase.auth().signOut()" style="width:auto;margin:0;background:rgba(255,255,255,.18);color:#fff;padding:7px 13px;font-size:14px;">خروج</button></div></div>'; if(hd._h !== H){ hd._h = H; hd.innerHTML = H; }
+        DV.h = h; bd.innerHTML = '<div class="pw">' + h + '</div>';
+        var sg = JSON.stringify(L.map(function(x){ return [x.s.id, x.l, x.add]; })); if(L.length && sg !== DV.s && DV.s0) beep(); DV.s = sg; DV.s0 = 1;
+    }
+    window.renderDriverApp = function(){ try{ bind(); drv(); }catch(e){ console.error('trp', e); } };
+    window.trAck = function(i){ var D = day(i), z = snap(D); X.ack[i] = { g:z.g, b:z.b, at:Date.now() }; db.ref(T + '_trAck/' + i).set({ g:z.g, b:z.b, at:Date.now(), by:who() }).catch(err); drv(1); };
+    /* أوّل مرّة يحلّ برنامج النهار = قراه */
+    function autoAck(){ if(role() !== 'driver' || document.hidden || !STU().length || !S().weeklyTransport) return; var i = today(); if(!RDY || Date.now() - RDY < 6000) return; if(!X.ack[i] && !off(i)) window.trAck(i); if(DV.tom && !X.ack[DV.tom]) window.trAck(DV.tom); }
+    window.trWkRo = function(){ var wk = mon(today()); if(dow(today()) === 6 || dow(today()) === 0) wk = shf(wk, 7); sheet('<div class="r"><b>📅 ' + rng(wk, shf(wk, 5)) + '</b><span onclick="trX()" style="font-size:26px;cursor:pointer;">×</span></div>' + grid(wk, 1)); };
+
+    /* ══ ⑥ 👨‍👩‍👧 «وليّو هزّو» ══ */
+    window.trHe = function(c, quiet){
+        var s = kid(c), i = today(), t = Date.now(), r = role(), u = {}; if(!s) return;
+        if(!quiet && !confirm(r === 'parent' ? 'تجي تاخذ ' + s.name + ' إنت اليوم؟ السوّاق ما يستنّاهش.' : s.name + ' خرج مع ' + gT(s, 'وليّو', 'وليّها') + '؟ السوّاق يتعلم توّا.')) return;
+        u[T + '_trPk/' + i + '/' + c] = { hm:HM(), at:t, by:who(), src:r === 'driver' ? 'drv' : r }; var a = g1(X.att, c); if(r !== 'parent' && a && a.st === 'present' && !a.early){ var b = P + 'attendance/' + i + '/' + c + '/'; u[b + 'early'] = HM(); u[b + 'earlyBy'] = who(); u[b + 'earlyTs'] = t; }
+        if(r !== 'admin') u[P + 'adminNotifs/trPk_' + i + '_' + c] = { type:'trPk', title:'👨‍👩‍👧 ' + s.name + (r === 'parent' ? ': الوليّ يجي ياخذ' + gT(s, 'و', 'ها') + ' اليوم' : ' خرج' + gT(s, '', 'ت') + ' مع ' + gT(s, 'وليّو', 'وليّها')), body:HM() + ' • ' + who() + ' — تنحّى' + gT(s, '', 'ت') + ' من الكار و السوّاق يتعلم', ts:t, seen:false };
+        db.ref().update(u).then(function(){ toast('👍 السوّاق يتعلم — ما يستنّاهش'); }).catch(err);
+    };
+    window.trHeUn = function(c){ var s = kid(c), i = today(), p = g1(X.pk[i], c), u = {}; if(!s || !p) return; if(role() === 'parent' && (mins(HM()) > (mins((s.trans || {}).ret) || 1035) - 30)) return toast('⚠️ الكار قريب يخرج — كلّم الإدارة', '#e65100'); if(!confirm('نرجّعو ' + s.name + ' للكار اليوم؟')) return; u[T + '_trPk/' + i + '/' + c] = null; var a = g1(X.att, c); if(role() !== 'parent' && a && a.early && a.early === p.hm){ var b = P + 'attendance/' + i + '/' + c + '/'; u[b + 'early'] = null; u[b + 'earlyBy'] = null; u[b + 'earlyTs'] = null; } if(role() === 'parent') u[P + 'adminNotifs/trPk_' + i + '_' + c] = { type:'trPk', title:'🚐 ' + s.name + ' يرجع للكار اليوم', body:HM() + ' • الوليّ بدّل رايو', ts:Date.now(), seen:false }; db.ref().update(u).then(function(){ toast('🚐 رجع للكار'); }).catch(err); };
+
+    /* ══ ⑦ الأنيسة: شكون يروّح بالكار ══ */
+    var AO = 0; window.trAn = function(){ AO = !AO; staff(); };
+    function staff(){
+        var tl = E('anTiles'), c = E('trAnC'), me = window._anissaInfo || {}; if(!tl || me.role === 'cleaner' || HM() < '12:30' || off(today())){ if(c) c.remove(); return; }
+        var cl = me.classes || [], D = day(today()), M = function(x){ return me.role === 'supervisor' || (x.s.life && cl.indexOf(x.s.life.cls) !== -1); }, L = D.back.filter(M), N = D.no.filter(function(x){ return M(x) && x.b && !x.b.on && x.b.pk; }); if(!L.length && !N.length){ if(c) c.remove(); return; } css();
+        var h = '<div class="k tp" style="margin:0;border-right:6px solid #1565c0;"><div class="r" onclick="trAn()" style="cursor:pointer;"><b style="font-size:16px;">🚐 يروّحو بالكار اليوم (' + L.length + ')</b><span style="color:#1565c0;">' + (AO ? '▴' : '▾') + '</span></div>' + (AO ? L.map(function(x){ var gone = (g1(X.log, x.s.id) || {}).leftNursery; return '<div class="r" style="padding:7px 0;border-top:1px dashed #dfe3ec;"><b style="font-size:15.5px;">' + esc(x.s.name) + ' ' + tag(x.l.w, x.l.c) + '</b>' + (gone ? '<span class="t tg">🚐 خرج</span>' : B('👨‍👩‍👧 خرج مع ' + gT(x.s, 'وليّو', 'وليّها'), 'trHe(' + q(x.s.id) + ')', '#FFF1DC', '#b35900', 'width:auto;margin:0;padding:7px 11px;font-size:13.5px;')) + '</div>'; }).join('') + N.map(function(x){ return '<div class="r" style="padding:7px 0;border-top:1px dashed #dfe3ec;"><b style="font-size:15.5px;color:#6d778d;">' + esc(x.s.name) + '</b>' + tag(x.b.w, x.b.c) + '</div>'; }).join('') : '<div class="s">' + esc(L.map(function(x){ return x.s.name; }).join('، ')) + '</div>') + '</div>';
+        if(!c){ c = document.createElement('div'); c.id = 'trAnC'; c.className = 'tp'; c.style.cssText = 'margin:10px 12px;'; } if(c.nextSibling !== tl || c.parentNode !== tl.parentNode) tl.parentNode.insertBefore(c, tl); if(c._h !== h){ c._h = h; c.innerHTML = h; }
+    }
+
+    /* ══ ⑧ 🤖 الأسبوع يتعمّر وحدو ══ */
+    function real(wk){ var w = S().weeklyTransport || {}, d = Object.getOwnPropertyDescriptor(w, wk); return d && d.enumerable ? d.value : null; }
+    function nWk(p){ return p ? Object.keys(p).filter(function(c){ return p[c] && WD.slice(0, 5).some(function(d){ return norm(p[c][d]); }); }).length : 0; }
+    window.trNWk = nWk;
+    function meta(wk){ return (S().weeklyTransportMeta || {})[wk] || null; }
+    function lastRow(c, wk){ for(var k = 1; k <= 8; k++){ var w = shf(wk, -7 * k), p = real(w); if(nWk(p)) return { wk:w, r:g1(p, c) || null }; } return null; }
+    function rowFor(s, wk, L){
+        var t = s.trans || {}, per = perOf(s), out = {}, D = {}, last = '', r; L = L || lastRow(s.id, wk); r = L && L.r;
+        WD.forEach(function(d){ var v = norm(r && r[d]); if(!v) return; if(d === 'السبت'){ var sat = true; try{ if(typeof window.kidHasSat === 'function') sat = !!window.kidHasSat(s); }catch(e){} if(!sat) return; } D[d] = v; if(d !== 'السبت' || !last) last = v; });
+        if(!Object.keys(D).length){ if(!(t.src === 'tr' && t.days && t.days.length)) return null; t.days.forEach(function(n){ if(WD[n - 1]) D[WD[n - 1]] = dirK(t.dir); }); }
+        else if(L && per && per.base && per.end >= L.wk && !Object.keys(D).length) D = Object.assign({}, per.base);
+        var bd = ''; if(per && per.base) Object.keys(per.base).forEach(function(d){ bd = bd || norm(per.base[d]); });
+        Object.keys(D).forEach(function(d){
+            var i = shf(wk, WD.indexOf(d)), v = D[d]; if(!onBus(s, i)) return;
+            if(per && i >= per.from && i <= per.end) v = per.d;
+            else if(per && L && per.end >= L.wk && per.end < i) v = t.alt ? (per.end >= shf(L.wk, 4) || per.end >= wk ? flip(per.d === 'both' ? bd || 'both' : per.d) : flip(last)) : norm(per.base && per.base[d]) || v;
+            else if(t.alt && r) v = flip(last);
+            out[d] = v;
+        });
+        return Object.keys(out).length ? out : null;
+    }
+    function gen(wk){ var o = {}; STU().forEach(function(s){ var t = s.trans; if(!t || s.archived || !(onBus(s, wk) || onBus(s, shf(wk, 4)) || onBus(s, shf(wk, 5)))) return; var r = rowFor(s, wk); if(r) o[s.id] = r; }); return o; }
+    window.trGen = gen;
+    /* وقت تتبدّل فترة ولا تناوب: نعاودو الأسابيع المسجّلة من نهار from */
+    function rebuild(s, from, u){
+        var c = s.id, W = Object.keys(S().weeklyTransport || {}).filter(function(w){ return /^\d{4}-\d\d-\d\d$/.test(w) && nWk(real(w)) && shf(w, 5) >= from; }).sort(), L = null;
+        W.forEach(function(wk){ var old = g1(real(wk), c) || {}, r = rowFor(s, wk, L) || {}, o = {}; WD.forEach(function(d, n){ var v = shf(wk, n) < from ? norm(old[d]) : norm(r[d]); if(d === 'السبت' && !v && norm(old[d])) v = norm(old[d]); if(v) o[d] = v; }); u[P + 'settings/weeklyTransport/' + wk + '/' + c] = Object.keys(o).length ? o : null; L = { wk:wk, r:o }; });
+    }
+    var AT = 0;
+    function auto(){
+        if(role() !== 'admin' || Date.now() - AT < 20000 || !STU().length || !S().weeklyTransport) return; AT = Date.now(); once1();
+        var t = today(), cm = mon(t), nm0 = shf(cm, 7), rd = parseInt(S().wtRemindDay, 10), g = dow(t) || 7; rd = rd >= 1 && rd <= 7 ? rd : 4; var mx = '9999'; try{ mx = wtMaxMonday(); }catch(e){}
+        [cm, nm0].forEach(function(wk, n){
+            if(nWk(real(wk)) || (meta(wk) && !meta(wk).auto) || wk > mx || (n ? g < rd : g > 6)) return; var ok = 0; for(var k = 0; k < 5; k++){ var i = shf(wk, k); if(!off(i) && i >= t) ok = 1; } if(!ok) return;
+            var d = gen(wk); if(!nWk(d)) return;
+            db.ref(P + 'settings/weeklyTransport/' + wk).transaction(function(v){ if(nWk(v)) return; Object.keys(v || {}).forEach(function(c){ d[c] = Object.assign({}, d[c] || {}, v[c]); }); return d; }).then(function(r){ if(r && r.committed) return db.ref(P + 'settings/weeklyTransportMeta/' + wk).set({ auto:1, at:Date.now(), by:'🤖' }); }).catch(function(){});
+        });
+        /* الاتّجاه في ملفّ الطفل = الأسبوع هذا (كان يتبدّل بكري كي نسجّلو الأسبوع الجاي) */
+        var u = {}, p = real(cm); if(nWk(p)) STU().forEach(function(s){ if(!s.trans || !s.trans.active || s.archived) return; var r = g1(p, s.id) || {}, C = {}, b = ''; WD.forEach(function(d){ var v = norm(r[d]); if(v) C[v] = (C[v] || 0) + 1; }); Object.keys(C).forEach(function(k){ if(!b || C[k] > C[b]) b = k; }); if(!b) return; var x = b === 'go' ? 'ذهاب فقط' : b === 'back' ? 'إياب فقط' : 'ذهاب وإياب'; if(s.trans.dir !== x){ s.trans.dir = x; u[P + 'students/' + key(s) + '/trans/dir'] = x; } });
+        /* أسبوع قبل ما توفى الفترة: إعلام مرّة وحدة */
+        STU().forEach(function(s){ var p1 = perOf(s); if(!p1 || s.archived || s.trans.per.rem || p1.end < t || p1.end > shf(t, 7)) return; s.trans.per.rem = 1; u[P + 'students/' + key(s) + '/trans/per/rem'] = 1; u[P + 'adminNotifs/trPer_' + s.id + '_' + p1.end] = { type:'trAsk', title:'📆 فترة ' + s.name + ' توفى ' + dL(p1.end), body:IC[p1.d] + ' ' + LB[p1.d] + ' — تمدّد ولا ترجع ' + (s.trans.alt ? 'للتناوب' : 'للنظام العادي') + '؟', ts:Date.now(), seen:false }; });
+        /* 🌙 غاب الصباح و جا العشية: رجع وحدو للكار */
+        day(t).back.forEach(function(x){ if(!x.l.bk || !/جا/.test(x.l.w)) return; var id = 'trBk_' + t + '_' + x.s.id; if(X['n' + id]) return; X['n' + id] = 1; db.ref(P + 'adminNotifs/' + id).transaction(function(v){ return v ? undefined : { type:'trPk', title:'🌙 ' + x.s.name + ' رجع' + gT(x.s, '', 'ت') + ' لقايمة الكار العشية', body:x.l.w + ' — السوّاق يتعلم وحدو', ts:Date.now(), seen:false }; }).catch(function(){}); });
+        if(Object.keys(u).length) db.ref().update(u).catch(function(){});
+        if(!X.pr){ X.pr = 1; var lim = shf(t, -14); ['_trPk', '_trAck', '_trSent'].forEach(function(k){ db.ref(T + k).orderByKey().endAt(lim).once('value').then(function(v){ var z = {}; Object.keys(v.val() || {}).forEach(function(i){ if(/^\d/.test(i) && i <= lim) z[T + k + '/' + i] = null; }); if(Object.keys(z).length) db.ref().update(z).catch(function(){}); }).catch(function(){}); }); }
+    }
+    /* 23/12: نور الرباعي — التناوب مشغّل + فترة «الصباح برك» من 28/12 حتى رمضان (طلب الإدارة، مرّة وحدة) */
+    function once1(){
+        if(X.o1 || today() > '2027-01-15') return; X.o1 = 1; var L = STU().filter(function(s){ return !s.archived && s.trans && s.trans.active && /نور/.test(s.name || '') && /الرباعي/.test(s.name || ''); }); if(L.length !== 1 || L[0].trans.per) return; var s = L[0];
+        db.ref(T + '_once/nour2312').transaction(function(v){ return v ? undefined : Date.now(); }).then(function(r){ if(!r || !r.committed) return; savePer(s, { d:'go', from:'2026-12-28', ram:1 }, 1).catch(function(){}); }).catch(function(){});
+    }
+
+    /* ══ ⑨ 📆 الفترة و 🔄 التناوب ══ */
+    function curBase(s){ var p = perOf(s); if(p && p.base && p.end >= today()) return p.base; var r = g1(real(mon(today())), s.id); if(!r || !WD.some(function(d){ return norm(r[d]); })) r = (lastRow(s.id, shf(mon(today()), 7)) || {}).r; var o = {}; WD.forEach(function(d){ if(norm(r && r[d])) o[d] = norm(r[d]); }); return Object.keys(o).length ? o : null; }
+    function savePer(s, p, alt){
+        var b = P + 'students/' + key(s) + '/trans/', u = {}, n = { d:p.d, from:p.from, to:p.ram ? shf(ramFrom(p.from), -1) : p.to, base:curBase(s), by:who(), at:Date.now() }; if(p.ram) n.ram = 1; if(!n.base) delete n.base;
+        s.trans.per = n; u[b + 'per'] = n; if(alt !== undefined){ s.trans.alt = !!alt; u[b + 'alt'] = !!alt; } rebuild(s, p.from > today() ? p.from : today(), u);
+        var e = perOf(s).end; push(s, '📆 نقل ' + s.name, IC[p.d] + ' ' + LB[p.d] + ' من ' + dL(p.from) + ' حتى ' + dL(e) + (p.ram ? ' (رمضان)' : '')); return db.ref().update(u);
+    }
+    function stopPer(s){ var p = perOf(s), u = {}, b = P + 'students/' + key(s) + '/trans/per', y = shf(today(), -1); if(!p) return Promise.resolve(); if(p.from > today()){ var f = p.from; delete s.trans.per; u[b] = null; rebuild(s, f, u); } else { s.trans.per = Object.assign({}, s.trans.per, { to:y }); delete s.trans.per.ram; u[b] = s.trans.per; rebuild(s, today(), u); } return db.ref().update(u); }
+    function weeks(s, n){ /* الأسابيع الجاية بالتواريخ */
+        var wk = mon(today()), out = [], L = null; if(dow(today()) === 0 || dow(today()) === 6) wk = shf(wk, 7);
+        for(var k = 0; k < n; k++, wk = shf(wk, 7)){ var r = nWk(real(wk)) ? g1(real(wk), s.id) : rowFor(s, wk, L), C = {}, H = [], a = '', z = ''; if(nWk(real(wk)) || r) L = { wk:wk, r:r || {} }; for(var j = 0; j < 6; j++){ var i = shf(wk, j), v = norm(r && r[WD[j]]); if(!v || !onBus(s, i)) continue; var h = off(i), p = perOf(s); if(p && i >= p.from && i <= p.end) v = p.d; a = a || i; z = i; if(h) H.push(dL(i)); else C[v] = (C[v] || 0) + 1; } out.push({ wk:wk, a:a || wk, b:z || shf(wk, 4), C:C, H:H, per:!!(perOf(s) && perOf(s).from <= (z || wk) && perOf(s).end >= (a || wk)) }); }
+        return out;
+    }
+    function wkHTML(s, n){ return weeks(s, n).map(function(w){ var K = Object.keys(w.C); return '<div class="k" style="padding:7px 12px;margin-bottom:6px;' + (w.per ? 'border-right:5px solid #7e57c2;' : '') + '"><div class="r"><b style="font-size:15.5px;">' + rng(w.a, w.b) + (w.H.length ? '<div style="font-size:12.3px;font-weight:700;color:#b35900;">🏖️ ' + w.H.join('، ') + ' عطلة</div>' : '') + '</b>' + (K.length ? K.map(function(k){ return '<span class="x ' + (k === 'go' ? 'xy' : k === 'back' ? 'xz' : '') + '">' + IC[k] + '</span>' + (K.length === 1 ? '<span class="s" style="width:48px;">' + L1[k] + '</span>' : ''); }).join('') : '<span class="s">بلا نقل</span>') + '</div></div>'; }).join(''); }
+
+    /* ══ ⑩ 🔁 الاستثناء ══ */
+    function dayP(d){ var c = S().trCfg || {}; return Math.round((parseFloat(d === 'both' ? c.d2 : c.d1) || 0) * 1000) / 1000; }
+    function saveEx(s, o){
+        var c = s.id, t = Date.now(), u = {}, b = T + '_trEx/' + c + '/', w = who();
+        /* النهار كان جزء من تبديل قديم؟ الشطر الآخر يتنحّى معاه */
+        [o.f, o.t].filter(Boolean).forEach(function(d){ var e = exOf(c, d); if(e && e.o) u[b + e.o] = null; });
+        if(o.k === 'swap'){ u[b + o.f] = { d:'', k:'swap', o:o.t, by:w, at:t }; u[b + o.t] = { d:o.d, k:'swap', o:o.f, by:w, at:t }; }
+        else if(o.k === 'off') u[b + o.f] = { d:'', k:'off', by:w, at:t };
+        else { u[b + o.t] = { d:o.d, k:o.k === 'add' ? 'add' : 'adm', by:w, at:t }; if(o.k === 'add' && +o.fee > 0){ u[b + o.t].x = 1; u[P + 'extras/' + c + '/' + o.t.slice(0, 7) + '/trx_' + o.t] = { type:'transport', label:'🚌 نهار نقل زايد — ' + dL(o.t) + ' (' + IC[o.d] + ' ' + L1[o.d] + ')', amount:+o.fee, date:o.t, from:o.t, to:o.t, days:1, dir:o.d, paid:false, ts:t, childName:s.name || '' }; } }
+        push(s, '🔁 نقل ' + s.name, exTxt(o, s)); return db.ref().update(u);
+    }
+    function exTxt(o, s){ s = s || kid(o.cid) || {}; var y = gT(s, 'يركب ', 'تركب '), z = gT(s, 'ما يركبش ', 'ما تركبش '); return o.k === 'swap' ? z + dL(o.f) + '، و ' + y + dL(o.t) + ' (' + IC[o.d] + ' ' + LB[o.d] + ')' : o.k === 'off' ? z + dL(o.f) : y + dL(o.t) + ' (' + IC[o.d] + ' ' + LB[o.d] + ')'; }
+    window.trExDel = function(c, i){
+        var s = kid(c), e = exOf(c, i), u = {}; if(!s || !e || role() !== 'admin' || !confirm('تنحّي الاستثناء؟ يرجع للمخطّط العادي.')) return; [i, e.o].filter(Boolean).forEach(function(d){ u[T + '_trEx/' + c + '/' + d] = null; var m = d.slice(0, 7), x = (g1(window._extras, c) || {})[m], z = x && x['trx_' + d]; if(z){ if(z.paid) toast('💰 نهار ' + dL(d) + ' خالص — رجّع الفلوس من المالية', '#e65100'); else u[P + 'extras/' + c + '/' + m + '/trx_' + d] = null; } });
+        db.ref().update(u).then(function(){ push(s, '🚌 نقل ' + s.name, 'تلغى الاستثناء — النقل يرجع كيما في المخطّط'); toast('✅ تنحّى الاستثناء'); trX(); }).catch(err);
+    };
+
+    /* ══ ⑪ النوافذ المشتركة (الإدارة و الوليّ) ══ */
+    var F = null;
+    function sheet(h){ css(); var x = E('trS'), sc = 0; if(!x){ x = document.createElement('div'); x.id = 'trS'; x.className = 'tp'; x.onclick = function(e){ if(e.target === x) trX(); }; x.innerHTML = '<div></div>'; document.body.appendChild(x); } else sc = x.firstChild.scrollTop; x.firstChild.innerHTML = h; x.firstChild.scrollTop = sc; }
+    function trX(){ var x = E('trS'); if(x) x.remove(); F = null; hub(1); } window.trX = trX;
+    function hdS(t, s1){ return '<div class="r" style="margin-bottom:8px;"><b style="font-size:19px;color:#26327A;">' + t + (s1 ? '<div class="s" style="font-weight:500;">' + s1 + '</div>' : '') + '</b><span onclick="trX()" style="font-size:28px;line-height:1;cursor:pointer;color:#5b667e;">×</span></div>'; }
+    window.trF = function(k, v){ if(!F) return; F[k] = v; if(k === 'k'){ F.f = ''; F.t = ''; } drawF(); };
+    function days2(){ var o = [], i = today(), e = shf(mon(i), 11); if(dow(i) === 6 || dow(i) === 0) e = shf(e, 7); for(; i <= e; i = shf(i, 1)) if(!off(i) && !(i === today() && HM() > '16:00')) o.push(i); return o; }
+    window.trEx1 = function(c, pre){ var s = kid(c); if(!s) return; F = Object.assign({ w:'ex', c:c, k:'swap', f:'', t:'', d:'' }, pre || {}); drawF(); };
+    window.trPer1 = function(c){ var s = kid(c), p = perOf(s), t = today(); if(!s) return; p = p && p.end >= t ? p : null; F = { w:'per', c:c, d:p ? p.d : 'go', from:p ? p.from : shf(mon(t), 7), fm:p ? 'd' : 'n', em:p ? (p.ram ? 'r' : 'd') : 'r', to:p ? p.end : '', has:!!p }; drawF(); };
+    function perF(){ var from = F.fm === 'n' ? shf(mon(today()), 7) : F.from, m = dOf(from); m.setMonth(m.getMonth() + 1); m.setDate(0); return { d:F.d, from:from, ram:F.em === 'r' ? 1 : 0, to:F.em === 'm' ? iso(m) : F.em === 'd' ? F.to : '', end:F.em === 'r' ? shf(ramFrom(from), -1) : F.em === 'm' ? iso(m) : F.to }; }
+    function ch(L, k, cur){ return '<div class="ch">' + L.map(function(z){ return '<i class="' + (z[0] === cur ? 'on' : '') + (z[2] ? ' no' : '') + '" onclick="trF(\'' + k + '\',' + q(z[0]) + ')">' + z[1] + '</i>'; }).join('') + '</div>'; }
+    function drawF(){
+        var s = kid(F.c), adm = role() === 'admin', h = '', D3 = [['go', '🚗 الصباح برك'], ['back', '🏠 العشية برك'], ['both', '🔄 الزوز']]; if(!s) return trX();
+        if(F.w === 'ex'){
+            var DD = days2(), o = F; h = hdS('🔁 ' + esc(s.name), 'النهار هذا برك — المخطّط يقعد كيما هو') + '<div class="ts">' + [['swap', '🔁 يبدّل نهار', 'بلاش'], ['add', '➕ نهار زايد', 'بسوم النهار'], ['off', '🚫 بلا كار', 'نهار برك']].map(function(z){ return '<div class="' + (F.k === z[0] ? 'on' : '') + '" onclick="trF(\'k\',\'' + z[0] + '\')">' + z[1] + '<small>' + z[2] + '</small></div>'; }).join('') + '</div>';
+            if(F.k !== 'add') h += '<div class="l">' + (F.k === 'swap' ? 'من نهار (بلا كار)' : 'أنهي نهار بلا كار؟') + '</div>' + (ch(DD.filter(function(i){ return dirD(s, i); }).map(function(i){ return [i, IC[dirD(s, i)] + ' ' + dL(i)]; }), 'f', F.f) || '');
+            if(F.k !== 'off') h += '<div class="l">' + (F.k === 'swap' ? 'لنهار (بالكار)' : 'أنهي نهار بالكار؟') + '</div>' + ch(DD.filter(function(i){ return !dirD(s, i) || (F.k === 'add' && dirD(s, i) !== 'both'); }).map(function(i){ return [i, dL(i)]; }), 't', F.t) + '<div class="l">الاتّجاه</div>' + ch(D3, 'd', F.d || (F.d = F.f ? planD(s, F.f) : '') || '');
+            var ok = F.k === 'off' ? F.f : F.k === 'swap' ? F.f && F.t && F.d : F.t && F.d, pr = F.k === 'add' && F.d ? dayP(F.d) : 0;
+            if(F.k === 'add' && F.d) h += '<div class="l">💰 السوم</div>' + (adm ? '<input id="trFee" type="number" inputmode="decimal" value="' + (F.fee != null ? F.fee : pr) + '" onchange="trF(\'fee\',this.value)">' : '<div class="k">' + (pr ? pr + ' د.ت، تتزاد في الإضافات' : 'الإدارة تقلّك على السوم') + '</div>');
+            if(ok) h += '<div class="k" style="margin-top:12px;background:#EEE8FA;color:#4527a0;"><b style="font-weight:800;">' + esc(s.name) + ':</b> ' + exTxt(o, s) + '.<br>و بعد ' + gT(s, 'يرجع كيما قبل وحدو', 'ترجع كيما قبل وحدها') + '.</div>' + B(adm ? '✅ سجّل و أعلم السوّاق و الوليّ' : '🙋 ابعث الطلب للإدارة', 'trGo()', GR, '#fff', 'padding:13px;');
+        } else {
+            var p = perF(), t = s.trans || {}, okp = p.d && p.from && p.end && p.end >= p.from;
+            h = hdS('📆 فترة: ' + esc(s.name), 'النظام العادي: ' + (t.alt ? '🔄 تناوب (أسبوع ذهاب، أسبوع إياب)' : IC[dirK(t.dir)] + ' ' + LB[dirK(t.dir)])) + '<div class="l">في الفترة هاذي</div>' + ch(D3, 'd', F.d) + '<div class="l">من نهار</div>' + ch([['n', 'الأسبوع الجاي (' + dS(shf(mon(today()), 7)) + ')'], ['d', '📅 نهار آخر']], 'fm', F.fm) + (F.fm === 'd' ? '<input type="date" style="margin-top:7px;" min="' + today() + '" value="' + esc(F.from) + '" onchange="trF(\'from\',this.value)">' : '')
+                + '<div class="l">حتى</div>' + ch([['r', '🌙 بداية رمضان (' + dS(ramFrom(p.from || today())) + (ramSure(p.from || today()) ? '' : ' تقريباً') + ')'], ['m', 'آخر الشهر'], ['d', '📅 نهار آخر']], 'em', F.em) + (F.em === 'd' ? '<input type="date" style="margin-top:7px;" min="' + esc(p.from) + '" value="' + esc(F.to) + '" onchange="trF(\'to\',this.value)">' : '');
+            if(okp) h += '<div class="k" style="margin-top:12px;background:#E3F0FD;color:#0d47a1;"><b style="font-weight:800;">' + esc(s.name) + ':</b> ' + IC[p.d] + ' ' + LB[p.d] + '، من ' + rng(p.from, p.end) + '.<br>من بعد ' + (t.alt ? 'ترجع للتناوب' : 'ترجع للنظام العادي') + ' وحدها.' + (adm ? '<br>💰 المعلوم يقعد كيما هو.' : '') + '</div>' + B(adm ? (F.has ? '💾 بدّل الفترة' : '✅ سجّل الفترة') : '🙋 ابعث الطلب للإدارة', 'trGo()', GR, '#fff', 'padding:13px;');
+            if(adm && F.has) h += B('⏹️ وقّف الفترة توّا', 'trPerStop(' + q(F.c) + ')', '#fff', RD, 'border:1.6px solid #c6282855;');
+        }
+        sheet(h);
+    }
+    window.trPerStop = function(c){ var s = kid(c); if(!s || !confirm('توقّف الفترة؟ ' + s.name + ' ' + (s.trans.alt ? 'ترجع للتناوب.' : 'ترجع للنظام العادي.'))) return; stopPer(s).then(function(){ toast('✅ وقفت الفترة'); trX(); }).catch(err); };
+    window.trGo = function(){
+        var s = kid(F.c), o = F, p = F.w === 'per' ? perF() : null, r; if(!s) return;
+        if(role() === 'admin'){ if(!p && F.k === 'add') o.fee = (E('trFee') || {}).value; r = p ? savePer(s, p) : saveEx(s, o); r.then(function(){ toast('✅ تسجّل — السوّاق و الوليّ يتعلمو'); if(o.rid) return ansW(o.rid, 'ok'); }).then(trX).catch(err); return; }
+        var id = Date.now().toString(36), a = Object.assign({ cid:s.id, n:s.name || '', at:Date.now(), by:who(), st:'wait' }, p ? { k:'per', d:p.d, from:p.from, to:p.end, ram:p.ram || null } : { k:o.k, d:o.d || null, f:o.f || null, t:o.t || null }), u = {};
+        u[T + '_trAsk/' + fam(s) + '/' + id] = a; u[P + 'adminNotifs/trAsk_' + id] = { type:'trAsk', title:'🙋 ' + s.name + ': طلب ' + (p ? 'فترة نقل' : 'تبديل نهار نقل'), body:askTxt(a), ts:Date.now(), seen:false }; db.ref().update(u).then(function(){ toast('🙋 الطلب وصل للإدارة'); trX(); }).catch(err);
+    };
+    function askTxt(a){ return a.k === 'per' ? IC[a.d] + ' ' + LB[a.d] + ' من ' + dL(a.from) + ' حتى ' + dL(a.to) + (a.ram ? ' (🌙 رمضان)' : '') : exTxt(a); }
+    function asks(st){ var o = []; Object.keys(X.ask).forEach(function(f){ Object.keys(X.ask[f] || {}).forEach(function(id){ var a = X.ask[f][id]; if(a && a.cid != null && (!st || a.st === st)) o.push(Object.assign({ id:id, fm:f }, a)); }); }); return o.sort(function(a, b){ return b.at - a.at; }); }
+    function ansW(rid, st){ var a = asks().filter(function(x){ return x.id === rid; })[0]; if(!a) return; var s = kid(a.cid); if(st === 'no' && s) push(s, '🚌 طلب النقل', 'الإدارة ما وافقتش على: ' + askTxt(a) + '. اتّصل بينا كان تحبّ.'); return db.ref(T + '_trAsk/' + a.fm + '/' + rid).update({ st:st, rby:who(), rat:Date.now() }).then(function(){ db.ref(P + 'adminNotifs/trAsk_' + rid + '/seen').set(true).catch(function(){}); }); }
+    window.trAns = function(rid, y){
+        var a = asks('wait').filter(function(x){ return x.id === rid; })[0], s = a && kid(a.cid); if(!s) return; if(!y){ if(confirm('ترفض الطلب؟')) ansW(rid, 'no').then(function(){ toast('❌ ترفض — الوليّ يتعلم'); hub(1); }).catch(err); return; }
+        if(a.k === 'per'){ if(y === 2){ F = { w:'per', c:a.cid, d:a.d, from:a.from, fm:'d', em:a.ram ? 'r' : 'd', to:a.to, rid:rid }; return drawF(); } return savePer(s, { d:a.d, from:a.from > today() ? a.from : today(), to:a.to, ram:a.ram }).then(function(){ return ansW(rid, 'ok'); }).then(function(){ toast('✅ وافقت — الأسابيع تبدّلو وحدهم'); hub(1); }).catch(err); }
+        F = { w:'ex', c:a.cid, k:a.k, f:a.f || '', t:a.t || '', d:a.d || '', rid:rid }; if(a.k === 'add' || y === 2) return drawF(); var o = F; saveEx(s, o).then(function(){ return ansW(rid, 'ok'); }).then(function(){ F = null; toast('✅ وافقت — السوّاق و الوليّ يتعلمو'); hub(1); }).catch(err);
+    };
+
+    /* ══ ⑫ المخطّط (جدول) ══ */
+    function cell(s, i, ro){
+        var d = dirD(s, i), b = planD(s, i), e = exOf(s.id, i), o = off(i), g = leg(s, i, 'go'), k = leg(s, i, 'back'), ic = d ? IC[d] : '—', c = d === 'go' ? 'xy' : d === 'back' ? 'xz' : d ? '' : 'xe', z = [g, k].filter(function(x){ return x && !x.on && !/🔁|🚫/.test(x.w); });
+        if(o) return '<span class="x xe">🏖️</span>'; var all = z.length && z.length === [g, k].filter(Boolean).length;
+        if(z.length){ var w = z[z.length - 1].w; if(all && /🤒/.test(w)){ ic = '🤒'; c = 'xa'; } else if(z[0].w.indexOf('🌞') === 0 && k && k.on){ ic = k.bk && /جا/.test(k.w) ? '🌙' : '🏠'; c = 'xz'; } else if(/👨|🏠 روّح|🔑/.test(w)){ ic = '👨‍👩‍👧'; c = 'xz'; } else if(/🌙|🌞|🕛/.test(w)){ ic = w.split(' ')[0]; c = 'xa'; } }
+        if(e) c = 'xq' + (d ? '' : ' xe');
+        return '<span class="x ' + c + '"' + (ro ? '' : ' onclick="trCell(' + q(s.id) + ',' + q(i) + ')"') + '>' + ic + '</span>';
+    }
+    function kidsW(wk){ return STU().filter(function(s){ if(s.archived) return false; for(var n = 0; n < 6; n++) if(onBus(s, shf(wk, n))) return true; return false; }).sort(function(a, b){ return String(a.name).localeCompare(String(b.name), 'ar'); }); }
+    function grid(wk, ro){
+        var L = kidsW(wk), D = [0,1,2,3,4,5].map(function(n){ return shf(wk, n); }), t = today(), X6 = D.map(function(i){ return off(i) ? null : day(i); }); if(ro) L = L.filter(function(s){ return D.some(function(i){ return dirD(s, i); }); });
+        return '<table><tr><th>الطفل</th>' + D.map(function(i, n){ return '<th style="' + (i === t ? 'color:#1565c0;' : '') + '">' + ['إث','ثل','أر','خم','جم','سب'][n] + '<br>' + dS(i) + '</th>'; }).join('') + '</tr>' + L.map(function(s){ var p = perOf(s), pw = p && p.from <= D[5] && p.end >= D[0]; return '<tr><td' + (ro ? '' : ' onclick="trKid(' + q(s.id) + ')"') + ' title="' + esc(s.name) + '">' + (pw ? '📆 ' : s.trans.alt ? '<span style="color:#7e57c2;">⇄</span> ' : '') + esc(s.name) + '</td>' + D.map(function(i){ return '<td>' + cell(s, i, ro) + '</td>'; }).join('') + '</tr>'; }).join('')
+            + '<tr><td style="background:none;color:#5b667e;">المجموع</td>' + X6.map(function(d){ return '<td style="background:none;font-weight:700;color:#5b667e;font-size:12px;">' + (d ? '🚗' + d.go.length + '<br>🏠' + d.back.length : '') + '</td>'; }).join('') + '</tr></table>'
+            + '<div class="k s" style="line-height:1.95;">🚗 ذهاب &nbsp; 🏠 إياب &nbsp; 🔄 الزوز &nbsp; 🤒 غايب<br>🌙 جا العشية &nbsp; 👨‍👩‍👧 مع وليّو &nbsp; 🏖️ عطلة<br><span class="x xq" style="width:22px;height:20px;font-size:11px;vertical-align:middle;">🔁</span> إطار بنفسجي = النهار هذا برك &nbsp; ⇄ تناوب &nbsp; 📆 فترة</div>';
+    }
+    /* ضغطة على خانة */
+    window.trCell = function(c, i){ var s = kid(c); if(!s || role() !== 'admin' || off(i)) return; F = { w:'cell', c:c, i:i, d:dirD(s, i), sc:exOf(c, i) ? 'day' : i >= today() ? 'day' : 'wk' }; drawC(); };
+    window.trC = function(k, v){ F[k] = v; drawC(); };
+    function drawC(){
+        var s = kid(F.c), i = F.i, e = exOf(F.c, i), g = leg(s, i, 'go'), k = leg(s, i, 'back'), nt = [g, k].filter(function(x){ return x && x.w; }).map(function(x){ return x.w; }).filter(function(w, n, a){ return a.indexOf(w) === n; }), pk = g1(X.pk[i], F.c);
+        sheet(hdS(esc(s.name), dL(i)) + (nt.length ? '<div class="k">' + esc(nt.join(' • ')) + '</div>' : '') + '<div class="ch">' + [['go', '🚗 ذهاب'], ['back', '🏠 إياب'], ['both', '🔄 الزوز'], ['', '— بلا كار']].map(function(z){ return '<i class="' + (F.d === z[0] ? 'on' : '') + '" onclick="trC(\'d\',\'' + z[0] + '\')">' + z[1] + '</i>'; }).join('') + '</div>'
+            + '<div class="l">وقتاش؟</div><div class="ts"><div class="' + (F.sc === 'day' ? 'on' : '') + '" onclick="trC(\'sc\',\'day\')">🔁 النهار هذا برك<small>' + dL(i) + '</small></div><div class="' + (F.sc === 'wk' ? 'on' : '') + '" onclick="trC(\'sc\',\'wk\')">📅 كل ' + dn(i) + '<small>من الأسبوع هذا و الجايين</small></div></div>'
+            + B('💾 سجّل', 'trCS()', GR, '#fff', 'padding:13px;') + (e ? B('↩️ نحّي الاستثناء', 'trExDel(' + q(F.c) + ',' + q(i) + ')', '#fff', '#5e35b1', 'border:1.6px solid #5e35b155;') : '')
+            + (i === today() && k && k.on && !(g1(X.log, F.c) || {}).leftNursery ? B('👨‍👩‍👧 ' + gT(s, 'وليّو هزّو', 'وليّها هزّها') + ' اليوم', 'trHe(' + q(F.c) + ');trX()', '#FFF1DC', '#b35900') : '') + (pk ? wh('🚐 رجّعو للكار', 'trHeUn(' + q(F.c) + ');trX()') : '') + wh('➕ نهار زايد بفلوس / يبدّل نهار بنهار', 'trEx1(' + q(F.c) + ')'));
+    }
+    window.trCS = function(){
+        var s = kid(F.c), i = F.i, wk = mon(i), u = {}, d = F.d, e = exOf(F.c, i); if(!s) return;
+        if(F.sc === 'day'){ if(d === planD(s, i) && !(e && e.o)) u[T + '_trEx/' + F.c + '/' + i] = null; else { u[T + '_trEx/' + F.c + '/' + i] = Object.assign({ d:d, k:e && e.k || (d ? 'adm' : 'off'), by:who(), at:Date.now() }, e && e.o ? { o:e.o } : {}, e && e.x ? { x:1 } : {}); push(s, '🔁 نقل ' + s.name, d ? exTxt({ k:'adm', t:i, d:d }, s) : exTxt({ k:'off', f:i }, s)); } }
+        else { var p = perOf(s); if(p && i >= p.from && i <= p.end && d && d !== p.d) return toast('📆 الطفل في فترة — بدّل الفترة ولا اختار «النهار هذا برك»', '#e65100'); Object.keys(S().weeklyTransport || {}).filter(function(w){ return w >= wk && nWk(real(w)); }).forEach(function(w){ var v = d; if(d && s.trans.alt && !(p && shf(w, WD.indexOf(dn(i))) <= p.end) && Math.round((dOf(w) - dOf(wk)) / 6048e5) % 2) v = flip(d); u[P + 'settings/weeklyTransport/' + w + '/' + F.c + '/' + dn(i)] = v || null; }); if(!Object.keys(u).length) u[P + 'settings/weeklyTransport/' + wk + '/' + F.c + '/' + dn(i)] = d || null; if(e) u[T + '_trEx/' + F.c + '/' + i] = null; if(meta(wk)) u[P + 'settings/weeklyTransportMeta/' + wk + '/ok'] = 1; }
+        db.ref().update(u).then(function(){ toast('💾 تسجّل'); trX(); }).catch(err);
+    };
+    /* صفحة الطفل: التناوب، الفترة، الأسابيع بالتواريخ */
+    window.trKid = function(c){ F = { w:'kid', c:c }; drawK(); };
+    function drawK(){
+        var s = kid(F.c), t = s.trans || {}, p = perOf(s), on = p && p.end >= today(), EX = Object.keys(g1(X.ex, F.c) || {}).filter(function(i){ return i >= today(); }).sort();
+        sheet(hdS('🚌 ' + esc(s.name), (t.depart ? '🚗 ' + esc(t.depart) + ' ' : '') + (t.ret ? '🏠 ' + esc(t.ret) : '')) + '<div class="k"><div class="r"><b>⇄ التناوب</b><span class="t ' + (t.alt ? 'tg' : 'to') + '">' + (t.alt ? 'مشغّل' : 'مطفي') + '</span></div><div class="s">أسبوع 🚗 ذهاب، أسبوع 🏠 إياب. يتقلب وحدو كل أسبوع.</div>' + wh(t.alt ? 'طفّي التناوب' : 'شغّل التناوب', 'trAlt(' + q(F.c) + ')') + '</div>'
+            + '<div class="k"><div class="r"><b>📆 الفترة</b>' + (on ? '<span class="t tg">' + (p.from <= today() ? 'تخدم توّا' : 'تبدا ' + dS(p.from)) + '</span>' : '') + '</div><div class="s">' + (on ? IC[p.d] + ' ' + LB[p.d] + ' • ' + rng(p.from, p.end) + (p.ram ? ' (🌙 رمضان)' : '') : 'مثلاً: الصباح برك حتى رمضان') + '</div>' + wh(on ? '✏️ مدّد ولا بدّل' : '➕ فترة', 'trPer1(' + q(F.c) + ')') + '</div>'
+            + '<div class="k"><div class="r"><b>🔁 الاستثناءات</b></div>' + (EX.map(function(i){ var e = exOf(F.c, i); return '<div class="r" style="padding:5px 0;"><b style="font-size:15px;">' + dL(i) + '</b><span class="s">' + (e.d ? IC[e.d] + ' ' + L1[e.d] : '🚫 بلا كار') + '</span><span onclick="trExDel(' + q(F.c) + ',' + q(i) + ')" style="color:#c62828;cursor:pointer;font-size:19px;">✕</span></div>'; }).join('') || '<div class="s">ما فماش</div>') + wh('➕ استثناء', 'trEx1(' + q(F.c) + ')') + '</div><div class="l">📅 الأسابيع الجاية</div>' + wkHTML(s, 10));
+    }
+    window.trAlt = function(c){ var s = kid(c), n = !s.trans.alt, u = {}; s.trans.alt = n; u[P + 'students/' + key(s) + '/trans/alt'] = n; if(n) rebuild(s, shf(mon(today()), 7), u); db.ref().update(u).then(function(){ toast(n ? '⇄ تشغّل — يتقلب من الأسبوع الجاي' : '✅ طفي التناوب'); drawK(); }).catch(err); };
+
+    /* ══ ⑬ 🚐 مركز النقل (الإدارة) ══ */
+    var HV = { v:'', wk:'', q:'' };
+    window.trHub = function(v, wk){ if(role() !== 'admin') return; css(); bind(); HV.v = v || 'home'; HV.wk = wk || ''; if(HV.v === 'plan' && !HV.wk) HV.wk = dow(today()) === 6 || dow(today()) === 0 ? shf(mon(today()), 7) : mon(today()); hub(0); };
+    window.trHubX = function(){ if(HV.v && HV.v !== 'home'){ HV.v = 'home'; return hub(0); } HV.v = ''; var x = E('trA'); if(x) x.remove(); };
+    function hub(keep){
+        if(!HV.v || role() !== 'admin') return; var x = E('trA'), sc = 0; if(!x){ x = document.createElement('div'); x.id = 'trA'; x.className = 'tp'; document.body.appendChild(x); } else if(keep) sc = x.scrollTop;
+        var h = '<div class="hd"><div><span onclick="trHubX()" style="font-size:30px;line-height:1;cursor:pointer;padding:0 4px;">›</span><div style="flex:1;"><div style="font-size:21px;font-weight:800;line-height:1.3;">' + ({ home:'🚐 النقل', plan:'🚌 مخطّط النقل', pick:'اختار الطفل' })[HV.v] + '</div><div style="font-size:14.5px;opacity:.93;">' + (HV.v === 'plan' ? rng(HV.wk, shf(HV.wk, 5)) : dL(today())) + '</div></div></div></div><div class="pw">' + (HV.v === 'plan' ? planH() : HV.v === 'pick' ? pickH() : homeH()) + '</div>';
+        if(keep && x._h === h) return; x._h = h; x.innerHTML = h; x.scrollTop = sc;
+    }
+    function drvs(){ var L = []; try{ L = (driversList || []).filter(function(d){ return d && d.phone; }); }catch(e){} if(!L.length && (S().busDriver || {}).phone) L = [S().busDriver]; return L; }
+    /* واتساب: الميساج يتحلّ مكتوب، الإدارة تضغط «إرسال» */
+    window.trWa = function(kd, i, n){
+        var d = drvs()[n || 0], tx; if(!d) return toast('⚠️ رقم السوّاق ناقص — زيدو من «🚚 السائقين»', '#e65100'); var ph = String(d.phone).replace(/\D/g, ''); if(ph.length === 8) ph = '216' + ph;
+        var D = kd === 'w' ? null : day(i), z = D && snap(D), L = kd === 'c' ? pend(i) : []; tx = kd === 'w' ? weekTxt(i) : kd === 'c' ? chTxt(i, L) : dayTxt(i); if(kd === 'c' && !L.length) return toast('ما فماش تبديل', '#5b667e');
+        var r = kd === 'w' ? { at:Date.now(), by:who() } : { g:z.g, b:z.b, at:Date.now(), by:who() }; X.sent[(kd === 'w' ? 'w_' : '') + i] = r; db.ref(T + '_trSent/' + (kd === 'w' ? 'w_' : '') + i).set(r).catch(function(){}); window.open('https://wa.me/' + ph + '?text=' + encodeURIComponent(tx), '_blank'); hub(1); homeC();
+    };
+    /* اللي مازال ما وصلش للسوّاق: لا قراه في تطبيقتو لا تبعث في واتساب */
+    function pend(i){ var a = X.ack[i], s = X.sent[i], l = a && (!s || a.at > s.at) ? a : s; return l ? diff(day(i), l) : []; }
+    function waB(kd, i, t, st){ var D = drvs(); return D.length > 1 ? D.map(function(d, n){ return B(t + ' — ' + esc(d.name || ''), 'trWa(\'' + kd + '\',' + q(i) + ',' + n + ')', st ? '#fff' : GR, st ? BL : '#fff', st ? WB : ''); }).join('') : B(t, 'trWa(\'' + kd + '\',' + q(i) + ')', st ? '#fff' : GR, st ? BL : '#fff', st ? WB : ''); }
+    function stL(i){ var a = X.ack[i], s = X.sent[i], L = a ? diff(day(i), a) : []; return '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;">' + (a ? '<span class="t ' + (L.length ? 'to' : 'tg') + '">' + (L.length ? '⏳ ما قراش التبديل' : '👀 قراه ' + (iso(new Date(a.at)) === today() ? '' : dS(iso(new Date(a.at))) + ' ') + HM(a.at)) + '</span>' : '<span class="t to">⏳ ما قراهش في تطبيقتو</span>') + (s ? '<span class="t tb">💬 تبعث ' + HM(s.at) + '</span>' : '') + '</div>'; }
+    function nextD(){ var n = shf(today(), 1), g = 0; while(off(n) && g++ < 40) n = shf(n, 1); return n; }
+    function cnt(D){ var a = 0, e = 0; D.no.forEach(function(x){ var w = noW(x); if(/🤒|🌞|🌙/.test(w)) a++; }); STU().forEach(function(s){ if(!s.archived && exOf(s.id, D.i)) e++; }); return '🚗 ' + D.go.length + ' الصباح • 🏠 ' + D.back.length + ' العشية' + (a ? ' • 🤒 ' + a : '') + (e ? ' • 🔁 ' + e : ''); }
+    function homeH(){
+        var i = today(), D = day(i), nx = nextD(), N = day(nx), h = '', W = asks('wait'), PN = pend(i), nw = shf(mon(i), 7), m = meta(nw);
+        if(!drvs().length) h += '<div class="n">⚠️ رقم تليفون السوّاق ناقص، ما ننجّموش نبعثولو في واتساب.' + B('🚚 زيدو', 'trHubX();trHubX();openDriversModal()', '#b7791f', '#fff') + '</div>';
+        h += W.map(function(a){ return '<div class="k" style="border:2px solid #f3cf7a;"><div class="r"><b>🙋 ' + esc(a.n) + '</b><span class="t to">يستنّى</span></div><div class="s">' + esc(askTxt(a)) + '</div><div style="display:flex;gap:7px;">' + B('✅ وافق', 'trAns(\'' + a.id + '\',1)', GR, '#fff', 'flex:1.3;') + wh('✏️ بدّل', 'trAns(\'' + a.id + '\',2)', 'flex:1;') + B('❌ لا', 'trAns(\'' + a.id + '\',0)', '#fff', RD, 'flex:.7;border:1.6px solid #c6282855;') + '</div></div>'; }).join('');
+        if(!D.off) h += '<div class="k"' + (PN.length ? ' style="border:2px solid #ffb74d;"' : '') + '><div class="r"><b>☀️ برنامج اليوم</b></div><div class="s">' + cnt(D) + '</div>' + PN.map(function(x){ return '<div style="font-size:14.8px;">' + (x.add ? '➕ ' : '➖ ') + esc(dTxt(x)) + '</div>'; }).join('') + stL(i) + (PN.length ? waB('c', i, '🔔 ابعث التبديل في واتساب') : '') + waB('d', i, '💬 ابعث برنامج اليوم', 1) + (D.no.length ? '<div class="s" style="margin-top:8px;">🚫 ' + D.no.map(function(x){ return esc(x.s.name) + ': ' + esc(noW(x)); }).join('<br>🚫 ') + '</div>' : '') + '</div>';
+        var P1 = X.sent[nx] ? pend(nx) : []; h += '<div class="k" style="border:2px solid #90caf9;"><div class="r"><b>🌙 برنامج ' + (nx === shf(i, 1) ? 'غدوة' : 'النهار الجاي') + '</b><span class="t tb">' + dL(nx) + '</span></div><div class="s">' + cnt(N) + '</div>' + stL(nx) + P1.map(function(x){ return '<div style="font-size:14.8px;">' + (x.add ? '➕ ' : '➖ ') + esc(dTxt(x)) + '</div>'; }).join('') + (P1.length ? waB('c', nx, '🔔 ابعث التبديل في واتساب') : '') + waB('d', nx, '💬 ابعثو للسوّاق في واتساب', P1.length) + '<div class="s" style="margin-top:7px;">في تطبيقتو يطلع وحدو مع ' + P0() + ' <span onclick="trHMs()" style="color:#1565c0;font-weight:700;cursor:pointer;">✏️ بدّل</span></div></div>';
+        h += '<div class="k"><div class="r"><b>📅 الأسبوع الجاي</b>' + (nWk(real(nw)) ? '<span class="t ' + (m && m.auto && !m.ok ? 'tv">🤖 تعمّر وحدو' : 'tg">✅ جاهز') + '</span>' : '<span class="t to">⏳ يتعمّر وحدو</span>') + '</div><div class="s">' + rng(nw, shf(nw, 5)) + '</div>' + chgW(nw) + (nWk(real(nw)) ? '<div style="display:flex;gap:7px;">' + (m && m.auto && !m.ok ? B('✅ باهي', 'trOkW(' + q(nw) + ')', GR, '#fff') : '') + wh('✏️ شوف و عدّل', 'trHub(\'plan\',' + q(nw) + ')') + '</div>' + waB('w', nw, '💬 ابعث الأسبوع للسوّاق' + (X.sent['w_' + nw] ? ' (تبعث ' + dS(iso(new Date(X.sent['w_' + nw].at))) + ')' : ''), 1) : '<div class="s" style="margin-top:5px;">من نهار ' + WD[((parseInt(S().wtRemindDay, 10) || 4) - 1) % 7] + ' يتحضّر من الأسبوع هذا، و إنت تعدّل.</div>') + '</div>';
+        return h + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">' + wh('🚌 مخطّط الأسبوع', 'trHub(\'plan\')', 'margin:0;') + wh('🔁 استثناء / 📆 فترة', 'trHub(\'pick\')', 'margin:0;') + wh('🖨️ ورقة اليوم', 'wtPrintDay()', 'margin:0;') + wh('🖨️ ورقة الأسبوع', 'wtPrintWeek()', 'margin:0;') + '</div>';
+    }
+    /* آش تبدّل بين الأسبوع هذا و الجاي */
+    function chgW(wk){ var a = real(shf(wk, -7)), b = real(wk), o = []; if(!nWk(b)) return ''; STU().forEach(function(s){ if(s.archived || !s.trans) return; var x = g1(a, s.id), y = g1(b, s.id), f = function(r){ var v = ''; WD.slice(0, 5).forEach(function(d){ v = v || norm(r && r[d]); }); return v; }, p = f(x), n = f(y); if(p && n && p !== n) o.push('🔄 ' + s.name + ': ' + L1[p] + ' ← ' + L1[n]); else if(!p && n && nWk(a)) o.push('🆕 ' + s.name + ': ' + L1[n]); else if(p && !n) o.push('🛑 ' + s.name + ': بلا نقل'); }); for(var k = 0; k < 6; k++) if(off(shf(wk, k))) o.push('🏖️ ' + dL(shf(wk, k)) + ': ' + off(shf(wk, k))); STU().forEach(function(s){ if(!s.archived && s.trans && s.trans.active && onBus(s, shf(wk, 4)) && !g1(b, s.id)) o.push('⚠️ ' + s.name + ': مشترك و ما عندوش أيّام'); }); return o.length ? '<div class="s" style="line-height:1.75;margin-top:4px;">' + o.map(esc).join('<br>') + '</div>' : ''; }
+    window.trOkW = function(wk){ db.ref(P + 'settings/weeklyTransportMeta/' + wk).update({ ok:1, okBy:who(), okAt:Date.now() }).then(function(){ toast('✅ مخطّط الأسبوع الجاي ثابت'); }).catch(err); };
+    window.trHMs = function(){ var v = prompt('برنامج غدوة يطلع للسوّاق مع (مثلاً 19:00)', P0()); if(v === null) return; var m = mins(v); if(m == null || m > 1439) return toast('⚠️ اكتب الوقت هكّا: 19:00', '#e65100'); db.ref(P + 'settings/trpHM').set(pad(Math.floor(m / 60)) + ':' + pad(m % 60)).then(function(){ toast('✅ تبدّل الوقت'); }).catch(err); };
+    function planH(){
+        var wk = HV.wk, cm = mon(today()), mx = '9999'; try{ mx = wtMaxMonday(); }catch(e){} var m = meta(wk), has = nWk(real(wk));
+        return '<div class="r" style="margin-bottom:9px;">' + (wk > shf(cm, -28) ? wh('› سابق', 'trHub(\'plan\',' + q(shf(wk, -7)) + ')', 'width:auto;margin:0;padding:7px 13px;') : '<span></span>') + '<div style="flex:1;text-align:center;"><span class="t ' + (wk === cm ? 'tb">الأسبوع هذا' : wk === shf(cm, 7) ? 'tg">الأسبوع الجاي' : 'to">' + (wk < cm ? 'فات' : 'من بعد')) + '</span></div>' + (wk < mx ? wh('موالي ‹', 'trHub(\'plan\',' + q(shf(wk, 7)) + ')', 'width:auto;margin:0;padding:7px 13px;') : '<span></span>') + '</div>'
+            + (has && m && m.auto && !m.ok ? '<div class="n"><b style="font-weight:800;">🤖 تعمّر وحدو من الأسبوع اللي قبلو</b>' + chgW(wk) + B('✅ باهي', 'trOkW(' + q(wk) + ')', GR, '#fff') + '</div>' : '')
+            + (has ? '' : '<div class="n">⏳ الأسبوع هذا مازال ما تعمّرش.' + (wk >= cm ? B('🤖 عمّرو توّا', 'trGenB(' + q(wk) + ')', '#5e35b1', '#fff') : '') + '</div>') + grid(wk) + '<div class="s" style="text-align:center;margin:-2px 0 8px;">اضغط على خانة باش تبدّلها، ولا على الاسم للتناوب و الفترة. كل تبديل يتسجّل وحدو.</div>'
+            + waB('w', wk, '💬 ابعث الأسبوع للسوّاق') + '<div style="display:flex;gap:8px;">' + wh('🖨️ الورقة', 'wtPrintWeek(' + q(wk) + ')') + wh('📤 الورقة صورة', 'wtShareWeek(' + q(wk) + ')') + '</div>' + (has && wk > cm ? B('🤖 عاود عمّرو من الأسبوع اللي قبلو', 'trGenB(' + q(wk) + ',1)', '#fff', '#5e35b1', 'border:1.6px solid #5e35b155;') : '');
+    }
+    window.trGenB = function(wk, re){ var d = gen(wk), u = {}; if(!nWk(d)) return toast('⚠️ ما لقيتش أسبوع قبلو ننسخو منو — عمّر الخانات', '#e65100'); if(re && !confirm('يتعاود الأسبوع الكل من اللي قبلو. تبديلاتك في الأسبوع هذا يتنحّاو. نكمّلو؟')) return; u[P + 'settings/weeklyTransport/' + wk] = d; u[P + 'settings/weeklyTransportMeta/' + wk] = { auto:1, at:Date.now(), by:'🤖' }; db.ref().update(u).then(function(){ toast('🤖 تعمّر'); }).catch(err); };
+    function pickH(){ var L = kidsW(mon(today())).concat(kidsW(shf(mon(today()), 7))).filter(function(s, n, a){ return a.indexOf(s) === n; }); return L.map(function(s){ var p = perOf(s), on = p && p.end >= today(); return '<div class="k" onclick="trKid(' + q(s.id) + ')" style="cursor:pointer;"><div class="r"><b>' + esc(s.name) + '</b>' + (on ? '<span class="t tv">📆 حتى ' + dS(p.end) + '</span>' : s.trans.alt ? '<span class="t tv">⇄ تناوب</span>' : '') + '<span style="color:#bbb;">‹</span></div></div>'; }).join('') || '<div class="k">ما فماش أطفال في النقل</div>'; }
+    window.openWeeklyTransport = function(wk){ window.trHub('plan', wk ? mon(wk) : ''); };
+
+    /* كارت في رئيسية الإدارة */
+    function homeC(){
+        var hb = E('homeAlerts'), c = E('trHomeC'), h = ''; if(role() !== 'admin' || !hb || !RDY){ if(c) c.remove(); return; } css();
+        var i = today(), L = pend(i), W = asks('wait').length, nx = nextD(), late = HM() >= P0() && !X.sent[nx] && !X.ack[nx], P1 = HM() >= P0() ? pend(nx) : [], N = late ? day(nx) : null; if(N && !N.go.length && !N.back.length) late = false;
+        if(W) h += '<div class="r" onclick="trHub()" style="cursor:pointer;"><b style="font-size:16px;">🙋 ' + W + ' طلب نقل يستنّى</b><span class="t to">قرّر ‹</span></div>';
+        if(L.length) h += '<div onclick="trHub()" style="cursor:pointer;"><b style="font-weight:800;font-size:16px;">🔔 تبدّل النقل اليوم — السوّاق مازال ما قراش</b>' + L.map(function(x){ return '<div style="font-size:14.8px;">' + (x.add ? '➕ ' : '➖ ') + esc(dTxt(x)) + '</div>'; }).join('') + '</div>' + waB('c', i, '💬 ابعث التبديل في واتساب');
+        if(late) h += '<div class="r" onclick="trHub()" style="cursor:pointer;' + (h ? 'margin-top:10px;' : '') + '"><b style="font-size:16px;">🌙 برنامج ' + dL(nx) + ' جاهز<div class="s" style="font-weight:500;">' + cnt(N) + '</div></b></div>' + waB('d', nx, '💬 ابعثو للسوّاق'); else if(P1.length) h += '<div style="margin-top:8px;"><b style="font-weight:800;font-size:16px;">🔔 تبدّل برنامج ' + dL(nx) + '</b>' + P1.map(function(x){ return '<div style="font-size:14.8px;">' + (x.add ? '➕ ' : '➖ ') + esc(dTxt(x)) + '</div>'; }).join('') + '</div>' + waB('c', nx, '💬 ابعث التبديل');
+        if(!h){ if(c) c.remove(); return; } if(!c){ c = document.createElement('div'); c.id = 'trHomeC'; c.className = 'tp'; c.style.cssText = 'max-width:650px;margin:12px auto;background:#fff;border:2px solid #90caf9;border-radius:17px;padding:12px 14px;'; } if(c.parentNode !== hb) hb.insertBefore(c, hb.firstChild); if(c._h !== h){ c._h = h; c.innerHTML = h; }
+    }
+
+    /* ══ ⑭ 👨‍👩‍👧 الوليّ ══ */
+    window.trParCard = function(s){
+        var t = s.trans || {}; if(!t.active || role() !== 'parent') return ''; css(); var i = today(), g = leg(s, i, 'go'), b = leg(s, i, 'back'), pk = g1(X.pk[i], s.id), A = asks().filter(function(a){ return String(a.cid) === String(s.id) && (a.st === 'wait' || Date.now() - (a.rat || 0) < 3 * 864e5); }), p = perOf(s), on = p && p.end >= i, bk = b && b.on && !(g1(X.log, s.id) || {}).leftNursery, R = mins(t.ret), h = '';
+        var sr = function(ic, tx, l){ return l ? '<div class="r" style="padding:4px 0;"><b style="font-size:16px;">' + ic + ' ' + tx + '</b>' + (l.on ? '<span class="s" style="font-weight:700;">' + esc(tx === 'الصباح' ? t.depart || '' : t.ret || '') + '</span>' : tag(l.w, l.c)) + '</div>' : ''; };
+        h += '<div class="k"><div class="r"><b>🚌 اليوم — ' + dL(i) + '</b></div>' + (off(i) ? '<div class="s">🏖️ ' + esc(off(i)) + ' — ما فماش نقل</div>' : g || b ? sr('🚗', 'الصباح', g) + sr('🏠', 'العشية', b) : '<div class="s">ما عندوش كار اليوم</div>')
+            + (pk && pk.src === 'parent' ? '<div class="n" style="margin:8px 0 0;">👍 السوّاق يعلم اللي إنت تاخذ' + gT(s, 'و', 'ها') + ' اليوم.' + wh('↩️ بدّلت رايي — يرجع للكار', 'trHeUn(' + q(s.id) + ')') + '</div>' : bk && (R == null || mins(HM()) < R - 5) ? B('🙋 نجي ناخذ' + gT(s, 'و', 'ها') + ' أنا اليوم', 'trHe(' + q(s.id) + ')', BL, '#fff', 'padding:13px;') : '') + '</div>';
+        h += A.map(function(a){ return '<div class="k" style="border-right:5px solid ' + (a.st === 'ok' ? GR : a.st === 'no' ? RD : '#f3a712') + ';"><div class="s"><b style="font-weight:800;color:#26323f;">' + (a.st === 'ok' ? '✅ الإدارة وافقت' : a.st === 'no' ? '❌ الإدارة ما وافقتش' : '⏳ طلبك عند الإدارة') + '</b><br>' + esc(askTxt(a)) + '</div></div>'; }).join('');
+        var wd = function(wk, lb){ var o = ''; for(var n = 0; n < 6; n++){ var d = shf(wk, n), v = dirD(s, d), e = exOf(s.id, d), f = off(d); if(!v && !e) continue; if(d < i) continue; if(d === i && pk && v === 'back'){ o += '<div class="r" style="padding:6px 0;border-top:1px dashed #dfe3ec;"><b style="font-size:15.5px;">' + dL(d) + ' • اليوم</b><span class="t to">👨‍👩‍👧 معاك</span></div>'; continue; } o += '<div class="r" style="padding:6px 0;border-top:1px dashed #dfe3ec;"><b style="font-size:15.5px;">' + dL(d) + (d === i ? ' • اليوم' : '') + '</b>' + (f ? '<span class="t to">🏖️ ' + esc(f) + '</span>' : (e ? '<span class="t tv">🔁 تبدّل</span>' : '') + '<span class="s" style="font-weight:700;">' + (v ? (hs(v, 'go') ? '🚗 ' + esc(t.depart || 'ذهاب') : '') + (v === 'both' ? ' • ' : '') + (hs(v, 'back') ? '🏠 ' + esc(t.ret || 'إياب') : '') : '🚫 بلا كار') + '</span>') + '</div>'; } return o ? '<div class="k"><div class="r"><b>' + lb + '</b><span class="s">' + rng(wk, shf(wk, 4)) + '</span></div>' + o + '</div>' : ''; };
+        var cm = mon(i), nw = shf(cm, 7); h += wd(cm, '📅 الأسبوع هذا') + (nWk(S().weeklyTransport && S().weeklyTransport[nw]) || g1((S().weeklyTransport || {})[nw], s.id) ? wd(nw, '📅 الأسبوع الجاي') : '');
+        if(on || t.alt) h += '<div class="k"><div class="r"><b>' + (on ? '📆 ' + IC[p.d] + ' ' + LB[p.d] : '⇄ نقل بالتناوب') + '</b></div><div class="s">' + (on ? rng(p.from, p.end) + '، و بعد ' + (t.alt ? 'تناوب' : 'النظام العادي') : 'أسبوع 🚗 ذهاب، أسبوع 🏠 إياب') + '</div>' + wh('👀 الأسابيع الجاية بالتواريخ', 'trPW(' + q(s.id) + ')') + '</div>';
+        return '<div class="tp">' + h + '<div style="display:flex;gap:8px;">' + wh('🔁 نبدّل نهار', 'trEx1(' + q(s.id) + ')', 'margin:0;') + wh('📆 نبدّل لفترة', 'trPer1(' + q(s.id) + ')', 'margin:0;') + '</div><div class="s" style="text-align:center;margin:7px 0 12px;">يتبدّل كي الإدارة توافق</div></div>';
+    };
+    window.trPW = function(c){ var s = kid(c); if(s) sheet(hdS('📅 نقل ' + esc(s.name), 'الأسابيع الجاية') + wkHTML(s, 10)); };
+
+    /* ══ ⑮ الحلقة ══ */
+    var RDY = 0, CT = 0;
+    function chg(){ if(!RDY) RDY = Date.now(); clearTimeout(CT); CT = setTimeout(tick, 120); }
+    var PV = '';
+    function tick(){
+        try{
+            bind(); var r = role(); if(!r){ return; }
+            if(r === 'driver'){ drv(); autoAck(); }
+            else if(r === 'staff') staff();
+            else if(r === 'admin'){ auto(); homeC(); if(E('trA') && !E('trS')) hub(1); }
+            else if(r === 'parent'){ var k = JSON.stringify([X.ex, X.pk, X.ask, X.att, X.log, X.half, X.ret, HM() >= '17:00']); if(k !== PV){ PV = k; if(E('parentApp') && window._parentView === 'trans' && typeof window.renderParentApp === 'function') window.renderParentApp(); } }
+        }catch(e){ if(!X.er){ X.er = 1; console.error('trp', e); } }
+    }
+    setInterval(tick, 2500);
 })();
 </script>
 <!-- ══ 📚 المحفوظات v3 = v2 + ☁️ mp3 و الأفيشات على Cloudinary • 📝 محفوظة/نصّ • 🎭 مسرحية (الأدوار، الجمل، 🎬 التمرين، 🙈 الكلمات المخبّية، 👗 اللبسة و معلومها في الإضافات، 🎉 الحفل، 📺 التلفاز، 📅 التمارين) — تتحطّ فوق v2 و v1 و توقّفهم ══ -->
@@ -80089,7 +80600,7 @@ function printAugustList() {
     /* ══ ① الأنواع: الأيقونة، الإسم، القسم (1 قرار • 2 متابعة اليوم • 3 للعلم) ══ */
     var TY = {
         meal:['🍽️','حجوزات الوجبات',1], sat:['🗓️','حجز السبت',1], appt:['📅','طلبات المواعيد',1], tool:['🧰','طلبات الأدوات',1], pod:['📸','صورة اليوم',1],
-        'g:adv':['💵','طلبات التسبقة',1], 'g:badDebt':['⚠️','ديون مشكوك فيها',1], 'g:payLate':['💰','معاليم متأخرة',1], 'g:docPhone':['📞','رقم الطبيبة',1], 'g:projC':['🏆','تتويج المشاريع',1], 'g:projQ':['🙋','جذاذات المشاريع',1], 'g:rcpReq':['🧾','طلب وصل ورقة',1], 'g:proj':['🗓️','روزنامة المشاريع',1],
+        'g:adv':['💵','طلبات التسبقة',1], 'g:badDebt':['⚠️','ديون مشكوك فيها',1], 'g:payLate':['💰','معاليم متأخرة',1], 'g:docPhone':['📞','رقم الطبيبة',1], 'g:projC':['🏆','تتويج المشاريع',1], 'g:trAsk':['🚐','طلبات تبديل النقل',1], 'g:trPk':['👨‍👩‍👧','تبديلات الكار اليوم',2], 'g:projQ':['🙋','جذاذات المشاريع',1], 'g:rcpReq':['🧾','طلب وصل ورقة',1], 'g:proj':['🗓️','روزنامة المشاريع',1],
         med:['💊','أدوية اليوم',2], abs:['🤒','الغيابات',2], trans:['🚌','النقل',2],
         'g:attLate':['⏰','الحضور',2], 'g:absHalf':['🌓','غياب نصّ نهار',2], 'g:attFix':['🗑️','تبديلات الحضور',2], 'g:med':['💊','الدواء اللي تعطى',2],
         'g:stock':['📦','المخزون',2], 'g:urgent':['🚨','عاجل',2], 'g:mahf':['📚','المحفوظات',2], 'g:projW':['📦','وسائل المشاريع',2],
@@ -80206,7 +80717,7 @@ function printAugustList() {
                 var x = N[id]; if(!x || x.seen || x.resolved || COVERED[x.type]) return;
                 var k = 'gen_' + id + (x.type === 'absHalf' ? '_' + (x.ts || 0) : ''); if(acked(k)) return;
                 var ty = TY['g:' + x.type] ? 'g:' + x.type : 'g:other';
-                add({ k:k, ty:ty, ack:1, gid:id, noIc:1, acts:x.type === 'badDebt' ? [['📂 افتح', 'bdOpen()', '#fff3e0', '#e65100']] : /^proj[CWQ]?$/.test(x.type) ? [x.go && /^\d{4}(\|[^|'\x22\\<>]+){1,2}$/.test(x.go) ? [x.go.split('|')[2] ? '🏆 شوف و قرّر' : x.type === 'projQ' ? '🙋 شوف و قرّر' : '📦 شوف الوسائل', 'projGo(\'' + x.go.split('|').join('\',\'') + '\')', '#e8eaf6', '#26327A'] : ['🗓️ افتح الروزنامة', 'projOpen()', '#e8eaf6', '#26327A']] : x.type === 'rcpReq' ? [['🖨️ اطبع الوصل', 'rcpReq(\'' + String(id).replace(/[^\w\-]/g, '') + '\')', '#f3e5f5', '#6a1b9a']] : x.type === 'prepLate' ? [['📒 شوف', 'prepLog()', '#fff8e1', '#8d6e00']] : x.type === 'menuRem' ? [['📋 كمّل البرنامج', "openMenuPro(menuNextMon())", '#fff3e0', '#e65100']] : x.type === 'payLate' ? [['📂 افتح', 'payDash()', '#fff3e0', '#e65100']] : null, who:plain(x.title || ''), title:esc(x.title || 'إشعار'), body:esc(x.body || ''), ts:x.ts || 0 });
+                add({ k:k, ty:ty, ack:1, gid:id, noIc:1, acts:x.type === 'badDebt' ? [['📂 افتح', 'bdOpen()', '#fff3e0', '#e65100']] : /^tr(Ask|Pk)$/.test(x.type) ? [['🚐 افتح النقل', 'trHub()', '#e3f2fd', '#1565c0']] : /^proj[CWQ]?$/.test(x.type) ? [x.go && /^\d{4}(\|[^|'\x22\\<>]+){1,2}$/.test(x.go) ? [x.go.split('|')[2] ? '🏆 شوف و قرّر' : x.type === 'projQ' ? '🙋 شوف و قرّر' : '📦 شوف الوسائل', 'projGo(\'' + x.go.split('|').join('\',\'') + '\')', '#e8eaf6', '#26327A'] : ['🗓️ افتح الروزنامة', 'projOpen()', '#e8eaf6', '#26327A']] : x.type === 'rcpReq' ? [['🖨️ اطبع الوصل', 'rcpReq(\'' + String(id).replace(/[^\w\-]/g, '') + '\')', '#f3e5f5', '#6a1b9a']] : x.type === 'prepLate' ? [['📒 شوف', 'prepLog()', '#fff8e1', '#8d6e00']] : x.type === 'menuRem' ? [['📋 كمّل البرنامج', "openMenuPro(menuNextMon())", '#fff3e0', '#e65100']] : x.type === 'payLate' ? [['📂 افتح', 'payDash()', '#fff3e0', '#e65100']] : null, who:plain(x.title || ''), title:esc(x.title || 'إشعار'), body:esc(x.body || ''), ts:x.ts || 0 });
             });
         }catch(e){}
 
@@ -96006,8 +96517,9 @@ function printAugustList() {
             });
             var tr = s.trans || {}, bus = '';
             if(tr.active){
-                var mine = plan[s.id] || plan[String(s.id)];
-                if(mine && !mine[dn]) bus = '🚌 ما عندوش كار ' + DN[dow(next)];
+                var mine = plan[s.id] || plan[String(s.id)], dx = window.trDir ? window.trDir(s.id, next) : null;
+                if(dx === 'back') bus = '🚌 الكار العشية برك' + (tr.ret ? ' مع ' + esc(tr.ret) : '');
+                else if(dx === '' || (dx === null && mine && !mine[dn])) bus = '🚌 ما عندوش كار ' + DN[dow(next)];
                 else bus = '🚌 الكار' + (tr.depart ? ' يتعدّى مع ' + esc(tr.depart) : ' كالعادة');
             }
             return { s:s, meals:meals, bus:bus };
@@ -96325,7 +96837,7 @@ function printAugustList() {
         } else {
             var wk = ''; try{ wk = getMonday(new Date(next + 'T12:00:00')); }catch(e){}
             var plan = ((S().weeklyTransport || {})[wk]) || {}, dn = DN[dow(next)];
-            var nk = stuAll().filter(function(s){ return s.trans && s.trans.active && (!(plan[s.id] || plan[String(s.id)]) || (plan[s.id] || plan[String(s.id)])[dn]); }).length;
+            var nk = window.trDay ? (function(D){ var o = {}; D.go.concat(D.back).forEach(function(x){ o[x.s.id] = 1; }); return Object.keys(o).length; })(window.trDay(next)) : stuAll().filter(function(s){ return s.trans && s.trans.active && (!(plan[s.id] || plan[String(s.id)]) || (plan[s.id] || plan[String(s.id)])[dn]); }).length;
             txt = '🚌 ما فماش جولة اليوم • ' + dLbl(next) + ': ' + nk + ' طفل في الكار';
         }
         var h = '<b style="font-size:15px;">' + ico(theme(c).e, 18) + ' ' + esc(c.name) + '</b><div style="font-size:13px;margin-top:4px;">' + txt + '</div>';
