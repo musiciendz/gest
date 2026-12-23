@@ -29555,7 +29555,7 @@ function adminLogout(){
     }, 15000);
 
     function showStuck(title, msg){
-        if(document.getElementById('pStuckBox')) return;
+        if(document.getElementById('pStuckBox') || document.getElementById('tvApp')) return;
         var app=document.getElementById('parentApp'); if(!app) return;
         var d=document.createElement('div'); d.id='pStuckBox';
         d.style.cssText='position:fixed;bottom:24px;left:16px;right:16px;max-width:420px;margin:0 auto;background:#fff;border:2px solid #ffcdd2;border-radius:18px;padding:18px;text-align:center;z-index:2147483400;box-shadow:0 10px 30px rgba(0,0,0,.2);font-family:Cairo;';
@@ -29666,6 +29666,7 @@ function adminLogout(){
 
     function stuckMsg(err){
         if(document.getElementById('uStuckBox')) return;
+        if(document.getElementById('tvApp')) return;   /* 23/12: التلفاز ما عندوش لمس — الرسالة كانت تقعد فوق الأفيشات ديما (التلفاز ما يحتاجش قائمة الأطفال باش يخدم) */
         var d=document.createElement('div'); d.id='uStuckBox';
         d.style.cssText='position:fixed;bottom:24px;left:16px;right:16px;max-width:420px;margin:0 auto;background:#fff;border:2px solid #ffcdd2;border-radius:18px;padding:18px;text-align:center;z-index:2147483400;box-shadow:0 10px 30px rgba(0,0,0,.22);font-family:Cairo;direction:rtl;';
         var code=(err&&(err.code||err.message))||'';
@@ -64620,6 +64621,27 @@ function boot(){
         lastHb = Date.now();
         try{ db.ref(P + 'tah/_tv/' + uid()).set({ at:Date.now(), w:window.innerWidth, h:window.innerHeight, cv:chromeV(), inset:!noInset(), ar:!noAR(), compat:noInset() || noAR(), ua:String(navigator.userAgent || '').slice(0, 160) }).catch(function(){}); }catch(e){}
     }
+    /* 🎛️ 23/12 التحكّم عن بعد: الإدارة تبعث أمر ← التلفاز يعملو (أمر جديد برك: بعد ما تحلّت الشاشة و عمرو أقلّ من دقيقتين) */
+    var T0 = Date.now(), cmdB = false, cmdDone = 0;
+    function bindCmd(){
+        if(cmdB || !isTv() || !uid()) return; cmdB = true;
+        try{ db.ref(P + 'tah/_tvx/cmd').on('value', function(s){
+            var v = s.val(); if(!v || !v.at || v.at === cmdDone || v.at < T0 || Date.now() - v.at > 120000 || (v.to && v.to !== uid())) return; cmdDone = v.at;
+            try{ localStorage.setItem('pdTvWhy', 'cmd'); }catch(e){}
+            db.ref(P + 'tah/_tvx/ack/' + uid()).set({ at:v.at, op:v.op, ok:Date.now() }).catch(function(){}).then(function(){
+                setTimeout(function(){ if(v.op === 'clean') location.replace('tv.html'); else location.reload(); }, 400);
+            });
+        }, function(){ cmdB = false; }); }catch(e){ cmdB = false; }
+    }
+    window.tvCmd = function(op){
+        if(!window._isAdmin) return;
+        var ks = Object.keys(TVS), on = ks.filter(function(k){ return Date.now() - (TVS[k].at || 0) < 3 * 60000; });
+        if(!on.length && !confirm('📺 التلفاز ما بعثش إشارة من مدّة — يمكن طافي ولّا بلا إنترنت. نبعثو الأمر و يتنفّذ كي يرجع (في دقيقتين)؟')) return;
+        db.ref(P + 'tah/_tvx/cmd').set({ op:op, at:Date.now(), by:(typeof whoName === 'function' ? whoName() : '') || 'الإدارة' }).then(function(){
+            var d = document.createElement('div'); d.style.cssText = 'position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:2147483647;background:#1565c0;color:#fff;padding:12px 20px;border-radius:14px;font-family:Cairo,sans-serif;font-weight:900;';
+            d.textContent = op === 'clean' ? '🧹 التلفاز ينظّف و يتحلّ من جديد (قريب 15 ثانية)' : '🔄 التلفاز يتحدّث توّا (قريب 10 ثواني)'; document.body.appendChild(d); setTimeout(function(){ d.remove(); }, 4000);
+        }).catch(function(){ alert('❌ الأمر ما تبعثش — ثبّت الإنترنت'); });
+    };
     var TVS = {}, tvb = false;
     function bindTv(){ if(tvb || !window._isAdmin || !uid()) return; tvb = true; try{ db.ref(P + 'tah/_tv').on('value', function(s){ TVS = s.val() || {}; }, function(){}); }catch(e){} }
     function line(r){
@@ -64631,21 +64653,29 @@ function boot(){
         var ks = Object.keys(TVS), t = ks.length ? ks.map(function(k){ return line(TVS[k]); }).join('<br>') : '📺 التلفاز ما بعثش إشارة بعد (يلزم يكون شاعل بالنسخة الجديدة)';
         var el = E('tvcInfo');
         if(!el){ var host = m.querySelector('div[style*="padding:16px"]') || m.firstElementChild; if(!host) return; el = document.createElement('div'); el.id = 'tvcInfo'; el.style.cssText = 'background:#ede7f6;border:2px solid #d1c4e9;border-radius:12px;padding:9px 12px;margin-bottom:12px;font-family:Cairo,sans-serif;direction:rtl;font-size:12.5px;font-weight:900;color:#4527a0;line-height:1.8;'; host.insertBefore(el, host.firstChild); }
-        if(el.innerHTML !== t) el.innerHTML = t;
+        t += '<div style="display:flex;gap:6px;margin-top:8px;"><button type="button" onclick="tvCmd(\'reload\')" style="flex:1;background:#1565c0;color:#fff;border:none;border-radius:10px;padding:9px;font-family:Cairo;font-weight:900;cursor:pointer;">🔄 حدّث الشاشة عن بعد</button><button type="button" onclick="tvCmd(\'clean\')" style="flex:1;background:#fff;color:#4a148c;border:2px solid #d1c4e9;border-radius:10px;padding:9px;font-family:Cairo;font-weight:900;cursor:pointer;">🧹 نظّف و حلّ من جديد</button></div>';
+        if(el._t !== t){ el._t = t; el.innerHTML = t; }
     }
     /* الإدارة: كارت كي التلفاز يطفى في وقت الخدمة (الإثنين→السبت، 8:00→17:00، موش في العطل) */
     function homeCard(){
         var hb = E('homeAlerts'), px = E('hxTv'); if(!hb || !window._isAdmin) return;
         var d = new Date(), hr = d.getHours() + d.getMinutes() / 60, iso = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
         var off = (S().holidays || []).some(function(x){ return x && x.date === iso; });
-        var late = Object.keys(TVS).filter(function(k){ return Date.now() - (TVS[k].at || 0) > 15 * 60000; });
-        var t = (d.getDay() !== 0 && hr >= 8 && hr < 17 && !off && late.length) ? '📺 التلفاز ما بعثش إشارة من ' + hm(TVS[late[0]].at) + ' — ثبّت إلّي شاعل و متّصل بالإنترنت' : '';
+        var late = Object.keys(TVS).filter(function(k){ return Date.now() - (TVS[k].at || 0) > 10 * 60000; });
+        var work = d.getDay() !== 0 && hr >= 8 && hr < 17 && !off;
+        var t = (work && late.length) ? '📺 التلفاز ما بعثش إشارة من ' + hm(TVS[late[0]].at) + ' — ثبّت إلّي شاعل و متّصل بالإنترنت' : '';
+        /* 🔔 23/12: إشعار في الجرس مرّة وحدة كي يطيح (أكثر من 10 دقايق في وقت الخدمة) و مرّة كي يرجع */
+        Object.keys(TVS).forEach(function(k){
+            var r = TVS[k], dn = Date.now() - (r.at || 0) > 10 * 60000, R0 = db.ref(P + 'tah/_tvx/down/' + k);
+            if(dn && work) R0.transaction(function(x){ return x && x.at === r.at ? undefined : { at:r.at, n:Date.now() }; }).then(function(res){ if(res && res.committed) db.ref(P + 'adminNotifs').push({ type:'tv', title:'📺 التلفاز طاح', body:'آخر إشارة ' + hm(r.at) + ' — ثبّت الضوء و الإنترنت متاع الـbox', ts:Date.now(), seen:false }).catch(function(){}); }).catch(function(){});
+            else if(!dn) R0.transaction(function(x){ return x ? null : undefined; }).then(function(res){ if(res && res.committed && !res.snapshot.exists()) db.ref(P + 'adminNotifs').push({ type:'tv', title:'📺 التلفاز رجع ✅', body:'رجع يخدم مع ' + hm(r.at), ts:Date.now(), seen:false }).catch(function(){}); }).catch(function(){});
+        });
         if(!t){ if(px) px.remove(); return; }
         if(!px){ px = document.createElement('div'); px.id = 'hxTv'; hb.appendChild(px); }
         if(px.textContent === t) return;
         px.textContent = t; px.style.cssText = 'max-width:650px;margin:12px auto;background:#fff3e0;border:2px solid #ffcc80;border-radius:16px;padding:12px 15px;font-family:Cairo,sans-serif;direction:rtl;font-weight:900;color:#e65100;font-size:13.5px;';
     }
-    setInterval(function(){ try{ heartbeat(); }catch(e){} try{ bindTv(); adminInfo(); }catch(e){} }, 3000);
+    setInterval(function(){ try{ heartbeat(); bindCmd(); }catch(e){} try{ bindTv(); adminInfo(); }catch(e){} }, 3000);
     setInterval(function(){ try{ homeCard(); }catch(e){} }, 30000);
 })();
 </script>
@@ -82633,6 +82663,7 @@ function printAugustList() {
         LS('pdTvUid', uid()); try{ LS('pdTvInfo', JSON.stringify(window._tvInfo || {})); }catch(e){}
         var why = LS('pdTvWhy'), hb = +LS('pdTvHb') || 0, bye = +LS('pdTvBye') || 0, day = LS('pdTvDay') || '', now = Date.now(), txt;
         if(why === 'night') txt = ['night', '🌙 تنظيف الذاكرة متاع الليل'];
+        else if(why === 'cmd') txt = ['cmd', '🎛️ تحديث عن بعد (من الإدارة)'];
         else if(!hb) txt = ['start', '▶️ أوّل تشغيل'];
         else if(bye && bye >= hb - 2000){
             if(/[?&]v=/.test(location.search) && LS('pdTvV') !== location.search) txt = ['ver', '✨ نسخة جديدة'];
@@ -94877,7 +94908,7 @@ function printAugustList() {
                 while((n = w.nextNode())) L.push(n);
                 L.forEach(function(x){ var p = x.parentNode; if(p && /^(SCRIPT|STYLE|TEXTAREA)$/.test(p.nodeName)) return; x.nodeValue = x.nodeValue.replace(/Les Petits Anges/g, NAME_LAT); });
             }catch(e){}
-        }, Math.max(250, 2000 - (Date.now() - nmLast)));
+        }, Math.max(250, (document.getElementById('tvApp') ? 60000 : 2000) - (Date.now() - nmLast)));   /* 📺 23/12: التلفاز — مرّة في الدقيقة برك (الساعة و الشريط يبدّلو النصّ كل ثانية) */
     }
 
     /* ══ الحلقة ══ */
@@ -98923,7 +98954,7 @@ function printAugustList() {
             if(i === today()) await absCheck(s, cid, i, hm);
             if(fresh){
                 once(H + 'day/' + i + '/' + cid + '/nIn', function(){ try{ pushParentNotif(famOf(s), '✅ وصول ' + (s.name || '') + ' للروضة', '🕒 ' + hm + ' — نهارك زين 🌸', '🏫'); }catch(e){} });
-                try{ var ph = kidPh(s); db.ref(P + 'tah/_tvx/hello').set({ n:s.name || '', f:first(s.name), id:cid + '_' + ts, at:Date.now(), p:(ph && s.photoConsent === 'all') ? ph.replace('/upload/', '/upload/c_fill,g_face,w_360,h_360,q_auto/') : null }); }catch(e){}
+                try{ var ph = tvPh(s); db.ref(P + 'tah/_tvx/hello').set({ n:s.name || '', f:first(s.name), id:cid + '_' + ts, at:Date.now(), p:(ph && tvOk(s)) ? ph : null }); }catch(e){}
             }
             return;
         }
@@ -98934,7 +98965,10 @@ function printAugustList() {
             if(fresh) once(H + 'day/' + i + '/' + cid + '/nOut', function(){ try{ pushParentNotif(famOf(s), '👋 خروج ' + (s.name || '') + ' من الروضة', '🕒 ' + hm + ' — بالسلامة 🌸', '🏠'); }catch(e){} });
         }
     }
+    /* 23/12: الصورة القديمة (data:image) تتعدّى زادا كان موش ثقيلة • الموافقة: «الكلّ» ولّا ما تعمّرتش (المرسّمين قبل 13/10 يتحسبو موافقين) — «لعايلتو برك» و «لا» ما يطلعوش على التلفاز */
     function kidPh(s){ var p = ''; try{ p = (typeof photoOf === 'function') ? photoOf(s) : (s.photo || ''); }catch(e){} return /^https:\/\/res\.cloudinary\.com\//.test(p || '') ? p : ''; }
+    function tvPh(s){ var p = ''; try{ p = String(((typeof photoOf === 'function') ? photoOf(s) : s.photo) || ''); }catch(e){} if(/^https:\/\/res\.cloudinary\.com\//.test(p)) return p.replace('/upload/', '/upload/c_fill,g_face,w_360,h_360,q_auto/'); return /^data:image\//.test(p) && p.length < 200000 ? p : ''; }
+    function tvOk(s){ var c = s && s.photoConsent; return c === 'all' || (!c && !(s && s.rights === false)); }
     /* علامة وحدة برك (حتّى كان زوز كمبيوترات) */
     function once(path, fn){ return db.ref(path).transaction(function(v){ return v ? undefined : Date.now(); }).then(function(r){ if(r && r.committed) fn(); }).catch(function(){}); }
     async function attIn(s, cid, i, hm, ts){
