@@ -97249,7 +97249,7 @@ function printAugustList() {
             document.addEventListener('visibilitychange', vis);
             v._rec = 1; v.muted = !!mus; try{ v.currentTime = 0; }catch(e){}
             c.drawImage(v, 0, 0, W, H); if(!noSt) stampOn(c, W, H, lg, lab, ds);
-            rec.start(1000); if(ms) try{ ms.start(0); }catch(e){} go(); draw();
+            rec.start(); if(ms) try{ ms.start(0); }catch(e){} go(); draw();   /* 🍏 23/12: بلا تقطيع كل ثانية — الآيفون كان يخرّج كان أوّل ثانية من الفيديو */
         });
     }
     function uploadX(blob, kind, prog, cb){
