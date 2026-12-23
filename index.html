@@ -97232,11 +97232,18 @@ function printAugustList() {
             rec.ondataavailable = function(e){ if(e.data && e.data.size) ch.push(e.data); };
             rec.onstop = function(){ st.getTracks().forEach(function(t){ t.stop(); }); cv.width = cv.height = 0; if(drop) return; var b = new Blob(ch, { type:String(rec.mimeType || mt || 'video/mp4').split(';')[0] }); if(b.size) res(b); else rej('rec'); };
             var lastT = -1, lastAt = Date.now();
+            var finish = function(){ if(done) return; off(); try{ v.pause(); }catch(e){} setTimeout(function(){ try{ rec.stop(); }catch(e){ rej('stop'); } }, 250); };
             var draw = function(){ if(done) return; if(live && !live()) return kill('x');
                 /* ⏱️ 23/12: الفيديو واقف أكثر من 12 ثانية ← نوقفو و نقولو (قبل كان يقعد يستنّى ديما) */
-                if(v.currentTime !== lastT){ lastT = v.currentTime; lastAt = Date.now(); } else if(!v.paused && document.visibilityState === 'visible' && Date.now() - lastAt > 12000) return kill('stall'); try{ c.drawImage(v, 0, 0, W, H); if(!noSt) stampOn(c, W, H, lg, lab, ds); }catch(e){}
+                if(v.currentTime !== lastT){ lastT = v.currentTime; lastAt = Date.now(); }
+                else if(!v.paused && document.visibilityState === 'visible'){
+                    var idle = Date.now() - lastAt, pr = v.duration ? v.currentTime / v.duration : 0;
+                    /* 🍏 الآيفون: يوصل للآخر و ما يقولش «وفى» ← نعتبروه وفى */
+                    if((v.duration && v.duration - v.currentTime < 0.6 && idle > 1200) || (pr > 0.9 && idle > 3000)) return finish();
+                    if(idle > 12000) return kill('stall');
+                } try{ c.drawImage(v, 0, 0, W, H); if(!noSt) stampOn(c, W, H, lg, lab, ds); }catch(e){}
                 if(mg && v.duration && v.duration - v.currentTime < 0.6 && !mg._f){ mg._f = 1; try{ mg.gain.setTargetAtTime(0, GA().currentTime, 0.15); }catch(e){} } if(prog && v.duration) prog(Math.min(1, v.currentTime / v.duration)); requestAnimationFrame(draw); };
-            v.onended = function(){ if(done) return; off(); setTimeout(function(){ try{ rec.stop(); }catch(e){ rej('stop'); } }, 250); };
+            v.onended = function(){ finish(); };
             /* خرج من الشاشة: التسجيل يستنّى و يكمّل كي يرجع */
             v.onpause = function(){ if(!done && !v.ended) try{ rec.pause(); }catch(e){} }; v.onplay = function(){ if(!done && rec.state === 'paused') try{ rec.resume(); }catch(e){} };
             document.addEventListener('visibilitychange', vis);
