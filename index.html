@@ -44388,7 +44388,9 @@ function sendCampaignMsg(phone, name, type) {
         var body = document.getElementById('stmtBody');
         if(!body || !data) return;
         var s = kid(data.id); if(!s) return;
-        var ms = months(s);
+        var ms = months(s), cmk = curMk();
+        /* 23/12: الأشهر الجاية اللي تخلّصت مسبّق (تسبيق) تظهر زادة — ما تدخلش في الدين */
+        Object.keys(data.pay || {}).sort().forEach(function(k){ if(/^\d{4}-\d{2}$/.test(k) && k > cmk && ms.indexOf(k) === -1 && num((data.pay[k] || {}).amount) > 0) ms.push(k); });
 
         /* جدول الأشهر = آخر جدول */
         var tables = body.getElementsByTagName('table');
@@ -44397,12 +44399,12 @@ function sendCampaignMsg(phone, name, type) {
         if(t){
             var head = t.rows[0] ? t.rows[0].outerHTML : '';
             var rows = ms.map(function(mk){
-                var fee = feeOf(mk), p = (data.pay || {})[mk] || {}, pd = num(p.amount);
-                var rem = Math.max(0, fee - pd);
-                due += fee; paid += pd;
+                var fee = feeOf(mk), p = (data.pay || {})[mk] || {}, pd = num(p.amount), adv = mk > cmk;
+                var rem = adv ? 0 : Math.max(0, fee - pd);
+                if(!adv){ due += fee; paid += pd; }
                 var when = p.date ? (esc(p.date) + (p.time ? ' ' + esc(p.time) : '')) : '';
                 return '<tr data-db="1">'
-                    + '<td style="padding:8px 10px;border:1px solid #eee;font-weight:900;font-size:13px;">' + mLbl(mk)
+                    + '<td style="padding:8px 10px;border:1px solid #eee;font-weight:900;font-size:13px;">' + mLbl(mk) + (adv ? ' <span style="color:#e65100;font-size:11.5px;">🟠 تسبيق</span>' : '')
                     + ' <span onclick="ffEditMonth(\'' + esc(data.id) + '\',\'' + mk + '\')" style="cursor:pointer;color:#1565c0;font-size:12px;">✏️</span>'
                     + '<div style="font-size:10.5px;color:#bbb;font-weight:400;">معلوم ' + fmt(fee) + ' د.ت</div></td>'
                     + '<td style="padding:8px 10px;border:1px solid #eee;font-size:11.5px;color:#777;text-align:center;">' + (when || '—')
@@ -60439,7 +60441,7 @@ function boot(){
     install();
 })();
 </script>
-<!-- ══ 💰 المالية (العرض الكلاسيكي) منظّمة: أزرار الأقسام كيف الفايسبوك + 💵 خلّص العايم • العدد على الفلاتر • «خلّص جزء» • الخلاص الزايد يتحوّل للشهر الجاي — v2 (23/12) ══ -->
+<!-- ══ 💰 المالية (العرض الكلاسيكي) منظّمة: أزرار الأقسام كيف الفايسبوك + 💵 خلّص العايم • العدد على الفلاتر • ↩️ ترجيع التحويل الغالط • «خلّص جزء» • الخلاص الزايد يتحوّل للشهر الجاي — v2 (23/12) ══ -->
 <script>
 (function(){
     if(window._finOrgV2) return;
@@ -60640,40 +60642,36 @@ function boot(){
     setInterval(function(){ try{ tick(); }catch(e){} }, 900);
     window.finBadges = BADGE;
 
-    /* ④ الخلاص الزايد على معلوم شهر ← يتحوّل وحدو تسبيق للشهر اللي بعدو (قرار 23/12) */
-    var MV = false;
-    function moveOver(){
-        if(MV || !window._isAdmin || typeof db === 'undefined') return;
-        var fp = FP(), L = stu(); if(!L.length || !Object.keys(fp).length) return;
-        MV = true;
-        var u = {}, notes = [], now = Date.now(), dl = new Date().toLocaleDateString('ar-TN'), lim = mAdd(curMk(), 12);
-        L.forEach(function(s){
-            if(s.fin && s.fin.sys === 'مجاني') return;
-            var row = fp[s.id] || fp[String(s.id)]; if(!row) return;
-            var loc = {}, his = {};
-            Object.keys(row).forEach(function(k){ if(/^\d{4}-\d{2}$/.test(k) && row[k]) loc[k] = num(row[k].amount); });
-            Object.keys(loc).sort().forEach(function(mk){
-                if(mk > lim) return;
-                var fee = feeOf(s, mk); if(!(fee > 0)) return;
-                var ex = r3(loc[mk] - fee); if(ex <= 0.0005) return;
-                var to = mAdd(mk, 1), b = P + 'payments/' + s.id + '/', pt = row[to] || {};
-                loc[mk] = fee; loc[to] = r3((loc[to] || 0) + ex);
-                u[b + mk + '/amount'] = fee; u[b + mk + '/paid'] = true; u[b + mk + '/overMoved'] = { amt:ex, to:to, at:now };
-                u[b + to + '/amount'] = loc[to]; u[b + to + '/paid'] = loc[to] >= feeOf(s, to) - 0.0005;
-                var h = his[to] || ((pt.history && pt.history.length) ? pt.history.slice() : (num(pt.amount) > 0 ? [{ amount:num(pt.amount), date:pt.date || '' }] : []));
-                h.push({ amount:ex, date:dl, timestamp:now, from:mk, note:'↪️ تسبيق من ' + mLbl(mk), recNo:(row[mk] && row[mk].recNo) || '' });
-                his[to] = h; u[b + to + '/history'] = h; if(!pt.date) u[b + to + '/date'] = dl;
-                notes.push((s.name || '') + ': ' + f(ex) + ' د.ت من ' + mLbl(mk) + ' ← ' + mLbl(to));
+    /* ④ ↩️ ترجيع «الخلاص الزايد» اللي تحوّل غالط للشهر الجاي (23/12): الزايد في المعلوم = وجبات تخلّصت مع المعلوم، موش تسبيق.
+       كل شهر فيه علامة overMoved يرجعلو المبلغ متاعو، و الشهر اللي خذاه ينقصلو، و يتنحّاو سطور «↪️ تسبيق من». يعاود يخدم كان لقى علامة (حتى من جهاز قديم). */
+    var RV = false;
+    function revertOver(){
+        if(RV || !window._isAdmin || typeof db === 'undefined') return;
+        var fp = FP(), u = {}, n = 0, now = Date.now();
+        Object.keys(fp).forEach(function(sid){
+            var row = fp[sid] || {}, mv = Object.keys(row).filter(function(mk){ return /^\d{4}-\d{2}$/.test(mk) && row[mk] && row[mk].overMoved; });
+            if(!mv.length) return;
+            var amt = {}, his = {}, b = P + 'payments/' + sid + '/', s = stu().filter(function(x){ return String(x.id) === String(sid); })[0];
+            Object.keys(row).forEach(function(mk){ if(/^\d{4}-\d{2}$/.test(mk) && row[mk]) amt[mk] = num(row[mk].amount); });
+            mv.forEach(function(mk){ var o = row[mk].overMoved || {}, a = num(o.amt); amt[mk] = r3((amt[mk] || 0) + a); if(o.to) amt[o.to] = r3((amt[o.to] || 0) - a); u[b + mk + '/overMoved'] = null; n++; });
+            Object.keys(amt).forEach(function(mk){
+                var p = row[mk] || {}, h = p.history || [], keep = h.filter(function(x){ return !(x && x.from && /^↪️/.test(x.note || '')); });
+                var changed = keep.length !== h.length || r3(amt[mk]) !== r3(num(p.amount));
+                if(!changed) return;
+                if(amt[mk] <= 0.0005 && !keep.some(function(x){ return x && num(x.amount) > 0; })){ u[b + mk] = null; return; }
+                u[b + mk + '/amount'] = r3(Math.max(0, amt[mk])); u[b + mk + '/history'] = keep.length ? keep : null;
+                if(s){ var fee = feeOf(s, mk); u[b + mk + '/paid'] = fee > 0 ? amt[mk] >= fee - 0.0005 : true; }
             });
         });
-        if(!notes.length){ MV = false; return; }
+        if(!n) return;
+        RV = true;
         db.ref().update(u).then(function(){
-            db.ref(P + 'adminNotifs').push({ type:'finAdv', title:'↪️ خلاص زايد تحوّل تسبيق للشهر الجاي', body:notes.slice(0, 8).join(' • ') + (notes.length > 8 ? ' … (+' + (notes.length - 8) + ')' : ''), ts:Date.now(), seen:false }).catch(function(){});
-        }).catch(function(){}).then(function(){ MV = false; });
+            db.ref(P + 'adminNotifs').orderByChild('type').equalTo('finAdv').once('value').then(function(sn){ var d = {}; sn.forEach(function(c){ d[c.key] = null; }); if(Object.keys(d).length) db.ref(P + 'adminNotifs').update(d); }).catch(function(){});
+            try{ if(typeof renderFinance === 'function' && E('finance') && E('finance').classList.contains('active')) renderFinance(); }catch(e){}
+        }).catch(function(){}).then(function(){ RV = false; });
     }
-    setTimeout(function(){ try{ moveOver(); }catch(e){} }, 25000);
-    setInterval(function(){ try{ moveOver(); }catch(e){} }, 10 * 60000);
-    window.finMoveOver = moveOver;
+    setTimeout(function(){ try{ revertOver(); }catch(e){} }, 8000);
+    setInterval(function(){ try{ revertOver(); }catch(e){} }, 60000);
 })();
 </script>
 <!-- ══ 💵 نافذة الخلاص الموحّدة (ترسيم + معاليم + وجبات + سبت/إضافات + تسبيق) + وصل واحد + تصحيح الخلاصات — v1 ══ -->
@@ -61236,7 +61234,7 @@ function boot(){
             Object.keys(P2).forEach(function(mk){
                 var p = P2[mk]; if(!p || !/^\d{4}-\d{2}$/.test(mk)) return;
                 var ts = num(p.timestamp); if(!ts || Math.abs(ts - g.ts) > 5 * 60000) return;
-                if(num(p.amount) + 0.0005 < g.sum) return;
+                if(num(p.amount) + 0.0005 < g.sum + feeOf(s, mk)) return;   /* 23/12: كان المبلغ = المعلوم برك، الوجبات ما دخلتش فيه */
                 if(!best || Math.abs(ts - g.ts) < Math.abs(num(best.p.timestamp) - g.ts)) best = { mk:mk, p:p };
             });
             if(!best) return;
@@ -74552,6 +74550,8 @@ function printAugustList() {
         var info = [];
         if(m.p && num(m.p.amount) > 0) info.push('<span class="f3ok">✅ دفع ' + f(m.p.amount) + (m.p.date ? ' — ' + esc(m.p.date) : '') + (m.st === 'تسبيق' ? ' • باقي ' + f(Math.max(0, m.fee - num(m.p.amount))) : '') + '</span>');
         m.D.list.forEach(function(x){ info.push('<span class="f3chip">' + x[0] + ' ' + x[1] + ' ' + f(x[2]) + '</span>'); });
+        try{ var fpA = (financePayments || {})[m.s.id] || {}, nw = new Date(), cmk = nw.getFullYear() + '-' + String(nw.getMonth() + 1).padStart(2, '0'), MNa = ['جانفي','فيفري','مارس','أفريل','ماي','جوان','جويلية','أوت','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+            Object.keys(fpA).sort().forEach(function(k){ if(/^\d{4}-\d{2}$/.test(k) && k > cmk && k !== m.mk && num((fpA[k] || {}).amount) > 0) info.push('<span class="f3ok" style="background:#fff3e0;color:#e65100;">🟠 سبّق ' + MNa[parseInt(k.slice(5), 10) - 1] + ' ' + f(fpA[k].amount) + '</span>'); }); }catch(e){}   /* 23/12: التسبيق للأشهر الجاية يبان */
         if(info.length) h += '<div class="f3r2">' + info.join('') + '</div>';
         var sid = q(m.s.id), mk = q(m.mk);
         h += '<div class="f3r3">'
