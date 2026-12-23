@@ -32347,6 +32347,7 @@ function printPaymentReceiptWrapper(studentId, monthKey, expectedFee) {
     /* 23/12: الخلاص اللي تسجّل من نافذة الخلاص الموحّدة ← نفس الوصل الموحّد (A4 / تيكي) */
     let uh = (paymentObj.history || []).filter(x => x && x.payId && !x.from);
     if(uh.length && typeof window.upPrint === 'function') return window.upPrint(studentId, uh[uh.length - 1].payId);
+    if(typeof window.upPrintMonth === 'function' && window.upPrintMonth(studentId, monthKey)) return;
     let paidAmount = parseFloat(paymentObj.amount) || 0;
     let remaining = expectedFee - paidAmount;
     let student = students.find(x => x.id === studentId);
@@ -61123,13 +61124,52 @@ function boot(){
             + '<script>function fm(k){document.body.className=(k==="80"?"f80":"fa4");document.getElementById("pg").textContent=(k==="80"?"@page{size:80mm auto;margin:0;}":"@page{size:A4 portrait;margin:0;}");document.getElementById("bA4").className=(k==="80"?"":"on");document.getElementById("b80").className=(k==="80"?"on":"");try{localStorage.setItem("rcFmt",k);}catch(e){}}'
             + 'var k0="a4";try{k0=localStorage.getItem("rcFmt")||"a4";}catch(e){}fm(k0);setTimeout(function(){window.print();},700);<\/script></body></html>';
     }
+    /* 23/12: كان صار «↔️ تصحيح» بعد الخلاص (مثلاً 5 د.ت وجبات كانت داخلة في التسبيق)، الوصل يورّي التوزيع الصحيح — المجموع ما يتبدّلش */
+    function withFix(cid, L, mkOnly){
+        return Promise.all([db.ref(P + 'payFix/' + cid).once('value'), mkOnly ? null : db.ref(P + 'payLog/' + cid).once('value')]).then(function(r){
+            var F = (r[0] && r[0].val()) || {}, G = (r[1] && r[1].val()) || {}, C = JSON.parse(JSON.stringify(L)), ml = 0;
+            Object.keys(F).forEach(function(k){
+                var x = F[k]; if(!x || x.to !== 'meals' || !(num(x.amount) > 0)) return;
+                if(mkOnly){ if(x.from !== mkOnly) return; }
+                else {
+                    var best = null;
+                    Object.keys(G).forEach(function(id){ var g = G[id]; if(!g || num(g.ts) > num(x.at) || !(g.parts || []).some(function(p){ return p.mk === x.from; })) return; if(!best || num(g.ts) > num(best.ts)) best = g; });
+                    if(!best || best.id !== C.id) return;
+                }
+                var pt = (C.parts || []).filter(function(p){ return p.mk === x.from && num(p.amt) >= num(x.amount) - 0.0005; })[0]; if(!pt) return;
+                pt.amt = r3(num(pt.amt) - num(x.amount)); ml = r3(ml + num(x.amount));
+            });
+            if(ml > 0){ C.parts = C.parts.filter(function(p){ return num(p.amt) > 0.0005; }); C.parts.push({ t:'meals', amt:ml, label:'🍽️ الوجبات', det:'تصحيح التوزيع' }); }
+            return C;
+        }).catch(function(){ return L; });
+    }
+    function rcWrite(w, s, L){ w.document.open(); w.document.write(receiptHtml(s, L)); w.document.close(); }
     window.upPrint = function(cid, id){
         var w = window.open('', '_blank', 'width=820,height=1000');
         if(!w) return toast('⚠️ فعّل النوافذ المنبثقة و عاود', '#c62828');
         getLog(cid, id).then(function(L){
             var s = kid(cid); if(!L || !s){ w.close(); return toast('⚠️ الوصل موش موجود', '#c62828'); }
-            w.document.open(); w.document.write(receiptHtml(s, L)); w.document.close();
+            return withFix(cid, L).then(function(C){ rcWrite(w, s, C); });
         });
+    };
+    /* وصل شهر قديم (تسجّل قبل النافذة الموحّدة) ← نفس تصميم الوصل الموحّد (A4 / تيكي) */
+    window.upPrintMonth = function(cid, mk){
+        var s = kid(cid); if(!s) return false;
+        var w = window.open('', '_blank', 'width=820,height=1000');
+        if(!w){ toast('⚠️ فعّل النوافذ المنبثقة و عاود', '#c62828'); return true; }
+        var p = payRec(s, mk) || {}, H = (p.history || []).filter(function(x){ return x && num(x.amount) > 0 && !x.fix && !x.from; });
+        db.ref(P + 'payFix/' + cid).once('value').then(function(sn){
+            var F = sn.val() || {}, back = 0;
+            Object.keys(F).forEach(function(k){ var x = F[k]; if(x && x.from === mk) back += num(x.amount); });
+            var amt = H.length ? r3(H.reduce(function(a, x){ return a + num(x.amount); }, 0)) : r3(num(p.amount) + back);
+            var last = H[H.length - 1] || p, no = '';
+            try{ no = recNoOf(cid, mk); }catch(e){ no = p.recNo || ''; }
+            var d = String(p.date || ''), isoD = /^\d{4}-\d{2}-\d{2}/.test(d) ? d.slice(0, 10) : (num(p.timestamp) ? iso(new Date(num(p.timestamp))) : d);
+            var L = { id:'m_' + mk, recNo:no, cid:String(cid), date:isoD, time:last.time || p.time || '', ts:num(p.timestamp), amount:amt, how:last.how || p.method || 'نقداً', by:'الإدارة',
+                parts:[{ t:mk > curMk() ? 'adv' : 'month', mk:mk, amt:amt, label:(mk > curMk() ? '🟠 تسبيق معلوم ' : '📅 معلوم ') + mLbl(mk) }] };
+            return withFix(cid, L, mk).then(function(C){ rcWrite(w, s, C); });
+        }).catch(function(){ try{ w.close(); }catch(e){} });
+        return true;
     };
     window.upWa = function(cid, id){
         getLog(cid, id).then(function(L){
