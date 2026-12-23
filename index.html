@@ -71749,7 +71749,7 @@ function boot(){
         var r = role();
         if(!thB && (r === 'admin' || r === 'anissa' || r === 'cook')){
             thB = true;
-            try{ db.ref(P + 'tah/_teamHol').on('value', function(s){ TH = s.val() || {}; repaint(); }, function(){ thB = false; }); }catch(e){ thB = false; }
+            try{ db.ref(P + 'tah/_teamHol').on('value', function(s){ TH = s.val() || {}; window._teamHolOK = 1; repaint(); }, function(){ thB = false; }); }catch(e){ thB = false; }
         }
         if(!aB && r === 'admin'){
             aB = true;
@@ -94506,6 +94506,7 @@ function printAugustList() {
     setTimeout(function(){ try{ tick(); }catch(e){} }, 400);
 })();
 </script>
+<!-- ✨ للإدارة: 🔗 «تغطية الأقسام»: اختيارك ما عادش يضيع + 🤝 renfort (فاتن ولّا أي شخص) + من–إلى / العطلة الكلّ + 📜 الأيّام اللي فاتت -->
 <!-- 🔗 التغطية + الأقسام المجموعة v2: شكون يخدم (التوقيت+العطلة+الإجازات) • الإدارة تختار التعويض • الأنيسة تعرف نهارين قبل -->
 <script>
 (function(){
@@ -94519,10 +94520,12 @@ function printAugustList() {
        • «شكون يخدم» من مصدر واحد: التوقيت • 🏖️ برنامج العطلة • الإجازات و الغيابات (حضور الفريق) • العطل الرسمية
        • قسم أنيستو ما تخدمش ← نافذة «🔗 تغطية الأقسام»: الإدارة تختار 👥 الكلّ يتقاسمو / 👤 وحدة / 💡 الاقتراح
          (ما اختارتش ← الكلّ يتقاسمو) • النافذة تطلع وحدها نهار قبل
+       • 🤝 renfort: شخص ولّا أكثر يعاون في قسم ولّا في الكلّ (من الفريق، الإدارة، ولّا اسم) — ما يتحاسبش على التقارير، الوليّ ما يشوفوش
        • الأنيسة اللي تعوّض تعرف نهارين قبل • النهار: قسمها + الأقسام اللي تعطاتلها
        • السبت: قائمة وحدة يتشاركوها (كيف قبل) • شريط «الكلّ/قسمي» • المحفوظات ديما قسمها
        • الوليّ: «🤝 اليوم كان مع الأنيسة …»
-       tah/_cover/{YYYY-MM-DD} = { gaps:{key:{c,off:[{u,n,w}],cand:[{u,n,r,k}]}}, dec:{key:{m:'all'|'one'|'sug',u,n,by,at}}, upd }
+       tah/_cover/{YYYY-MM-DD} = { gaps:{key:{c,off:[{u,n,w}],cand:[{u,n,r,k}]}}, upd }   ← التطبيقة تحسبو وحدها
+       tah/_coverDec/{YYYY-MM-DD} = { dec:{key:{m:'all'|'one',u,n,by,at}}, rf:{key|_all:{id:{n,u,by,at}}} }   ← قرار الإدارة: ما يتفسخ كان بيدها
        ════════════════════════════════════════════════════════════════ */
     var P = 'GestionPetitAnge/';
     var DN = ['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
@@ -94573,19 +94576,20 @@ function printAugustList() {
     }
 
     /* ══ 📦 المعطيات ══ */
-    var COV = {}, ANS = null, SH = {}, REV = {}, B = {};
+    var COV = {}, DEC = {}, ANS = null, SH = {}, REV = {}, B = {}, HZ = 14;
     function bind(){
         try{ if(!firebase.auth().currentUser) return; }catch(e){ return; }
         var t = today();
         if((window._isAdmin || E('anissaApp')) && B.day !== t){
             B.day = t;
-            try{ if(B.cr) B.cr.off(); B.cr = db.ref(P + 'tah/_cover').orderByKey().startAt(t).endAt(addD(t, 3)); B.cr.on('value', function(s){ COV = s.val() || {}; sync(); paint(); }, function(){}); }catch(e){}
+            try{ if(B.cr) B.cr.off(); B.cr = db.ref(P + 'tah/_cover').orderByKey().startAt(t).endAt(addD(t, HZ)); B.cr.on('value', function(s){ COV = s.val() || {}; B.cov = 1; sync(); paint(); }, function(){}); }catch(e){}
+            try{ if(B.dr) B.dr.off(); B.dr = db.ref(P + 'tah/_coverDec').orderByKey().startAt(t); B.dr.on('value', function(s){ DEC = s.val() || {}; B.dec = 1; sync(); paint(); }, function(){}); }catch(e){}
         }
         if(window._isAdmin && !B.adm){
-            B.adm = 1;
+            B.adm = 1; B.t0 = Date.now();
             try{ db.ref(P + 'anissas').on('value', function(s){ ANS = s.val() || {}; soon(); }, function(){}); }catch(e){}
-            try{ db.ref(P + 'workShifts').on('value', function(s){ SH = s.val() || {}; soon(); }, function(){}); }catch(e){}
-            try{ db.ref(P + 'absReview').on('value', function(s){ REV = s.val() || {}; soon(); }, function(){}); }catch(e){}
+            try{ db.ref(P + 'workShifts').on('value', function(s){ SH = s.val() || {}; B.sh = 1; soon(); }, function(){}); }catch(e){}
+            try{ db.ref(P + 'absReview').on('value', function(s){ REV = s.val() || {}; B.rev = 1; soon(); }, function(){}); }catch(e){}
         }
         if(!window._isAdmin && (E('anissaApp') || E('parentApp')) && !B.ros){
             B.ros = 1;
@@ -94593,6 +94597,11 @@ function printAugustList() {
         }
     }
     var ROS = {};
+    /* ما نحسبو شي قبل ما المعطيات الكلّ توصل: قبل كانت تحسب «الكلّ يخدمو» و تفسخ التغطية */
+    function ready(){
+        var st = 0; try{ st = staff.length; }catch(e){}
+        return !!(ANS && B.sh && B.rev && B.cov && B.dec && window._teamHolOK && allCls().length && (st || Date.now() - B.t0 > 20000));
+    }
 
     /* ══ ① الإدارة: شكون يخدم نهار i ══ */
     function holiday(i){
@@ -94600,6 +94609,8 @@ function printAugustList() {
         (Array.isArray(h) ? h : Object.keys(h).map(function(k){ return h[k]; })).forEach(function(e){ if(e === i || (e && e.date === i)) out = true; });
         return out;
     }
+    function shut(i){ var V = (S().calendar || {}).vac || {}; return Object.keys(V).some(function(k){ var v = V[k]; return v && v.from && v.to && i >= v.from && i <= v.to && (v.mode === 'closed' || (v.mode === 'days' && arr(v.days).indexOf(i) !== -1)); }); }
+    function workD(i){ return dow(i) !== 0 && dow(i) !== 6 && !holiday(i) && !shut(i); }
     function weekIdx(d){ var t = new Date(d.getFullYear(), 0, 1); return Math.floor(((d - t) / 86400000 + t.getDay()) / 7); }
     function schedOn(w, i){
         var d = new Date(i + 'T12:00:00'), g = d.getDay(); if(g === 0) return false;
@@ -94632,7 +94643,7 @@ function printAugustList() {
     }
     function gapsOn(i){
         var T = team(), G = {};
-        if(dow(i) === 0 || dow(i) === 6 || holiday(i)) return G;
+        if(dow(i) === 0 || dow(i) === 6 || holiday(i) || shut(i)) return G;
         allCls().forEach(function(c){
             var mine = Object.keys(T).filter(function(u){ return T[u].r === 'anissa' && T[u].cls.indexOf(c) !== -1; });
             if(!mine.length) return;
@@ -94648,82 +94659,134 @@ function printAugustList() {
     function canon(x){ if(Array.isArray(x)) return '[' + x.map(canon).join(',') + ']'; if(x && typeof x === 'object') return '{' + Object.keys(x).sort().map(function(k){ return JSON.stringify(k) + ':' + canon(x[k]); }).join(',') + '}'; return JSON.stringify(x == null ? null : x); }
     var sT = null; function soon(){ clearTimeout(sT); sT = setTimeout(adminSync, 600); }
     function adminSync(){
-        if(!window._isAdmin || !ANS) return;
+        if(!window._isAdmin || !ready()) return;
         var t = today(), u = {};
-        for(var n = 0; n <= 2; n++){
+        for(var n = 0; n <= HZ; n++){
             var i = addD(t, n), G = gapsOn(i), old = (COV[i] || {}).gaps || null;
             var has = Object.keys(G).length;
-            if(!has){ if(COV[i]) u[P + 'tah/_cover/' + i] = null; continue; }
+            if(!has){ if(old) u[P + 'tah/_cover/' + i + '/gaps'] = null; continue; }
             if(canon(old) !== canon(G)){ u[P + 'tah/_cover/' + i + '/gaps'] = G; u[P + 'tah/_cover/' + i + '/upd'] = Date.now(); }
         }
         if(Object.keys(u).length) db.ref().update(u).catch(function(){});
-        autoPop();
+        once2312(); autoPop(); if(E('covM') && WAIT) repanel();
     }
 
     /* ══ ② نافذة «🔗 تغطية الأقسام» (الإدارة) ══ */
-    function decOf(i, k){ return ((COV[i] || {}).dec || {})[k] || null; }
-    function modeTxt(d, g){
-        if(!d) return '👥 الكلّ يتقاسمو (ما اخترتش)';
-        if(d.m === 'all') return '👥 الكلّ يتقاسمو';
-        return (d.m === 'sug' ? '💡 ' : '👤 ') + esc(d.n || '');
-    }
-    var OPEN1 = {};
-    function gapCard(i, k, g){
-        var d = decOf(i, k), mk = medKids(g.c, i), an = g.cand.filter(function(x){ return x.r === 'anissa'; }), sug = an[0] || g.cand[0];
-        var h = '<div style="border:2px solid #ffcc80;background:#fffaf2;border-radius:14px;padding:10px;margin-bottom:9px;">'
-            + '<div style="font-weight:900;color:#e65100;font-size:14px;">🏫 ' + esc(g.c) + '</div>'
-            + '<div style="font-size:12.5px;color:#555;margin-top:3px;">' + g.off.map(function(x){ return esc(x.n) + ': ' + esc(x.w); }).join(' • ') + '</div>'
-            + (mk.length ? '<div style="font-size:12px;color:#c62828;font-weight:900;margin-top:4px;">💊 ' + mk.length + ' عندهم دواء: ' + mk.map(function(s){ return esc(s.name); }).join('، ') + '</div>' : '');
-        if(!g.cand.length) return h + '<div style="background:#ffebee;color:#c62828;border-radius:10px;padding:8px;margin-top:7px;font-weight:900;font-size:12.5px;">🚨 حتّى وحدة ما تخدم النهار هذا — لازم تعويض برّا التطبيقة</div></div>';
-        h += '<div style="font-size:12px;color:#5e35b1;font-weight:900;margin:7px 0 5px;">✔️ توّا: ' + modeTxt(d, g) + '</div><div style="display:flex;gap:5px;flex-wrap:wrap;">';
-        var on = function(m){ return d ? d.m === m : m === 'all'; };
-        h += btn('👥 الكلّ يتقاسمو', 'cvDec(' + q(i) + ',' + q(k) + ',\'all\')', on('all') ? '#5e35b1' : '#ede7f6', on('all') ? '#fff' : '#5e35b1')
-            + btn('👤 نختار وحدة', 'cvOne(' + q(i) + ',' + q(k) + ')', on('one') ? '#5e35b1' : '#ede7f6', on('one') ? '#fff' : '#5e35b1')
-            + (sug ? btn('💡 ' + esc(sug.n) + (sug.r === 'sup' ? ' (المسؤولة)' : ' (' + sug.k + ' طفل)') + ' — أكّد', 'cvDec(' + q(i) + ',' + q(k) + ',\'sug\',' + q(sug.u) + ')', on('sug') ? '#5e35b1' : '#ede7f6', on('sug') ? '#fff' : '#5e35b1') : '');
-        h += '</div>';
-        if(OPEN1[i + k]){
-            h += '<div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:7px;">' + g.cand.map(function(x){
-                var sel = d && d.m === 'one' && d.u === x.u;
-                return btn((sel ? '✅ ' : '') + esc(x.n) + (x.r === 'sup' ? ' (المسؤولة)' : ' • ' + x.k + ' طفل'), 'cvDec(' + q(i) + ',' + q(k) + ',\'one\',' + q(x.u) + ')', sel ? '#2e7d32' : '#f1f8e9', sel ? '#fff' : '#33691e');
-            }).join('') + '</div>';
+    function decOf(i, k){ return ((DEC[i] || {}).dec || {})[k] || ((COV[i] || {}).dec || {})[k] || null; }
+    /* القرار الصالح: كي اللي اخترتها ما عادتش تخدم ← الكلّ يتقاسمو + تنبيه */
+    function okDec(i, k, g){ var d = decOf(i, k); return d && d.m !== 'all' && !(g.cand || []).some(function(x){ return x.u === d.u; }) ? null : d; }
+    function rfOf(i, k){ var R = (DEC[i] || {}).rf || {}, o = Object.assign({}, R._all, k === '_all' ? null : R[k]); return Object.keys(o).map(function(x){ return Object.assign({ id:x, all:!!((R._all || {})[x]) }, o[x]); }).filter(function(x){ return x.n; }); }
+    function nick(c){ var m = String(c).match(/قسم\s+(?![345])([^():]+?)\s*(?:\(|$)/); return m ? m[1].trim() : String(c).replace(/\s*\(.*$/, ''); }
+    function hm(t){ var d = new Date(t); return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+    function sig(d){ return d && d.at ? ' <span style="color:#777;font-weight:700;font-size:11.5px;">✅ مسجّل ' + (iso(new Date(d.at)) === today() ? '' : dS(iso(new Date(d.at))) + ' ') + hm(d.at) + (d.by ? ' (' + esc(d.by) + ')' : '') + '</span>' : ''; }
+    function dS(i){ return +i.slice(8) + '/' + (+i.slice(5, 7)); }
+    function byMe(){ try{ return (window.whoName && window.whoName()) || 'الإدارة'; }catch(e){ return 'الإدارة'; } }
+    var V = { i:'', rng:0, a:'', b:'', add:'' }, WAIT = 0;
+    function daysUp(){ var t = today(), v = vacNow(), end = v && v.to > addD(t, 9) ? v.to : addD(t, 9), L = []; for(var i = t, n = 0; i <= end && n++ < 40; i = addD(i, 1)) if(workD(i)) L.push(i); return L; }
+    function vacNow(){ var C = (S().calendar || {}).vac || {}, t = today(); return Object.keys(C).map(function(k){ return C[k]; }).filter(function(v){ return v && v.from && v.to && v.to >= t && v.from <= addD(t, 7) && v.mode !== 'closed'; }).sort(function(a, b){ return a.from < b.from ? -1 : 1; })[0] || null; }
+    function chip(t, js, on, col){ col = col || '#5e35b1'; return '<button type="button" onclick="' + js + '" style="flex:none;border:2px solid ' + col + ';background:' + (on ? col : '#fff') + ';color:' + (on ? '#fff' : col) + ';border-radius:20px;padding:6px 12px;font-family:Cairo;font-weight:900;font-size:13px;line-height:1.5;cursor:pointer;width:auto;margin:0;">' + t + '</button>'; }
+    function rfRow(k){
+        var L = rfOf(V.i, k).filter(function(x){ return k === '_all' || !x.all; });
+        var h = '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px;"><b style="font-size:12.5px;color:#00695c;">🤝 renfort' + (k === '_all' ? ' للأقسام الكلّ' : '') + ':</b>' + L.map(function(x){ return '<span style="background:#e0f2f1;color:#00695c;border-radius:20px;padding:4px 6px 4px 4px;font-size:13px;font-weight:900;">' + esc(x.n) + ' <span onclick="covRfX(' + q(k) + ',' + q(x.id) + ')" style="cursor:pointer;color:#c62828;padding:2px 7px;">✕</span></span>'; }).join('') + chip(V.add === k ? '✕' : '➕ زيد', 'covAdd(' + q(k) + ')', V.add === k, '#00897b') + '</div>';
+        if(V.add === k){
+            var P0 = people(k); h += '<div style="background:#f1faf9;border-radius:13px;padding:9px;margin-top:7px;"><div style="display:flex;gap:6px;flex-wrap:wrap;">' + P0.map(function(x, n){ return chip(esc(x.n), 'covRf(' + q(k) + ',' + n + ')', false, '#00897b'); }).join('') + '</div>'
+                + '<div style="display:flex;gap:6px;margin-top:8px;"><input id="covNm" maxlength="30" placeholder="ولا اكتب اسم…" style="flex:1;min-width:0;width:auto;margin:0;padding:8px 10px;border:2px solid #b2dfdb;border-radius:11px;font-family:Cairo;font-size:16px;">' + btn('💾 زيد', 'covRf(' + q(k) + ',-1)', '#00897b', '#fff') + '</div></div>';
         }
-        return h + '</div>';
+        return h;
+    }
+    function nrm(n){ return String(n || '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ').trim().toLowerCase(); }
+    /* الإدارة + الفريق الكلّ (اللي في راحة تتكتب) — بلا تكرار و بلا اللي هوما فيها ديجا */
+    function people(k){
+        var L = [], seen = {}, T = team(); rfOf(V.i, k).forEach(function(x){ seen[nrm(x.n)] = 1; });
+        var add = function(id, n, u){ var z = nrm(n); if(!z || seen[z]) return; seen[z] = 1; L.push({ id:id, n:String(n).trim(), u:u || null }); };
+        try{ (window.whoNames ? window.whoNames() : []).forEach(function(x){ add('w_' + x.id, x.n); }); }catch(e){}
+        try{ staff.forEach(function(s){ if(s && !s.archived && !s.left) add('s_' + s.id, s.name, s.uid); }); }catch(e){}
+        Object.keys(T).forEach(function(u){ add('u_' + u, T[u].n, u); });
+        return L;
+    }
+    function clsCard(c, G, T){
+        var i = V.i, k = keyOf(c), g = G[k], mk = g ? medKids(c, i) : [], bad = false, h = '<div style="border:2px solid ' + (g ? '#ffcc80' : '#c8e6c9') + ';background:' + (g ? '#fffaf2' : '#fbfefb') + ';border-radius:15px;padding:11px;margin-bottom:9px;"><div style="font-weight:900;color:' + (g ? '#e65100' : '#2e7d32') + ';font-size:15px;">🏫 ' + esc(nick(c)) + '</div>';
+        if(!g){
+            var w = Object.keys(T).filter(function(u){ return T[u].r === 'anissa' && T[u].cls.indexOf(c) !== -1 && !offWhy(u, i); }).map(function(u){ return esc(T[u].n); });
+            h += '<div style="font-size:13.5px;font-weight:900;color:#333;margin-top:3px;">' + (w.length ? '👩‍🏫 ' + w.join('، ') : '⚠️ ما فماش أنيسة مربوطة بالقسم') + '</div>';
+        } else {
+            var d0 = decOf(i, k), d = okDec(i, k, g); bad = !!(d0 && !d);
+            h += '<div style="font-size:12.5px;color:#777;margin-top:2px;">' + g.off.map(function(x){ return esc(x.n) + ': ' + esc(x.w); }).join(' • ') + '</div>' + (mk.length ? '<div style="font-size:12px;color:#c62828;font-weight:900;margin-top:4px;">💊 ' + mk.length + ' عندهم دواء: ' + mk.map(function(s){ return esc(s.name); }).join('، ') + '</div>' : '')
+                + (bad ? '<div style="background:#ffebee;color:#c62828;border-radius:10px;padding:7px 9px;margin-top:6px;font-weight:900;font-size:12.5px;">⚠️ ' + esc(d0.n) + ' ما عادتش تخدم النهار هذا — اختار وحدة أخرى</div>' : '');
+            if(!g.cand.length) h += '<div style="background:#ffebee;color:#c62828;border-radius:10px;padding:8px;margin-top:7px;font-weight:900;font-size:12.5px;">🚨 حتّى أنيسة ما تخدم النهار هذا — زيد renfort ولّا بدّل برنامج العطلة</div>';
+            else {
+                var an = g.cand.filter(function(x){ return x.r === 'anissa'; }), sug = (an[0] || g.cand[0]).u;
+                h += '<div style="font-size:13.5px;font-weight:900;color:#333;margin:5px 0 7px;">' + (d ? (d.m === 'all' ? '👥 الكلّ يتقاسمو' : '👩‍🏫 ' + esc(d.n)) + sig(d) : '<span style="color:#e65100;">⏳ مازلت ما اخترتش (توّا الكلّ يتقاسمو)</span>') + '</div><div style="display:flex;gap:6px;flex-wrap:wrap;">'
+                    + g.cand.map(function(x){ return chip((!d && x.u === sug ? '💡 ' : '') + esc(x.n) + (x.r === 'sup' ? ' (المسؤولة)' : ''), 'covDec(' + q(k) + ',\'one\',' + q(x.u) + ')', d && d.m !== 'all' && d.u === x.u); }).join('') + (g.cand.length > 1 ? chip('👥 الكلّ يتقاسمو', 'covDec(' + q(k) + ',\'all\')', d && d.m === 'all') : '') + '</div>';
+            }
+        }
+        return h + rfRow(k) + '</div>';
     }
     function panelBody(){
-        var t = today(), h = '', any = false;
-        for(var n = 0; n <= 2; n++){
-            var i = addD(t, n), G = (COV[i] || {}).gaps || {}, K = Object.keys(G);
-            if(!K.length) continue; any = true;
-            h += '<div style="font-weight:900;color:#4527a0;margin:6px 0;font-size:14.5px;">📅 ' + dLbl(i) + '</div>' + K.map(function(k){ return gapCard(i, k, G[k]); }).join('');
-        }
-        if(!any) h += '<div style="background:#e8f5e9;border-radius:14px;padding:14px;text-align:center;color:#2e7d32;font-weight:900;">✅ كل الأقسام مغطّاة اليوم و الأيّام الجاية</div>';
-        /* الوضع اليوم */
-        var T = team(), off = [];
-        h += '<div style="font-weight:900;color:#5e35b1;margin:14px 0 6px;">📋 الوضع اليوم</div>';
-        if(dow(t) === 0 || holiday(t)) h += '<div style="color:#999;font-size:12.5px;">🚫 الروضة مسكّرة اليوم</div>';
-        else allCls().forEach(function(c){
-            var G = (COV[t] || {}).gaps || {}, g = G[keyOf(c)], who;
-            if(g){ var d = decOf(t, keyOf(c)); who = '<span style="color:#e65100;">🔀 ' + (!g.cand.length ? '⚠️ بلا أنيسة' : (d && d.m !== 'all' ? esc(d.n) : g.cand.filter(function(x){ return x.r === 'anissa'; }).map(function(x){ return esc(x.n); }).join('، ') || '⚠️')) + '</span>'; }
-            else who = '<span style="color:#2e7d32;">' + Object.keys(T).filter(function(u){ return T[u].r === 'anissa' && T[u].cls.indexOf(c) !== -1 && !offWhy(u, t); }).map(function(u){ return esc(T[u].n); }).join('، ') + '</span>';
-            h += '<div style="display:flex;justify-content:space-between;gap:8px;padding:8px;border-bottom:1px dashed #eee;font-size:12.5px;"><span style="font-weight:900;color:#444;">🏫 ' + esc(c) + '</span><b>' + who + '</b></div>';
-        });
-        Object.keys(T).forEach(function(u){ var w = offWhy(u, t); if(w) off.push(esc(T[u].n) + ' <span style="opacity:.75;">' + esc(w) + '</span>'); });
-        if(off.length) h += '<div style="font-weight:900;color:#999;margin:12px 0 6px;">🏖️ ما يخدموش اليوم</div>' + off.map(function(x){ return '<span style="display:inline-block;background:#f5f5f5;color:#666;border-radius:20px;padding:4px 11px;margin:3px;font-size:12px;">' + x + '</span>'; }).join('');
-        return h + '<div style="font-size:11px;color:#999;margin-top:12px;line-height:1.8;">كي ما تختارش: الأنيسات اللي يخدمو الكلّ يتقاسمو القسم. الأنيسة اللي تعوّض تعرف نهارين قبل.</div>';
+        WAIT = !ready(); if(WAIT) return '<div style="text-align:center;padding:34px;font-weight:900;color:#5e35b1;">⏳ نجيبو في برنامج الفريق…</div>';
+        var L = daysUp(), T = team(), vc = vacNow(); if(!L.length) return '<div style="text-align:center;padding:30px;color:#999;">ما فماش أيّام خدمة</div>';
+        if(L.indexOf(V.i) === -1) V.i = L[0];
+        var h = '<div id="covDs" style="display:flex;gap:6px;overflow-x:auto;margin:0 -12px 10px;padding:0 12px 4px;">' + L.map(function(i){
+            var G = gapsOn(i), K = Object.keys(G), no = K.filter(function(k){ return !okDec(i, k, G[k]); }).length, on = i === V.i;
+            return '<div data-i="' + i + '" onclick="covDay(' + q(i) + ')" style="flex:none;min-width:62px;text-align:center;border-radius:14px;padding:6px 7px;line-height:1.35;cursor:pointer;background:' + (on ? '#5e35b1;color:#fff' : '#f3effb;color:#444') + ';"><div style="font-size:11.5px;font-weight:700;">' + (i === today() ? 'اليوم' : DN[dow(i)]) + '</div><b style="font-size:16px;">' + dS(i) + '</b><div style="font-size:12px;">' + (no ? '❗' + no : K.length ? '✅' : '👌') + '</div></div>'; }).join('') + '</div>';
+        /* يتطبّق على */
+        h += '<div style="background:#f3effb;border-radius:14px;padding:9px;margin-bottom:10px;"><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;"><b style="font-size:12.5px;color:#4527a0;">اختيارك يتطبّق على:</b>' + chip('النهار هذا برك', 'covRng(0)', !V.rng) + chip('📅 من – إلى', 'covRng(1)', V.rng === 1) + (vc ? chip('🏖️ العطلة الكلّ', 'covRng(2)', V.rng === 2) : '') + '</div>';
+        if(V.rng){ var f = function(k){ return '<input type="date" value="' + V[k] + '" min="' + today() + '" onchange="covDt(\'' + k + '\',this.value)" style="flex:1;min-width:0;width:auto;margin:0;height:42px;padding:6px;border:2px solid #d1c4e9;border-radius:11px;font-family:Cairo;font-size:15px;text-align:center;background:#fff;-webkit-appearance:none;appearance:none;">'; }; h += '<div style="display:flex;gap:7px;align-items:center;margin-top:8px;font-weight:900;font-size:13px;color:#4527a0;">من' + f('a') + 'إلى' + f('b') + '</div>'; }
+        h += '</div><div style="font-weight:900;color:#4527a0;margin:4px 2px 8px;font-size:15px;">📅 ' + dLbl(V.i) + (V.i === today() || V.i === addD(today(), 1) ? ' — ' + DN[dow(V.i)] + ' ' + dS(V.i) : '') + '</div>';
+        var G = gapsOn(V.i), offL = Object.keys(T).map(function(u){ var w = offWhy(u, V.i); return w ? esc(T[u].n) + ' ' + esc(w) : ''; }).filter(Boolean);
+        h += '<div style="border:2px solid #b2dfdb;border-radius:15px;padding:4px 11px 11px;margin-bottom:9px;">' + rfRow('_all') + '</div>' + allCls().map(function(c){ return clsCard(c, G, T); }).join('');
+        if(offL.length) h += '<div style="font-size:12.5px;color:#777;line-height:1.9;margin-top:4px;"><b>🏖️ ما يخدموش النهار هذا:</b> ' + offL.join(' • ') + '</div>';
+        return h + '<div style="font-size:11.5px;color:#999;margin-top:9px;line-height:1.8;">الـrenfort يعاون برك: التقارير تقعد على الأنيسة، و الوليّ ما يشوفوش.</div>' + btn('📜 الأيّام اللي فاتت', 'covHist()', '#ede7f6', '#5e35b1', 'width:100%;margin-top:9px;padding:11px;');
     }
-    function panel(){ if(!window._isAdmin) return; adminSync(); var m = win('cvM', '🔗 تغطية الأقسام', panelBody()); m._h = 1; }
-    function repanel(){ var m = E('cvM'); if(!m) return; var b = m.firstChild && m.firstChild.lastChild; if(b){ var sc = m.firstChild.scrollTop; b.innerHTML = panelBody(); m.firstChild.scrollTop = sc; } }
-    window.cvOne = function(i, k){ OPEN1[i + k] = !OPEN1[i + k]; repanel(); };
-    window.cvDec = function(i, k, m, u){
-        var g = ((COV[i] || {}).gaps || {})[k]; if(!g) return;
-        var x = u ? g.cand.filter(function(c){ return c.u === u; })[0] : null;
-        var rec = { m:m, u:x ? x.u : null, n:x ? x.n : null, by:'الإدارة', at:Date.now() };
-        db.ref(P + 'tah/_cover/' + i + '/dec/' + k).set(rec).then(function(){
-            ((COV[i] = COV[i] || {}).dec = (COV[i].dec || {}))[k] = rec; OPEN1[i + k] = false;
-            toast('✅ ' + g.c + ' — ' + dLbl(i) + ': ' + (m === 'all' ? 'الكلّ يتقاسمو' : x.n)); repanel();
-        }).catch(function(e){ toast('❌ ' + ((e && (e.code || e.message)) || ''), '#c62828'); });
+    function panel(){ if(!window._isAdmin) return; adminSync(); V = { i:'', rng:0, a:'', b:'', add:'' }; win('covM', '🔗 تغطية الأقسام', panelBody()); }
+    function repanel(){
+        var m = E('covM'), a = document.activeElement; if(!m || m._hist || (a && m.contains(a) && a.tagName === 'INPUT' && !m._f)) return; m._f = 0;
+        var b = m.firstChild.lastChild, sc = m.firstChild.scrollTop, x = E('covDs') ? E('covDs').scrollLeft : 0; b.innerHTML = panelBody(); m.firstChild.scrollTop = sc; if(E('covDs')) E('covDs').scrollLeft = x;
+    }
+    function rp(){ var m = E('covM'); if(m) m._f = 1; repanel(); }
+    window.covDay = function(i){ V.i = i; V.add = ''; if(V.rng === 1){ V.a = i; if(V.b < i) V.b = i; } rp(); };
+    window.covRng = function(n){ V.rng = n; var v = vacNow(); if(n === 2 && v){ V.a = v.from > today() ? v.from : today(); V.b = v.to; if(V.i < V.a || V.i > V.b) V.i = V.a; } else if(n === 1){ V.a = V.i; V.b = addD(V.i, 4); } rp(); };
+    window.covDt = function(k, v){ if(!v) return; if(v < today()) v = today(); V[k] = v; if(V.rng === 2) V.rng = 1; };
+    window.covAdd = function(k){ V.add = V.add === k ? '' : k; rp(); };
+    function range(){ if(!V.rng) return [V.i]; var a = V.a, b = V.b, L = []; if(a > b){ var x = a; a = b; b = x; } for(var i = a, n = 0; i <= b && n++ < 90; i = addD(i, 1)) if(workD(i)) L.push(i); return L; }
+    function nD(n){ return n === 1 ? 'نهار' : n === 2 ? 'نهارين' : n + (n < 11 ? ' أيّام' : ' نهار'); }
+    function save(u, msg){ return db.ref().update(u).then(function(){ V.add = ''; toast(msg); rp(); }).catch(function(e){ toast('❌ ما تسجّلش: ' + ((e && (e.code || e.message)) || ''), '#c62828'); }); }
+    window.covDec = function(k, m, w){
+        if(!ready()) return; var L = range(), u = {}, n = 0, sk = 0, nm = '', c = '';
+        L.forEach(function(i){
+            var g = gapsOn(i)[k]; if(!g) return; var x = w ? g.cand.filter(function(z){ return z.u === w; })[0] : null; if(w && !x){ sk++; return; }
+            u[P + 'tah/_coverDec/' + i + '/dec/' + k] = { m:m, u:x ? x.u : null, n:x ? x.n : null, by:byMe(), at:Date.now() }; n++; c = g.c; if(x) nm = x.n;
+        });
+        if(!n) return toast('⚠️ ما فماش نهار يلزمو تعويض في الفترة هذي', '#e65100');
+        save(u, '✅ ' + nick(c) + ': ' + (nm || 'الكلّ يتقاسمو') + ' — ' + (n === 1 && !V.rng ? dLbl(V.i) : nD(n)) + (sk ? ' (' + nD(sk) + ' ما تخدمش فيهم، ما تبدّلوش)' : ''));
     };
-    window.cvOpen = panel;
+    window.covRf = function(k, n){
+        var x = n < 0 ? { n:String((E('covNm') || {}).value || '').trim() } : people(k)[n]; if(!x || !x.n) return toast('⚠️ اكتب الاسم', '#e65100'); if(n < 0){ var y = people(k).filter(function(z){ return nrm(z.n) === nrm(x.n); })[0]; if(y) x = y; else x.id = 't_' + nrm(x.n).replace(/[.#$\[\]\/\s]/g, '_'); }
+        var L = range(), u = {}; if(!L.length) return toast('⚠️ ما فماش أيّام خدمة في الفترة هذي', '#e65100'); L.forEach(function(i){ u[P + 'tah/_coverDec/' + i + '/rf/' + k + '/' + String(x.id).replace(/[.#$\[\]\/]/g, '_')] = { n:x.n, u:x.u || null, by:byMe(), at:Date.now() }; });
+        save(u, '🤝 ' + x.n + ' renfort — ' + (L.length === 1 && !V.rng ? dLbl(V.i) : nD(L.length)));
+    };
+    window.covRfX = function(k, id){ var u = {}, L = range(); if(L.indexOf(V.i) === -1) L.push(V.i); L.forEach(function(i){ if((((DEC[i] || {}).rf || {})[k] || {})[id]) u[P + 'tah/_coverDec/' + i + '/rf/' + k + '/' + id] = null; }); if(Object.keys(u).length) save(u, '🗑️ تنحّى — ' + nD(Object.keys(u).length)); };
+    window.covHist = function(){
+        var m = E('covM'); if(!m) return; m._hist = 1; var b = m.firstChild.lastChild, y = addD(today(), -1), bk = btn('› رجوع', 'covBack()', '#ede7f6', '#5e35b1', 'margin-bottom:9px;'); b.innerHTML = bk + '<div style="text-align:center;padding:20px;color:#999;">⏳</div>';
+        Promise.all(['_cover', '_coverDec'].map(function(p){ return db.ref(P + 'tah/' + p).orderByKey().endAt(y).limitToLast(40).once('value'); })).then(function(r){
+            var A = r[0].val() || {}, D = r[1].val() || {}, L = Object.keys(Object.assign({}, A, D)).filter(function(i){ return i <= y; }).sort().reverse();
+            b.innerHTML = bk + (L.map(function(i){
+                var G = (A[i] || {}).gaps || {}, X = Object.assign({}, (A[i] || {}).dec, (D[i] || {}).dec), R = (D[i] || {}).rf || {}, nm = function(o){ return Object.keys(o || {}).map(function(z){ return esc(o[z].n); }).join('، '); };
+                var ln = Object.keys(G).map(function(k){ var d = X[k]; return '🏫 ' + esc(nick(G[k].c)) + ': <b>' + (d && d.m !== 'all' ? esc(d.n) : 'الكلّ يتقاسمو') + '</b>' + (d && d.by ? ' <span style="color:#999;">(' + esc(d.by) + ')</span>' : ''); }).concat(Object.keys(R).map(function(k){ var c = allCls().filter(function(z){ return keyOf(z) === k; })[0]; return '🤝 renfort ' + (k === '_all' ? 'للكلّ' : esc(nick(c || k))) + ': <b>' + nm(R[k]) + '</b>'; }));
+                return ln.length ? '<div style="border-bottom:1px solid #eee;padding:8px 2px;font-size:13px;line-height:1.9;"><b style="color:#4527a0;">' + DN[dow(i)] + ' ' + dS(i) + '</b><br>' + ln.join('<br>') + '</div>' : ''; }).join('') || '<div style="text-align:center;padding:24px;color:#999;">مازال ما فماش أيّام مسجّلة</div>');
+        }).catch(function(){ b.innerHTML = bk + '<div style="text-align:center;padding:20px;color:#c62828;">❌ ما تحمّلتش</div>'; });
+    };
+    window.covBack = function(){ var m = E('covM'); if(!m) return; m._hist = 0; rp(); };
+    /* 23/12/2026 (طلب المدير): حسناء للأقسام + فاتن renfort للكلّ — مرّة وحدة، نهارها برك */
+    function once2312(){
+        var i = '2026-12-23'; if(today() !== i || B.o23 || ls('cov2312')) return; B.o23 = 1;
+        db.ref(P + 'tah/_coverDec/' + i + '/init').transaction(function(v){ return v ? undefined : Date.now(); }).then(function(x){
+            ls('cov2312', '1'); if(!x || !x.committed) return; var G = gapsOn(i), u = {}, t = Date.now();
+            Object.keys(G).forEach(function(k){ var h = G[k].cand.filter(function(z){ return /حسناء/.test(z.n); })[0], d = okDec(i, k, G[k]); if(h && !(d && d.m === 'one')) u[P + 'tah/_coverDec/' + i + '/dec/' + k] = { m:'one', u:h.u, n:h.n, by:'حمادي', at:t }; });
+            var f = ((window.whoNames && window.whoNames()) || []).filter(function(z){ return /فاتن|faten/i.test(z.n); })[0]; if(!rfOf(i, '_all').length) u[P + 'tah/_coverDec/' + i + '/rf/_all/' + (f ? 'w_' + f.id : 't_فاتن')] = { n:f ? f.n : 'فاتن', by:'حمادي', at:t };
+            return db.ref().update(u);
+        }).catch(function(){ B.o23 = 0; });
+    }
     function wrapOld(){
         var f = window.openCoverPanel; if(typeof f === 'function' && !f._cv){ var g = function(){ panel(); }; g._cv = 1; window.openCoverPanel = g; }
         /* التنبيه القديم «قسم بلا أنيسة و فيه دواء» يقرا نفس المصدر */
@@ -94731,7 +94794,7 @@ function printAugustList() {
             var g2 = function(){
                 var r = c.apply(this, arguments);
                 try{
-                    if(!ANS) return r;
+                    if(!ready()) return r;
                     var G = gapsOn(today()), gaps = Object.keys(G).filter(function(k){ return !G[k].cand.length; }).map(function(k){ return G[k].c; });
                     r.gaps = gaps;
                 }catch(e){}
@@ -94742,22 +94805,21 @@ function printAugustList() {
     }
     /* تطلع وحدها نهار قبل (و اليوم كان ما تقرّرش) */
     function autoPop(){
-        if(!window._isAdmin || E('cvM')) return;
+        if(!window._isAdmin || E('covM')) return;
         var t = today(), need = [t, addD(t, 1)].filter(function(i){
-            var G = (COV[i] || {}).gaps || {}, D = (COV[i] || {}).dec || {};
-            return Object.keys(G).some(function(k){ return !D[k]; });
+            var G = gapsOn(i); return Object.keys(G).some(function(k){ return G[k].cand.length && !okDec(i, k, G[k]); });
         });
         if(!need.length) return;
         var key = 'cvPop_' + need.join('_'); if(ls(key)) return; ls(key, '1');
-        setTimeout(panel, 1500);
+        setTimeout(function(){ if(!E('covM')) panel(); }, 1500);
     }
 
     /* ══ ③ الأنيسة: الأقسام اللي تعطاتلها ══ */
     function extraFor(i, u){
-        var R = COV[i] || {}, G = R.gaps || {}, D = R.dec || {}, out = [];
+        var G = (COV[i] || {}).gaps || {}, out = [];
         Object.keys(G).forEach(function(k){
-            var g = G[k], d = D[k];
-            if(!d || d.m === 'all'){ if(g.cand.some(function(x){ return x.u === u && x.r === 'anissa'; })) out.push({ c:g.c, g:g, d:d }); }
+            var g = G[k], d = okDec(i, k, g);
+            if(!d || d.m === 'all'){ if((g.cand || []).some(function(x){ return x.u === u && x.r === 'anissa'; })) out.push({ c:g.c, g:g, d:d }); }
             else if(d.u === u) out.push({ c:g.c, g:g, d:d });
         });
         return out;
@@ -94839,7 +94901,7 @@ function printAugustList() {
     function upTxt(o){
         var d = o.x.d, mk = medKids(o.x.c, o.i);
         return '📅 <b>' + dLbl(o.i) + '</b>: عندك زادة <b>' + esc(o.x.c) + '</b> — ' + o.x.g.off.map(function(z){ return esc(z.n) + ' ' + esc(z.w); }).join('، ')
-            + (!d || d.m === 'all' ? ' <span style="opacity:.8;">(تتقاسموه)</span>' : '')
+            + (!d || d.m === 'all' ? ' <span style="opacity:.8;">(تتقاسموه)</span>' : '') + (rfOf(o.i, keyOf(o.x.c)).length ? ' <b style="color:#00695c;">🤝 معاك ' + rfOf(o.i, keyOf(o.x.c)).map(function(r){ return esc(r.n); }).join('، ') + '</b>' : '')
             + (mk.length ? '<div style="color:#c62828;font-size:11.5px;font-weight:900;margin-top:2px;">💊 ' + mk.length + ' عندهم دواء: ' + mk.map(function(s){ return esc(s.name); }).join('، ') + '</div>' : '');
     }
     function upCard(){
@@ -94853,6 +94915,25 @@ function printAugustList() {
         /* أوّل مرّة: نافذة */
         var key = 'cvSeen_' + L.map(function(o){ return o.i + o.x.c + (o.x.d ? o.x.d.m + o.x.d.u : 'all'); }).join('|');
         if(!ls(key) && !E('cvUpM')){ ls(key, '1'); win('cvUpM', '🔀 تعويض في الأيّام الجاية', L.map(function(o){ return '<div style="font-size:13px;line-height:1.9;border-bottom:1px dashed #eee;padding:6px 0;">' + upTxt(o) + '</div>'; }).join('') + btn('👍 فهمت', "document.getElementById('cvUpM').remove()", '#5e35b1', '#fff', 'width:100%;margin-top:10px;padding:11px;'), '#ffa000,#e65100'); }
+    }
+    /* 🤝 renfort اليوم: الأنيسة تعرف شكون معاها • المسؤولة تشوف الأقسام الكلّ */
+    function rfCard(){
+        var a = window._anissaInfo, app = E('anissaApp'), tl = E('anTiles'), c = E('covRfC'), t = today(), h = ''; if(!app || !tl || !app.contains(tl) || !tl.parentNode || !a) return;
+        var G = (COV[t] || {}).gaps || {}, u = String(a.uid || uidMe()), R = (DEC[t] || {}).rf || {};
+        if(a.role === 'supervisor'){
+            if(Object.keys(G).length || Object.keys(R).length) h = '<b style="color:#4527a0;">🔗 التغطية اليوم</b>' + allCls().map(function(z){
+                var k = keyOf(z), g = G[k], d = g && okDec(t, k, g), r = rfOf(t, k), w = g ? (!(g.cand || []).length ? '🚨 بلا أنيسة' : d && d.m !== 'all' ? esc(d.n) : 'الكلّ يتقاسمو') : Object.keys(ROS).filter(function(x){ return ROS[x].r === 'anissa' && arr(ROS[x].cls).indexOf(z) !== -1; }).map(function(x){ return esc(ROS[x].n); }).join('، ');
+                return '<div style="font-size:12.5px;line-height:1.8;">🏫 ' + esc(nick(z)) + ': <b>' + (w || '—') + '</b>' + (r.length ? ' + 🤝 ' + r.map(function(x){ return esc(x.n); }).join('، ') : '') + '</div>'; }).join('');
+        } else if(a.role === 'anissa'){
+            var s = state(), M = s ? s.M : arr(a.classes), L = {}, mine1 = []; M.forEach(function(z){ rfOf(t, keyOf(z)).forEach(function(r){ if(r.u !== u) L[r.n] = (L[r.n] || []).concat(r.all ? [] : [nick(z)]); }); });
+            Object.keys(R).forEach(function(k){ Object.keys(R[k] || {}).forEach(function(x){ if(R[k][x].u === u) mine1.push(k === '_all' ? 'الأقسام الكلّ' : nick(allCls().filter(function(z){ return keyOf(z) === k; })[0] || k)); }); });
+            if(Object.keys(L).length) h = '🤝 معاك اليوم renfort: ' + Object.keys(L).map(function(n){ return '<b>' + esc(n) + '</b>' + (L[n].length && M.length > 1 ? ' (' + L[n].map(esc).join('، ') + ')' : ''); }).join(' • ');
+            if(mine1.length) h += (h ? '<br>' : '') + '🤝 إنتي renfort اليوم في: <b>' + mine1.map(esc).join('، ') + '</b>';
+        }
+        if(!h){ if(c) c.remove(); return; }
+        if(!c){ c = document.createElement('div'); c.id = 'covRfC'; c.style.cssText = 'background:#e0f2f1;color:#004d40;border-radius:15px;padding:9px 12px;margin:10px 12px 0;font-family:Cairo,sans-serif;font-size:13px;line-height:1.7;direction:rtl;'; }
+        if(c._h !== h){ c._h = h; c.innerHTML = h; }
+        if(c.parentNode !== tl.parentNode) tl.parentNode.insertBefore(c, E('vmBan') && E('vmBan').parentNode === tl.parentNode ? E('vmBan') : tl);
     }
     /* لوحة الإشراف (المسؤولة): الأقسام اللي ما فيهاش حتّى وحدة تخدم اليوم */
     function supTile(){
@@ -94902,24 +94983,24 @@ function printAugustList() {
     }
 
     /* ══ الحلقة ══ */
-    function paint(){ try{ if(window._isAdmin){ repanel(); } else if(me()){ upCard(); } supTile(); }catch(e){} }
+    function paint(){ try{ if(window._isAdmin){ repanel(); } else { if(me()) upCard(); rfCard(); } supTile(); }catch(e){} }
     var obsOn = null;
     function watch(){
         var app = E('anissaApp'); if(!app || obsOn === app) return;
         obsOn = app;
-        try{ new MutationObserver(function(){ try{ banner(state()); upCard(); supTile(); }catch(e){} }).observe(app, { childList:true }); }catch(e){}
+        try{ new MutationObserver(function(){ try{ banner(state()); upCard(); supTile(); rfCard(); }catch(e){} }).observe(app, { childList:true }); }catch(e){}
     }
     var tk = 0;
     function tick(){
         tk++;
         bind(); wrapPar();
         if(window._isAdmin){
-            wrapOld(); if(tk % 20 === 5) adminSync();
+            wrapOld(); if(tk % 20 === 5 || (B.did !== today() && ready())){ if(ready()) B.did = today(); adminSync(); }
             if(OLD && !ls('cvOldW_' + today())){ ls('cvOldW_' + today(), '1'); toast('⚠️ كتلة «الأقسام المجموعة» القديمة فوق الجديدة — الجديدة لازم تتحطّ فوقها', '#e65100'); }
             return;
         }
-        supTile();
-        if(!me()) return;
+        supTile(); rfCard();
+        if(!me()) return watch();
         wrapMh(); watch(); upCard();
         if(FORCE && Date.now() - FORCE > 1500 && !mhOpen()){ FORCE = 0; sync(true); return; }
         sync(false);
@@ -95101,7 +95182,7 @@ function printAugustList() {
         var A = ansList(), own = Object.keys(A).filter(function(u){ return A[u].cls.indexOf(c) !== -1 && worksOn(u, i); });
         if(own.length) return own;
         var g = ((cov || {}).gaps || {})[keyOf(c)], d = ((cov || {}).dec || {})[keyOf(c)];
-        if(g){ if(d && d.m !== 'all' && d.u && A[d.u]) return [d.u]; return (g.cand || []).filter(function(x){ return x.r === 'anissa' && A[x.u]; }).map(function(x){ return x.u; }); }
+        if(g){ if(d && d.m !== 'all' && d.u && A[d.u] && (g.cand || []).some(function(x){ return x.u === d.u; })) return [d.u]; return (g.cand || []).filter(function(x){ return x.r === 'anissa' && A[x.u]; }).map(function(x){ return x.u; }); }
         return Object.keys(A).filter(function(u){ return A[u].cls.indexOf(c) !== -1; });
     }
     function needsSleep(s, a){ if(a && a.early) return false; try{ if(window.kidHalfDay && window.kidHalfDay(s)) return false; }catch(e){} return true; }
@@ -95133,8 +95214,8 @@ function printAugustList() {
             function nx(){
                 if(k >= L.length){ EV = false; ladder(); return; }
                 var i = L[k++];
-                Promise.all([db.ref(P + 'attendance/' + i).once('value'), db.ref(P + 'dailyReports/' + i).once('value'), db.ref(P + 'tah/_cover/' + i).once('value')]).then(function(r){
-                    var AT = r[0].val() || {}, RP = r[1].val() || {}, CV = r[2].val() || null, by = {};
+                Promise.all([db.ref(P + 'attendance/' + i).once('value'), db.ref(P + 'dailyReports/' + i).once('value'), db.ref(P + 'tah/_cover/' + i).once('value'), db.ref(P + 'tah/_coverDec/' + i + '/dec').once('value')]).then(function(r){
+                    var AT = r[0].val() || {}, RP = r[1].val() || {}, CV = r[2].val() || null, by = {}; if(CV) CV.dec = Object.assign({}, CV.dec, r[3].val());
                     stuAll().forEach(function(s){
                         var a = AT[s.id] || AT[String(s.id)];
                         if(!a || !a.st || away(s.id, i, AB, a)) return;
@@ -101183,6 +101264,7 @@ function printAugustList() {
     function av(id, sz){ var u = U[id] || {}; return '<span style="width:' + sz + 'px;height:' + sz + 'px;border-radius:50%;background:' + col(id) + ';color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:900;font-size:' + Math.round(sz * .45) + 'px;flex:none;position:relative;">' + esc(String(u.n || '?').trim().charAt(0)) + (u.boss ? '<span style="position:absolute;top:-6px;right:-4px;font-size:' + Math.round(sz * .32) + 'px;">👑</span>' : '') + '</span>'; }
     window.whoName = function(){ return ME && U[ME] ? U[ME].n : ''; };
     window.whoId = function(){ return ME; };
+    window.whoNames = function(){ return ids().map(function(k){ return { id:k, n:U[k].n }; }); };
     function loadUsers(){
         db.ref(W + 'cfg').on('value', function(s){ var v = s.val() || {}; if(v.closeAt) CFG.closeAt = v.closeAt; }, function(){});
         db.ref(W + 'users').on('value', function(s){
