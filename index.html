@@ -26812,20 +26812,34 @@ function adminLogout(){
                 try{
                     if(shouldDedup(path)){
                         var oOn=r.on.bind(r);
+                        /* 23/12: (1) اللي يركب بعد غيرو ياخو آخر قيمة طول (قبل كان يستنّى أوّل تبديل ← حضور فارغ في «أطفالي»)
+                           (2) off() متاع كتلة تنحّي متاعها برك، ما تقطعش على البقيّة (و ما تخلّيش العقدة ميّتة) */
+                        var mine=[], oOff=r.off.bind(r);
                         r.on=function(ev, cb, err){
-                            var key=String(path)+'|'+ev;
-                            if(BOUND[key]){
-                                /* ليسنر موجود ديجا — نزيدو الكولباك للقائمة */
-                                BOUND[key].cbs.push(cb);
+                            var key=String(path)+'|'+ev, X=BOUND[key]; mine.push([key, cb]);
+                            if(X){
+                                X.cbs.push(cb);
+                                if(X.last) setTimeout(function(){ if(BOUND[key]===X && X.last && X.cbs.indexOf(cb)!==-1){ try{ cb(X.last); }catch(e){} } }, 0);
                                 return cb;
                             }
-                            BOUND[key]={ cbs:[cb], ref:r };
+                            X=BOUND[key]={ cbs:[cb], ref:r, off:oOff, last:null };
                             return oOn(ev, function(snap){
-                                var L=BOUND[key].cbs;
+                                X.last=snap; var L=X.cbs.slice();
                                 for(var i=0;i<L.length;i++){
                                     try{ L[i](snap); }catch(e){}
                                 }
-                            }, err);
+                            }, function(e){ if(BOUND[key]===X) delete BOUND[key]; if(typeof err==='function') err(e); });
+                        };
+                        r.off=function(ev, cb){
+                            var pre=String(path)+'|', ks=ev?[pre+ev]:Object.keys(BOUND).filter(function(k){ return k.indexOf(pre)===0; }), own=mine.slice();
+                            ks.forEach(function(k){
+                                var X=BOUND[k]; if(!X) return;
+                                if(cb) X.cbs=X.cbs.filter(function(c){ return c!==cb; });
+                                else if(own.length) own.forEach(function(m){ if(m[0]!==k) return; var a=X.cbs.indexOf(m[1]); if(a!==-1) X.cbs.splice(a, 1); });
+                                else X.cbs=[];
+                                if(!X.cbs.length){ delete BOUND[k]; X.off(k.slice(pre.length)); }
+                            });
+                            mine=mine.filter(function(m){ return ks.indexOf(m[0])===-1 || (cb && m[1]!==cb); });
                         };
                     }
                 }catch(e){}
