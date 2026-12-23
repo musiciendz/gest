@@ -9407,13 +9407,13 @@ function adminLogout(){
           + '<div style="text-align:left;"><div id="tvClock" style="font-size:9vh; font-weight:900; line-height:1; letter-spacing:-2px;">--:--</div>'
           + '<div style="font-size:1.9vh; opacity:.85; text-align:center; margin-top:.5vh;">📅 ' + dateStr + '</div></div>'
           + '</div>'
-          + '<div id="tvBody" style="flex:1; display:flex; align-items:center; justify-content:center; padding:0 3vw;">'
+          + '<div id="tvBody" style="flex:1; min-height:0; overflow:hidden; display:flex; align-items:center; justify-content:center; padding:0 3vw;">'
           + '<div style="text-align:center; opacity:.9;">'
           + '<div style="font-size:8vh;">👋</div>'
           + '<div style="font-size:4vh; font-weight:900; margin-top:2vh;">مرحباً بكم في روضة الملاك الصغير</div>'
           + '<div style="font-size:2.2vh; opacity:.7; margin-top:1.5vh;">وجبات اليوم و النوادي و الأخبار — قريباً على هذه الشاشة</div>'
           + '</div></div>'
-          + '<div id="tvTicker" style="background:rgba(0,0,0,.28); border-top:.5vh solid #FFB300; padding:1.6vh 3vw; font-size:2.2vh; font-weight:900; text-align:center;">📢 أهلاً و سهلاً بأولياء أطفالنا الأعزّاء</div>'
+          + '<div id="tvTicker" style="position:relative; z-index:3; flex-shrink:0; background:linear-gradient(90deg,#2a0f3d,#4a1450); border-top:.5vh solid #FFB300; padding:1.4vh 3vw; font-size:2.8vh; line-height:1.4; font-weight:900; text-align:center; white-space:nowrap; overflow:hidden;">📢 أهلاً و سهلاً بأولياء أطفالنا الأعزّاء</div>'
           + '</div>'
           + '<div onclick="tvLogout()" style="position:absolute; bottom:1vh; left:1vw; z-index:5; opacity:.12; font-size:1.6vh; cursor:pointer; padding:1vh;">خروج</div>';
         tvClock();
@@ -10102,7 +10102,7 @@ function adminLogout(){
         nextEvents().slice(0, 3).forEach(function(e){
             parts.push(e.icon + ' ' + e.name + ' : ' + whenTxt(e.n) + ' (' + fmt(e.date) + ')');
         });
-        if(!parts.length) parts.push('👋 أهلاً و سهلاً بأولياء أطفالنا الأعزّاء');
+        if(!parts.length){ parts.push('👋 أهلاً و سهلاً بأولياء أطفالنا الأعزّاء'); try{ parts.push('📅 ' + new Date().toLocaleDateString('ar-TN', { weekday:'long', day:'numeric', month:'long' })); }catch(e){} }
         var txt = parts.join('     ✦     ');
         bar.style.display = 'flex';
         bar.style.alignItems = 'center';
@@ -82765,6 +82765,20 @@ function printAugustList() {
         TK.node = r; TK.dur = dur; TK.txt = txt;
     }
     try{ new MutationObserver(function(){ if(!onTv()) return; liveGuard(); ticker(); strip(); boardWatch(); }).observe(document.body, { childList:true }); }catch(e){}
+    /* 📺 23/12: محتوى اللوحة كي يطوال ← يتصغّر وحدو باش يدخل كامل (قبل كان يدزّ الشريط لتحت و يبان من تحت الأفيشات) */
+    var fbObs = null, fbHost = null;
+    function fitBody(){
+        var b = E('tvBody'); if(!b || !onTv()) return; var c = b.firstElementChild; if(!c) return;
+        var H = b.clientHeight - 12, h = c.offsetHeight, w = b.clientWidth, cw = c.offsetWidth, r = 1;
+        if(H > 0 && h > H) r = H / h; if(w > 0 && cw > w) r = Math.min(r, w / cw); r = Math.max(.5, Math.floor(r * 1000) / 1000);
+        var t = r < 1 ? 'scale(' + r + ')' : ''; if(c.style.transform !== t){ c.style.transformOrigin = 'center center'; c.style.webkitTransform = c.style.transform = t; }
+    }
+    function fbWatch(){
+        var b = E('tvBody'); if(!b || b === fbHost) return; fbHost = b;
+        try{ if(fbObs) fbObs.disconnect(); fbObs = new MutationObserver(function(){ fitBody(); }); fbObs.observe(b, { childList:true }); }catch(e){}
+        fitBody();
+    }
+    setInterval(function(){ try{ if(onTv()){ fbWatch(); fitBody(); } }catch(e){} }, 2000);
     var tkObs = null, tkHost = null;
     function tkWatch(){
         var t = E('tvTicker'); if(!t || t === tkHost) return; tkHost = t;
@@ -87368,7 +87382,7 @@ function printAugustList() {
     }
     function optsHTML(o, fn){
         var cl = allCls();
-        return '<input value="' + esc(o.title) + '" oninput="' + fn + '(\'title\',this.value,1)" maxlength="70" placeholder="✏️ عنوان يبان على التلفاز (اختياري)" style="width:100%;padding:10px;border:2px solid #eee;border-radius:12px;font-family:Cairo;font-size:13.5px;box-sizing:border-box;margin-top:10px;">'
+        return '<input value="' + esc(o.title) + '" oninput="' + fn + '(\'title\',this.value,1)" maxlength="45" placeholder="✏️ عنوان قصير يبان على التلفاز (45 حرف على الأكثر)" style="width:100%;padding:10px;border:2px solid #eee;border-radius:12px;font-family:Cairo;font-size:13.5px;box-sizing:border-box;margin-top:10px;">'
             + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px;">'
             + B(o.snd ? '🔊 بالصوت' : '🔇 بلا صوت', fn + '(\'snd\',' + !o.snd + ')', o.snd ? '#e8f5e9' : '#eceff1', o.snd ? '#2e7d32' : '#546e7a')
             + '<select onchange="' + fn + '(\'rep\',+this.value)" style="padding:9px;border:2px solid #eee;border-radius:11px;font-family:Cairo;font-weight:900;font-size:13px;">' + [1, 2, 3].map(function(n){ return '<option value="' + n + '"' + (o.rep === n ? ' selected' : '') + '>🔁 ' + (n === 1 ? 'مرّة في الدورة' : '×' + n + ' في الدورة') + '</option>'; }).join('') + '</select></div>'
@@ -87616,12 +87630,14 @@ function printAugustList() {
         var logo = ''; try{ logo = S().logo || S().instLogo || ''; }catch(e){}
         var media = '<div class="pvM" style="position:absolute;top:0;right:0;bottom:0;left:0;"></div>';
         if(b.vert){
+            var tl = String(b.title || '').length;
             return '<div style="position:absolute;top:0;right:0;bottom:0;left:0;background:linear-gradient(135deg,#4a148c,#1a0b2e 60%,#311b92);overflow:hidden;font-family:Cairo,sans-serif;direction:rtl;">'
-                + '<div style="position:absolute;top:4vh;bottom:4vh;right:6vw;width:' + (b.yt ? '50vh' : '48vh') + ';border:.7vh solid #fff;border-radius:3vh;overflow:hidden;background:#000;box-shadow:0 3vh 7vh rgba(0,0,0,.6);">' + media + '</div>'
+                + (b.d ? '<div style="position:absolute;top:-6%;right:-6%;bottom:-6%;left:-6%;background:url(&quot;' + esc(b.d) + '&quot;) center/cover;-webkit-filter:blur(4vh) brightness(.45);filter:blur(4vh) brightness(.45);"></div>' : '')   /* 23/12: الفراغ يتعمّر بنفس الفيديو مضبّب */
+                + '<div style="position:absolute;top:3vh;bottom:3vh;right:6vw;width:' + (b.yt ? '52vh' : '50vh') + ';border:.7vh solid #fff;border-radius:3vh;overflow:hidden;background:#000;box-shadow:0 3vh 7vh rgba(0,0,0,.6);">' + media + '</div>'
                 + '<div style="position:absolute;top:0;bottom:0;right:calc(6vw + 56vh);left:5vw;display:flex;flex-direction:column;justify-content:center;color:#fff;text-align:right;">'
                 + '<div><span style="display:inline-block;background:#FFD54F;color:#1a365d;border-radius:4vh;padding:1vh 3.2vh;font-size:3.6vh;font-weight:900;">' + tag + '</span></div>'
-                + (b.title ? '<div style="font-size:' + (String(b.title).length > 24 ? '6vh' : '7.6vh') + ';font-weight:900;line-height:1.2;margin-top:3vh;text-shadow:0 .6vh 2vh rgba(0,0,0,.5);">' + esc(b.title) + '</div>' : '')
-                + '<div style="display:flex;align-items:center;margin-top:5vh;opacity:.92;">' + (logo ? '<img data-tc="1" src="' + esc(logo) + '" style="width:8vh;height:8vh;border-radius:50%;object-fit:cover;background:#fff;margin-left:2vh;">' : '') + '<span style="font-size:3.6vh;font-weight:900;">' + esc(S().instName || "P'tit Ange") + '</span></div></div></div>';
+                + (b.title ? '<div style="font-size:' + (tl > 40 ? '5vh' : tl > 24 ? '6vh' : '7.6vh') + ';font-weight:900;line-height:1.25;margin-top:3vh;text-shadow:0 .6vh 2vh rgba(0,0,0,.5);overflow:hidden;word-wrap:break-word;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;max-height:3.9em;">' + esc(b.title) + '</div>' : '')
+                + '<div style="display:flex;align-items:center;margin-top:5vh;opacity:.92;">' + (logo ? '<img data-tc="1" src="' + esc(logo) + '" style="width:8vh;height:8vh;border-radius:50%;object-fit:cover;background:#fff;margin-left:2vh;">' : '') + '<span style="font-size:3.6vh;font-weight:900;">' + esc(S().instName || 'Petit Ange') + '</span></div></div></div>';
         }
         return '<div style="position:absolute;top:0;right:0;bottom:0;left:0;background:#000;">' + media
             + (b.title ? '<div style="position:absolute;right:0;left:0;bottom:0;padding:3vh 4vw 3.4vh;background:linear-gradient(transparent,rgba(0,0,0,.75));text-align:center;color:#fff;font-family:Cairo,sans-serif;font-size:4.4vh;font-weight:900;direction:rtl;"><span style="background:#FFD54F;color:#1a365d;border-radius:3vh;padding:.5vh 2.4vh;font-size:2.8vh;margin-left:2vh;">' + tag + '</span>' + esc(b.title) + '</div>' : '')
@@ -99370,7 +99386,7 @@ function printAugustList() {
     function unlockBtn(){
         if(E('hkTvSnd')) return;
         var b = document.createElement('div'); b.id = 'hkTvSnd';
-        b.style.cssText = 'position:fixed;left:14px;bottom:14px;z-index:2147483600;background:rgba(0,0,0,.55);color:#fff;border-radius:14px;padding:8px 14px;font-family:Cairo,sans-serif;font-weight:900;font-size:15px;cursor:pointer;';
+        b.style.cssText = 'position:fixed;left:14px;bottom:11vh;z-index:2147483600;background:rgba(0,0,0,.55);color:#fff;border-radius:14px;padding:8px 14px;font-family:Cairo,sans-serif;font-weight:900;font-size:15px;cursor:pointer;';
         b.textContent = '🔇 اضغط باش يخدم صوت «مرحبا»';
         b.onclick = function(){ try{ TV.ac.resume(); var u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); }catch(e){} b.remove(); };
         document.body.appendChild(b);
