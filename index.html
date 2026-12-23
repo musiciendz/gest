@@ -61242,6 +61242,25 @@ function boot(){
             if(fixed[id]) return;
             out.push({ id:id, s:s, mk:best.mk, amt:r3(g.sum), list:g.list, ts:g.ts, paid:num(best.p.amount), fee:feeOf(s, best.mk) });
         });
+        /* (ب2) وجبات مازالت «موش خالصة» و فلوسها دخلت في خلاص شهر (23/12) — مثال: تسبيق جانفي 145 = 140 تسبيق + 5 فطور.
+           العلامة: المبلغ موش رومي (ما يتقسمش على 10)، و كي ننقصو الوجبات اللي قبل تاريخ الخلاص يولّي رومي */
+        var cm = today().slice(0, 7);
+        Object.keys(fp).forEach(function(cid){
+            var s = kid(cid); if(!s || s.archived) return;
+            var ML = mealsOf(cid); if(!ML.length) return;
+            var P2 = fp[cid] || {};
+            Object.keys(P2).forEach(function(mk){
+                var p = P2[mk]; if(!p || !/^\d{4}-\d{2}$/.test(mk)) return;
+                var A = num(p.amount), fee = feeOf(s, mk); if(!(A > 0) || Math.abs(A - fee) < 0.0005) return;
+                var ts = num(p.timestamp), pd = ts ? new Date(ts).toISOString().slice(0, 10) : '9999';
+                var L = ML.filter(function(x){ return x.i <= pd; }), M = r3(L.reduce(function(a, x){ return a + x.due; }, 0)), rest = r3(A - M);
+                if(!(M > 0.0005) || rest <= 0.0005 || rest > fee + 0.0005) return;
+                if(Math.round(A * 1000) % 10000 === 0 || Math.round(rest * 1000) % 10000 !== 0) return;
+                var id = cid + '_' + mk + '_u' + Math.round(A * 1000);
+                if(fixed[id] || out.some(function(o){ return o.s === s && o.mk === mk; })) return;
+                out.push({ id:id, s:s, mk:mk, amt:M, list:L.map(function(x){ return { i:x.i, k:x.k, amt:x.due }; }), ts:ts || Date.now(), paid:A, fee:fee, unpaid:true, adv:mk > cm });
+            });
+        });
         return out.sort(function(a, b){ return b.ts - a.ts; });
     }
     var SC = { sel:{} };
@@ -61252,7 +61271,7 @@ function boot(){
                 var on = SC.sel[x.id] !== false;
                 return '<label style="display:flex;gap:9px;align-items:flex-start;border:2px solid ' + (on ? '#ce93d8' : '#eee') + ';border-radius:13px;padding:9px 10px;margin-bottom:8px;cursor:pointer;">'
                     + '<input type="checkbox" ' + (on ? 'checked' : '') + ' onchange="upScSel(' + q(x.id) + ',this.checked)" style="margin-top:4px;width:18px;height:18px;">'
-                    + '<div style="flex:1;font-size:13px;"><b>' + esc(x.s.name) + '</b> — <span style="color:#6a1b9a;font-weight:900;">' + f(x.amt) + ' د.ت</span> دخلت في معلوم ' + mLbl(x.mk)
+                    + '<div style="flex:1;font-size:13px;"><b>' + esc(x.s.name) + '</b> — <span style="color:#6a1b9a;font-weight:900;">' + f(x.amt) + ' د.ت</span>' + (x.unpaid ? ' وجبات (مازالت موش خالصة) دخلت في ' + (x.adv ? 'تسبيق ' : 'معلوم ') : ' دخلت في معلوم ') + mLbl(x.mk)
                     + '<div style="font-size:11px;color:#888;">المعلوم مسجّل ' + f(x.paid) + ' من ' + f(x.fee) + ' ← يولّي ' + f(x.paid - x.amt) + ' • ' + x.list.map(function(y){ return MIC[y.k] + ' ' + y.i.slice(8) + '/' + y.i.slice(5, 7); }).join(' ') + '</div></div></label>';
               }).join('') + B('✅ صلّح المختارين', 'upScGo()', 'linear-gradient(135deg,#8e24aa,#6a1b9a)', '#fff', 'width:100%;padding:12px;font-size:15px;')
               : '<div style="text-align:center;color:#2e7d32;font-weight:900;padding:20px;">✅ ما لقيت حتّى خلاص فيه وجبات داخلة في المعلوم</div>');
@@ -61266,7 +61285,7 @@ function boot(){
         (function next(){
             if(i >= L.length){ toast('✅ تصلّحو ' + n + ' خلاص'); var m = E('upScanModal'); if(m) m.remove(); refreshAll(); return; }
             var x = L[i++];
-            moveFromMonth(x.s, x.mk, x.amt, 'meals', { list:x.list, ts:x.ts }).then(function(){ n++; (window._upFixed = window._upFixed || {})[x.id] = 1; next(); }).catch(function(){ next(); });
+            moveFromMonth(x.s, x.mk, x.amt, 'meals', x.unpaid ? null : { list:x.list, ts:x.ts }).then(function(){ n++; (window._upFixed = window._upFixed || {})[x.id] = 1; next(); }).catch(function(){ next(); });
         })();
     };
 
