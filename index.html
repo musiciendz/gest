@@ -47063,7 +47063,7 @@ function sendCampaignMsg(phone, name, type) {
     /* المالية كاملة — تعوّض النسخة القديمة اللي كانت تحسب بالمعلوم الحالي */
     window.parentFinanceHTML = function(s){
         var x = summary(s);
-        return nowCard(s, x) + debtCard(x) + familyCard(s) + monthsCard(s, x) + regCard(x) + histCard(s, x)
+        return nowCard(s, x) + debtCard(x) + familyCard(s) + monthsCard(s, x) + regCard(x) + histCard(s, x) + '<div id="rcpPar" data-c="' + esc(s.id) + '"></div>'
             + '<div style="text-align:center;font-size:11px;color:#bbb;margin:6px 12px 20px;">نفس الحساب اللي عند الإدارة • كل خلاص يتسجّل يبان هنا في نفس اللحظة</div>';
     };
     /* عنوان تويلة 💰 */
@@ -53423,7 +53423,7 @@ function boot(){
         }).join('') : '<div style="text-align:center;color:#999;padding:16px;">ما فماش وجبات في هالشهر</div>';
         var pays = Object.keys(PAY[cid] || {}).map(function(k){ return PAY[cid][k]; }).filter(Boolean).sort(function(a, b){ return (b.ts || 0) - (a.ts || 0); });
         if(pays.length) h += '<details style="margin-top:8px;"><summary style="cursor:pointer;font-weight:900;color:#2e7d32;font-size:12.5px;">💰 الخلاص (' + pays.length + ')</summary>'
-            + pays.map(function(p){ return '<div style="font-size:12px;padding:5px 2px;border-bottom:1px dashed #eee;">' + dS(p.date) + ' — <b>' + f(p.amount) + ' د.ت</b> • ' + esc(p.recNo || '') + ' • ' + esc(p.by || '') + (p.note ? ' • «' + esc(p.note) + '»' : '') + ' • باقي بعدها ' + f(p.after) + '</div>'; }).join('') + '</details>';
+            + pays.map(function(p){ return '<div style="font-size:12px;padding:5px 2px;border-bottom:1px dashed #eee;">' + dS(p.date) + ' — <b>' + f(p.amount) + ' د.ت</b> • ' + esc(p.recNo || '') + ' • ' + esc(p.by || '') + (p.note ? ' • «' + esc(p.note) + '»' : '') + ' • باقي بعدها ' + f(p.after) + (p.payLog ? ' <span onclick="rcpView(\'' + esc(p.payLog) + '\',\'' + esc(cid) + '\')" style="color:#1565c0;font-weight:900;cursor:pointer;">🧾 شوف / اطبع</span>' : '') + '</div>'; }).join('') + '</details>';
         modal('mlAccModal', '🍽️ ' + esc(name || 'الوجبات'), '#f9a825,#b78103', h, 560);
     }
     window.mlSetPr = function(i, cid, k){
@@ -53485,7 +53485,7 @@ function boot(){
 
     /* ══ ④ الخلاص (الجزئي) — الأقدم في الأوّل ══ */
     var PY = { cid:null, amt:'', note:'', busy:false };
-    window.mlPay = function(cid){ bind(); PY.cid = String(cid); PY.amt = String(remAll(cid)); PY.note = ''; payDraw(); };
+    window.mlPay = function(cid){ bind(); PY.cid = String(cid); PY.amt = String(remAll(cid)); PY.note = ''; window.rcpPick.reset(); payDraw(); };
     function alloc(cid, amt){
         var L = mealsOf(cid).filter(function(x){ return due(x.o) > 0; }), left = r3(amt), out = [];
         L.forEach(function(x){
@@ -53511,8 +53511,8 @@ function boot(){
                 : '✅ تخلّص: ' + w.map(function(x){ return IC[x.k] + ' ' + dS(x.i); }).join('، ') + (w.length ? ' (' + w.length + ' وجبات)' : '')
                   + (p ? '<br>🟡 جزء من ' + IC[p.k] + ' ' + dS(p.i) + ': ' + f(p.take) + ' من ' + f(due(p.o)) : '')
                   + '<br><b>يقعد باقي: ' + f(ra - Math.min(num(PY.amt), ra)) + ' د.ت</b>')
-            + '</div>'
-            + B('💾 سجّل الخلاص', 'mlPayGo()', 'linear-gradient(135deg,#43a047,#2e7d32)', '#fff', 'width:100%;margin-top:10px;padding:12px;font-size:15px;border-radius:12px;')
+            + '</div>' + window.rcpPick.html()
+            + B('💾 سجّل الخلاص', 'mlPayGo()', 'linear-gradient(135deg,#43a047,#2e7d32)', '#fff', 'width:100%;margin-top:10px;padding:12px;font-size:15px;border-radius:12px;').replace('<button ', '<button data-rcps="1" ')
             + '<div style="font-size:11px;color:#999;text-align:center;margin-top:6px;">يخلّص الوجبات الأقدم في الأوّل • الوليّ يجيه إشعار</div>';
         var focus = document.activeElement && document.activeElement.id === 'mlPA';
         modal('mlPayModal', '💰 خلاص الوجبات — ' + esc(name), '#43a047,#2e7d32', h, 420);
@@ -53525,8 +53525,9 @@ function boot(){
         var cid = PY.cid, ra = remAll(cid), amt = r3(PY.amt);
         if(!(amt > 0)) return toast('⚠️ اكتب المبلغ', '#c62828');
         if(amt > ra + 0.0005) return toast('⚠️ المبلغ أكبر من الباقي (' + f(ra) + ')', '#c62828');
-        var A = alloc(cid, amt), now = Date.now(), u = {}, pid = db.ref(P + 'mealPays/' + cid).push().key;
-        var rec = 'W-' + String(now).slice(-6);
+        if(!window.rcpPick.ok()) return;
+        var pk = window.rcpPick.get(), A = alloc(cid, amt), now = Date.now(), u = {}, pid = db.ref(P + 'mealPays/' + cid).push().key;
+        var lid = db.ref(P + 'payLog/' + cid).push().key, rec = 'M-' + String(now).slice(-6); try{ rec = getOrCreateSerial('pay_' + lid, 'M') || rec; }catch(e){}
         A.list.forEach(function(x){
             var b = P + 'mealOrders/' + x.i + '/' + cid + '/' + x.k + '/';
             if(x.whole){
@@ -53539,15 +53540,22 @@ function boot(){
             }
         });
         var after = r3(ra - amt);
-        u[P + 'mealPays/' + cid + '/' + pid] = { amount:amt, date:today(), ts:now, by:adminName(), note:(PY.note || '').trim(), recNo:rec, after:after,
+        u[P + 'mealPays/' + cid + '/' + pid] = { amount:amt, date:today(), ts:now, by:adminName(), note:(PY.note || '').trim(), how:pk.how, payLog:lid, recNo:rec, after:after,
             alloc:A.list.map(function(x){ return { iso:x.i, key:x.k, amt:x.take, whole:x.whole }; }) };
+        /* 23/12: نفس الوصل الموحّد (payLog) ← يدخل في «لازم يكون في الكاسة» و الكاسة تتحلّ وحدها */
+        var s0 = kid(cid), log = { id:lid, recNo:rec, cid:cid, name:(s0 && s0.name) || '', fam:String((s0 ? famOf(s0) : ((A.list[0] || {}).o || {}).familyId) || ''), date:today(), time:new Date(now).toTimeString().slice(0, 5), ts:now, amount:amt, how:pk.how, by:'الإدارة',
+            parts:[{ t:'meals', amt:amt, mp:pid, n:A.list.length, label:'🍽️ الوجبات (' + A.list.length + ')', det:A.list.map(function(x){ return IC[x.k] + ' ' + x.i.slice(8) + '/' + x.i.slice(5, 7); }).join(' ') }] };
+        if(pk.chq) log.chq = pk.chq;
+        u[P + 'payLog/' + cid + '/' + lid] = log;
         PY.busy = true;
         db.ref().update(u).then(function(){
             PY.busy = false; kill('mlPayModal');
             var s = kid(cid), nm = (s && s.name) || '';
             toast('✅ تسجّل ' + f(amt) + ' د.ت — باقي ' + f(after));
             try{ var fam = s ? famOf(s) : ((A.list[0] || {}).o || {}).familyId; if(fam && typeof pushParentNotif === 'function') pushParentNotif(fam, '✅ تخلّص للوجبات', nm + ': ' + f(amt) + ' د.ت' + (after > 0 ? '<br>⏳ باقي ' + f(after) + ' د.ت' : '<br>🎉 الوجبات خالصة الكل'), '🍽️'); }catch(e){}
-            if(confirm('نطبعو وصل الخلاص؟')) payReceipt(nm, amt, after, rec, A.list);
+            window.rcpAfter(log, { n:pk.n });
+            modal('mlOkM', '✅ خلاص الوجبات — ' + esc(nm), '#43a047,#2e7d32', '<div style="text-align:center;margin-bottom:10px;"><b style="font-size:19px;color:#2e7d32;">تسجّل ' + f(amt) + ' د.ت</b><div style="font-size:12.5px;color:#888;">وصل ' + esc(rec) + ' — ' + esc(window.rcpHowTx(log)) + (after > 0.0005 ? '<br>باقي ' + f(after) + ' د.ت' : '<br>🎉 الوجبات خالصة') + '</div></div>' + window.rcpSlot(log, pk.n)
+                + '<div style="display:flex;gap:7px;flex-wrap:wrap;">' + window.rcpBtn(log) + B('💬 واتساب', "upWa('" + esc(cid) + "','" + lid + "')", '#25D366', '#fff', 'flex:1 1 40%;padding:11px;') + B('✔️ سكّر', "document.getElementById('mlOkM').remove()", '#f4f4f4', '#555', 'flex:1 1 100%;padding:10px;') + '</div>', 420);
             if(E('mlAccModal')) accDraw();
         }).catch(function(e){ PY.busy = false; toast('❌ ' + esc((e && (e.code || e.message)) || ''), '#c62828'); });
     };
@@ -53561,12 +53569,6 @@ function boot(){
         var w = window.open('', '_blank'); if(!w) return toast('⚠️ المتصفّح منع النافذة', '#c62828');
         w.document.open(); w.document.write(html); w.document.close();
         setTimeout(function(){ try{ w.focus(); w.print(); }catch(e){} }, 700);
-    }
-    function payReceipt(nm, amt, after, rec, list){
-        var rows = list.map(function(x){ return '<tr><td>' + dName(x.i) + ' ' + dS(x.i) + '</td><td>' + IC[x.k] + ' ' + esc(LBL(x.k)) + '</td><td>' + f(x.take) + (x.whole ? '' : ' (جزء)') + '</td></tr>'; }).join('');
-        var one = '<div style="margin-bottom:6px;">رقم: <b>' + rec + '</b> — ' + dS(today()) + '/' + today().slice(0, 4) + '</div><div style="font-size:16px;margin-bottom:8px;">الطفل: <b>' + esc(nm) + '</b> — المبلغ: <b>' + f(amt) + ' د.ت</b> — الباقي: <b>' + f(after) + ' د.ت</b></div>'
-            + '<table><tr><th>النهار</th><th>الوجبة</th><th>د.ت</th></tr>' + rows + '</table><div style="display:flex;justify-content:space-between;margin-top:22px;"><span>إمضاء الإدارة</span><span>إمضاء الوليّ</span></div>';
-        printHtml(sheet('🧾 وصل خلاص الوجبات', one + '<div style="border-top:2px dashed #999;margin:22px 0;"></div>' + one));
     }
     window.mlStmt = function(wa){
         var cid = ACC.cid, s = kid(cid), nm = (s && s.name) || '', L = mealsOf(cid, ACC.mk), tot = 0, paid = 0, rem = 0;
@@ -60845,7 +60847,7 @@ function boot(){
     /* ① أزرار كيف الفايسبوك: الشهر فوق ديما، و تحتو شريط الأقسام — كل قسم يوري متاعو برك (23/12) */
     var TABS = [['h','🏠','الملخّص'],['m','📅','المعاليم'],['f','🍽️','الوجبات'],['s','🗓️','السبت'],['t','🚌','النقل'],['x','➕','أخرى']];
     var MAP = { fmBar:'h', financeDashboard:'h', bdCard:'h', upScanCard:'h', fin3:'m', financeList:'m', finSearchBox:'m', odSum:'m',
-        financeMealsSummary:'f', satFinCard:'s', financeTransportSummary:'t', financeRegSummary:'x', pfFinCard:'x', ftEmpty:'*', finTabs:'*', exFinCard:'*' };
+        financeMealsSummary:'f', satFinCard:'s', financeTransportSummary:'t', financeRegSummary:'x', pfFinCard:'x', ftEmpty:'*', finTabs:'*', exFinCard:'*', rcpBar:'*' };
     var FO = { mon:'*', flt:'m', srch:'h' };
     var CUR = 'h'; try{ CUR = localStorage.getItem('finTab') || 'h'; }catch(e){}
     if(!TABS.some(function(t){ return t[0] === CUR; })) CUR = 'h';
@@ -60862,7 +60864,7 @@ function boot(){
             + '#finance #mpBar > div > div:first-child{display:none;}#finance #mpLabel{font-size:18px !important;}'
             + '#finance #mpBar > button{height:40px !important;min-width:40px;width:auto !important;margin:0 !important;padding:4px 12px !important;font-size:13px !important;}'
             + '#finance > #finTabs{order:3;}#finance.active{padding-bottom:90px !important;}'
-            + '#finance > #ftEmpty{order:4;}'
+            + '#finance > #ftEmpty{order:4;}#finance > #rcpBar{order:4;}'
             + '#finance > #fmBar{order:5;}#finance > #financeDashboard, #finance > #bdCard{order:6;}#finance > [data-fo="srch"]{order:7;}#finance > #upScanCard{order:8;}'
             + '#finance > [data-fo="flt"]{order:10;}#finance > #odSum{order:11;}#finance > #finSearchBox{order:12;}#finance > #fin3, #finance > #financeList{order:13;}'
             + '#finance > #financeMealsSummary:empty{display:none !important;}'
@@ -60914,7 +60916,7 @@ function boot(){
         CUR = k; try{ localStorage.setItem('finTab', k); }catch(e){}
         var sec = E('finance'); if(!sec) return;
         sec.classList.remove('ftAnim'); void sec.offsetWidth; sec.classList.add('ftAnim');
-        bar(sec); tag(sec); empty(sec);
+        bar(sec); tag(sec); empty(sec); payBtn(true);
         var b = E('finTabs'); if(b && b.getBoundingClientRect().top < 0) b.scrollIntoView({ block:'start' });
     };
     /* ② النقطة الحمراء = عدد الأولياء اللي عليهم خلاص في القسم (للشهر المختار) */
@@ -60966,6 +60968,7 @@ function boot(){
     }
     /* ④ زرّ «💵 خلّص» عايم: تكتب اسم الطفل ← نافذة الخلاص الموحّدة */
     function payBtn(on){
+        if(CUR === 'f' || CUR === 's') on = false;   /* كل سطر عندو «خلّص» متاعو: العايم كان يغطّيه */
         var b = E('ftPay');
         if(!on){ if(b && b.style.display !== 'none') b.style.display = 'none'; return; }
         if(!b){ b = document.createElement('button'); b.id = 'ftPay'; b.type = 'button'; b.textContent = '💵 خلّص'; b.onclick = function(){ window.ftPick(); }; document.body.appendChild(b); }
@@ -61622,6 +61625,7 @@ function boot(){
         }); });
         return out.sort(function(a, b){ return a.d < b.d ? -1 : 1; });
     }
+    window.upDue = function(cid){ return { m:r3(mealsOf(cid).reduce(function(a, x){ return a + x.due; }, 0)), x:extrasOf(cid).map(function(x){ return { mk:x.mk, id:x.id, amt:x.amt }; }) }; };
     /* كل السطور متاع طفل */
     function lines(s){
         var L = [], R = regInfo(s);
@@ -61646,7 +61650,8 @@ function boot(){
     window.upOpen = function(cid, opt){
         var s = kid(cid); if(!s) return toast('⚠️ الطفل موش موجود', '#c62828');
         ['smartPayModal','paymentModal','pd2Modal','pdModal','pg3Modal','exAskM','nzModal'].forEach(function(id){ var e = E(id); if(e && id !== 'paymentModal') e.remove(); else if(e) e.style.display = 'none'; });
-        U = { cid:String(s.id), amt:'', parts:{}, date:today(), how:'نقداً', advM:mAdd(curMk(), 1), focus:(opt && opt.month) ? 'm:' + opt.month : '', done:null, busy:false };
+        window.rcpPick.reset({ how:opt && opt.how, th:0 });
+        U = { cid:String(s.id), amt:opt && num(opt.amt) > 0 ? String(f(num(opt.amt))) : '', parts:{}, date:today(), how:'نقداً', advM:mAdd(curMk(), 1), focus:(opt && opt.month) ? 'm:' + opt.month : '', done:null, busy:false };
         draw();
     };
     function sumParts(){ var t = 0; Object.keys(U.parts).forEach(function(k){ t += num(U.parts[k]); }); return r3(t); }
@@ -61705,10 +61710,9 @@ function boot(){
         /* التاريخ و الطريقة */
         h += '<div style="display:flex;gap:8px;margin-top:10px;">'
             + '<div style="flex:1;"><label style="font-size:12px;font-weight:900;">📅 تاريخ الخلاص</label><input type="date" value="' + U.date + '" onchange="upSet(\'date\',this.value)" style="' + INP + 'width:100%;margin-top:3px;"></div>'
-            + '<div style="flex:1;"><label style="font-size:12px;font-weight:900;">💳 الطريقة</label><select onchange="upSet(\'how\',this.value)" style="' + INP + 'width:100%;margin-top:3px;">'
-            + ['نقداً','شيك','تحويل بنكي'].map(function(x){ return '<option' + (x === U.how ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select></div></div>';
+            + '</div>' + window.rcpPick.html();
 
-        h += '<button id="upSaveBtn" onclick="upSave()" style="width:100%;margin-top:12px;background:linear-gradient(135deg,#43a047,#1b5e20);color:#fff;border:none;border-radius:13px;padding:13px;font-weight:900;font-family:Cairo;font-size:16px;cursor:pointer;">💾 سجّل الخلاص</button>'
+        h += '<button id="upSaveBtn" data-rcps="1" onclick="upSave()" style="width:100%;margin-top:12px;background:linear-gradient(135deg,#43a047,#1b5e20);color:#fff;border:none;border-radius:13px;padding:13px;font-weight:900;font-family:Cairo;font-size:16px;cursor:pointer;">💾 سجّل الخلاص</button>'
             + '<div style="display:flex;gap:7px;margin-top:8px;">'
             + B('💰 فتح الكاسة', 'upDrawer()', '#e8f5e9', '#2e7d32', 'flex:1;border:2px solid #a5d6a7;')
             + B('↔️ صلّح خلاص قديم', 'upFix(' + q(U.cid) + ')', '#f3e5f5', '#6a1b9a', 'flex:1;')
@@ -61743,6 +61747,7 @@ function boot(){
     function paintSave(){
         var b = E('upSaveBtn'); if(!b) return; var ok = okToSave();
         b.disabled = !ok; b.style.opacity = ok ? '1' : '.45'; b.style.cursor = ok ? 'pointer' : 'not-allowed';
+        var ks = Object.keys(U.parts).filter(function(k){ return num(U.parts[k]) > 0; }); window.rcpPick.th(ks.length && !ks.some(function(k){ return k === 'reg' || k === 'adv' || k.indexOf('m:') === 0 || /:(rr_|oldreg)/.test(k); }));
         var x = E('upSum'); if(x) x.innerHTML = sumHtml(r3(U.amt), sumParts(), r3(r3(U.amt) - sumParts()));
     }
     window.upAmt = function(v){ U.amt = String(v).replace(',', '.'); paintSave(); };
@@ -61793,6 +61798,8 @@ function boot(){
         if(U.busy) return;
         var s = kid(U.cid); if(!s) return;
         if(!okToSave()) return toast('⚠️ المبلغ موش متوزّع صحيح', '#c62828');
+        if(!window.rcpPick.ok()) return;
+        var pk = window.rcpPick.get(); U.how = pk.how; U.n = pk.n;
         U.busy = true;
         var b = E('upSaveBtn'); if(b){ b.disabled = true; b.textContent = '⏳ جاري التسجيل…'; }
         var now = Date.now(), dt = U.date || today(), dLbl = arLbl(dt), tm = hm();
@@ -61828,21 +61835,21 @@ function boot(){
                     totM += x.take;
                 });
                 var remAfter = r3(mealsOf(s.id).reduce(function(x, y){ return x + y.due; }, 0) - a);
-                u[P + 'mealPays/' + s.id + '/' + mp] = { amount:a, date:dt, ts:now, by:'الإدارة', note:'مع الخلاص ' + no, recNo:no, after:Math.max(0, remAfter), payLog:pid,
+                u[P + 'mealPays/' + s.id + '/' + mp] = { amount:a, date:dt, ts:now, by:'الإدارة', note:'مع الخلاص ' + no, how:U.how, recNo:no, after:Math.max(0, remAfter), payLog:pid,
                     alloc:A.map(function(x){ return { iso:x.i, key:x.k, amt:x.take, whole:x.whole }; }) };
                 parts.push({ t:'meals', amt:a, mp:mp, n:A.length, label:'🍽️ الوجبات (' + A.length + ')', det:A.map(function(x){ return MIC[x.k] + ' ' + x.i.slice(8) + '/' + x.i.slice(5, 7); }).join(' ') });
             } else if(k.indexOf('x:') === 0){
                 var p3 = k.split(':'), xb = P + 'extras/' + s.id + '/' + p3[1] + '/' + p3[2] + '/', l = lineOf(k) || {};
-                u[xb + 'paid'] = true; u[xb + 'paidAt'] = now; u[xb + 'paidWith'] = 'cash'; u[xb + 'recNo'] = no; u[xb + 'by'] = 'الإدارة';
+                u[xb + 'paid'] = true; u[xb + 'paidAt'] = now; u[xb + 'paidWith'] = U.how === 'نقداً' ? 'cash' : U.how; u[xb + 'recNo'] = no; u[xb + 'by'] = 'الإدارة';
                 try{ var xx = EX()[s.id][p3[1]][p3[2]]; xx.paid = true; xx.paidAt = now; xx.recNo = no; }catch(e){}
                 parts.push({ t:'extra', mk:p3[1], id:p3[2], amt:a, label:(l.ic || '➕') + ' ' + (l.t || 'إضافة') });
             }
         });
         var total = r3(parts.reduce(function(x, y){ return x + y.amt; }, 0));
-        var log = { id:pid, recNo:no, cid:String(s.id), name:s.name || '', fam:famK(s), date:dt, time:tm, ts:now, amount:total, how:U.how, by:'الإدارة', parts:parts };
+        var log = { id:pid, recNo:no, cid:String(s.id), name:s.name || '', fam:famK(s), date:dt, time:tm, ts:now, amount:total, how:U.how, by:'الإدارة', parts:parts }; if(pk.chq) log.chq = pk.chq;
         u[P + 'payLog/' + s.id + '/' + pid] = log;
         db.ref().update(u).then(function(){
-            U.busy = false; U.done = log;
+            U.busy = false; U.done = log; window.rcpAfter(log, { n:pk.n });
             try{
                 var txt = parts.map(function(x){ return x.label.replace(/^\S+\s/, '') + ' ' + f(x.amt); }).join(' • ');
                 if(typeof pushParentNotif === 'function') pushParentNotif(famK(s), '✅ تسجّل خلاص ' + f(total) + ' د.ت', (s.name || '') + ': ' + txt + ' — وصل ' + no, '💰');
@@ -61858,12 +61865,12 @@ function boot(){
     function drawDone(s){
         var L = U.done;
         var h = '<div style="text-align:center;padding:6px 0 10px;"><div style="font-size:46px;line-height:1;">✅</div>'
-            + '<b style="font-size:18px;color:#2e7d32;">تسجّل ' + f(L.amount) + ' د.ت</b><div style="font-size:12.5px;color:#888;">وصل ' + esc(L.recNo) + ' — ' + esc(arLbl(L.date)) + ' — ' + esc(L.how) + '</div></div>'
+            + '<b style="font-size:18px;color:#2e7d32;">تسجّل ' + f(L.amount) + ' د.ت</b><div style="font-size:12.5px;color:#888;">وصل ' + esc(L.recNo) + ' — ' + esc(arLbl(L.date)) + ' — ' + esc(window.rcpHowTx(L)) + '</div></div>' + window.rcpSlot(L, U.n)
             + '<div style="border:2px solid #e8f5e9;border-radius:13px;overflow:hidden;">' + L.parts.map(function(p){
                 return '<div style="display:flex;justify-content:space-between;padding:8px 11px;border-bottom:1px dashed #e8f5e9;font-size:13.5px;"><span>' + esc(p.label) + '</span><b style="color:#2e7d32;">' + f(p.amt) + '</b></div>';
             }).join('') + '</div>'
             + '<div style="display:flex;gap:7px;margin-top:12px;flex-wrap:wrap;">'
-            + B('🖨️ طباعة الوصل', 'upPrint(' + q(L.cid) + ',' + q(L.id) + ')', 'linear-gradient(135deg,#1A365D,#274b7a)', '#fff', 'flex:1 1 45%;padding:12px;')
+            + (window.rcpIs(L) ? window.rcpBtn(L) : B('🖨️ طباعة الوصل', 'upPrint(' + q(L.cid) + ',' + q(L.id) + ')', 'linear-gradient(135deg,#1A365D,#274b7a)', '#fff', 'flex:1 1 45%;padding:12px;'))
             + B('💬 واتساب للوليّ', 'upWa(' + q(L.cid) + ',' + q(L.id) + ')', '#25D366', '#fff', 'flex:1 1 45%;padding:12px;')
             + B('💰 فتح الكاسة', 'upDrawer()', '#e8f5e9', '#2e7d32', 'flex:1 1 45%;border:2px solid #a5d6a7;')
             + (typeof window.openThanks === 'function' ? B('💌 رسالة شكر', 'upThanks()', '#fce4ec', '#ad1457', 'flex:1 1 45%;') : '')
@@ -61919,7 +61926,7 @@ function boot(){
                 + '<div style="color:#888;">N°</div><div style="font-weight:900;color:#1A365D;font-size:13px;margin-bottom:4px;">' + esc(L.recNo) + '</div>'
                 + '<div style="color:#888;font-size:9px;">تاريخ الدفع</div><div style="font-weight:900;color:#555;font-size:10px;margin-bottom:5px;">' + esc(dShow) + '</div>'
                 + '<div style="border-top:1px dashed #ffd0e0;padding-top:5px;color:#ff6b9d;font-weight:900;font-size:13px;">' + f(L.amount) + ' د.ت</div>'
-                + '<div style="color:#888;font-size:9px;margin-top:2px;">' + esc(L.how || 'نقداً') + '</div></div>'
+                + '<div style="color:#888;font-size:9px;margin-top:2px;">' + esc(window.rcpHowTx(L)) + '</div></div>'
                 + '<div style="margin-top:auto;font-size:9px;color:#aaa;font-weight:900;">' + tag + '</div></div>'
                 + '<div style="width:72%;padding:10px 13px;display:flex;flex-direction:column;">'
                 + '<div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:6px;border-bottom:2px dashed #ffd0e0;margin-bottom:7px;">'
@@ -61944,7 +61951,7 @@ function boot(){
                 + (resp ? '<div>الوليّ: ' + esc(resp) + '</div>' : '')
                 + '<div class="tl"></div><table>' + tr + '</table><div class="tl"></div>'
                 + '<table><tr><td><b style="font-size:15px;">المجموع</b></td><td class="ta"><b style="font-size:16px;">' + f(L.amount) + ' د.ت</b></td></tr></table>'
-                + '<div class="tq">' + esc(L.how || 'نقداً') + '</div>'
+                + '<div class="tq">' + esc(window.rcpHowTx(L)) + '</div>'
                 + (bal.length ? '<div class="tl"></div><div><b>الباقي بعد الخلاص:</b><br>' + bal.join('<br>') + '</div>' : '<div class="tl"></div><div class="tc"><b>✔ ما عليه حتّى دين — شكراً</b></div>')
                 + ((L.who || (L.by && L.by !== 'الإدارة' && L.by)) ? '<div class="tq">قبضها: ' + esc(L.who || L.by) + '</div>' : '')
                 + (user ? '<div class="tq">تطبيقة الأولياء — اسم الدخول: ' + esc(user) + '</div>' : '')
@@ -61993,6 +62000,7 @@ function boot(){
         if(!w) return toast('⚠️ فعّل النوافذ المنبثقة و عاود', '#c62828');
         getLog(cid, id).then(function(L){
             var s = kid(cid); if(!L || !s){ w.close(); return toast('⚠️ الوصل موش موجود', '#c62828'); }
+            if(window.rcpIs(L)){ w.close(); return window.rcpView(L.id, cid); }   /* 🧾 وجبات/سبت/إضافات: الطابعة الحرارية برك */
             return withFix(cid, L).then(function(C){ rcWrite(w, s, C); });
         });
     };
@@ -62022,7 +62030,7 @@ function boot(){
             if(ph.length === 8) ph = '216' + ph;
             var t = '🧾 ' + (S().instName || 'Petit Ange') + ' — وصل ' + L.recNo + '\n👶 ' + s.name + '\n📅 ' + arLbl(L.date) + '\n\n'
                 + L.parts.map(function(p){ return '• ' + p.label + ': ' + f(p.amt) + ' د.ت'; }).join('\n')
-                + '\n\n💰 المجموع: ' + f(L.amount) + ' د.ت\n' + (balances(s).length ? '⚠️ الباقي: ' + balances(s).join(' • ').replace(/<[^>]+>/g, '') : '✅ ما عليكم حتّى دين — شكراً 🌸');
+                + '\n\n💰 المجموع: ' + f(L.amount) + ' د.ت\n💳 ' + window.rcpHowTx(L) + '\n' + (balances(s).length ? '⚠️ الباقي: ' + balances(s).join(' • ').replace(/<[^>]+>/g, '') : '✅ ما عليكم حتّى دين — شكراً 🌸');
             window.open('https://wa.me/' + ph + '?text=' + encodeURIComponent(t), '_blank');
         });
     };
@@ -62190,7 +62198,7 @@ function boot(){
     var FLAGS = ['_ex','_pd','_pd2','_pg3','_rp','_fb','_nz','_recFix2','_kb','_hmPS','_hmRF','_pdRec','_up'];
     function mark(g){ FLAGS.forEach(function(k){ g[k] = true; }); return g; }
     var OSP = mark(function(id){ return window.upOpen(id); });
-    var OPC = mark(function(id){ return window.upOpen(id); });
+    var OPC = mark(function(id, opt){ return window.upOpen(id, opt && typeof opt === 'object' ? opt : null); });
     var OFP = mark(function(id){ return window.upOpen(id); });
     var OPM = mark(function(studentId, monthKey){ return window.upOpen(studentId, { month:monthKey }); });
     function install(){
@@ -64481,18 +64489,19 @@ function boot(){
             + lab('💰 المبلغ') + '<input id="sp2A" inputmode="decimal" value="' + f(pre != null ? pre : m.rem) + '" style="' + INP + 'font-size:18px;text-align:center;">'
             + '<div style="display:flex;gap:6px;margin-top:6px;">' + [m.rem, m.paid < 0.001 ? num(o.minAdv) : 0].filter(function(v, i, a){ return v > 0 && v <= m.rem && a.indexOf(v) === i; }).map(function(v){ return B(f(v) + ' د', "document.getElementById('sp2A').value='" + f(v) + "'", '#e0f2f1', '#00796b', 'flex:1;'); }).join('') + '</div>'
             + lab('📅 تاريخ الخلاص') + '<input id="sp2D" type="date" value="' + today() + '" style="' + INP + '">'
-            + lab('💳 الطريقة') + '<select id="sp2H" style="' + INP + '"><option>نقداً</option><option>شيك</option><option>تحويل بنكي</option></select>'
-            + B('💾 سجّل الخلاص', 'supPay2Go(' + q(oid) + ')', '#2e7d32', '#fff', 'width:100%;margin-top:12px;padding:12px;')
+            + (window.rcpPick.reset(), window.rcpPick.html())
+            + B('💾 سجّل الخلاص', 'supPay2Go(' + q(oid) + ')', '#2e7d32', '#fff', 'width:100%;margin-top:12px;padding:12px;').replace('<button ', '<button data-rcps="1" ')
             + '<div style="text-align:center;margin-top:8px;"><span onclick="supPay(' + q(o.cid) + ')" style="font-size:12px;color:#1565c0;cursor:pointer;text-decoration:underline;">🧾 نافذة الخلاص الكاملة (معاليم + مستلزمات)</span></div>';
         modal('supP2M', '💵 خلاص المستلزمات', '#66bb6a,#2e7d32', h, 400, 2147483430);
     };
     var PAYING = false;
     window.supPay2Go = function(oid, silent){
         if(PAYING) return; rebuildO(); var o = O[oid]; if(!o) return; var s = kid(o.cid); if(!s) return;
-        var m = money(Object.assign({ id:oid }, o)), a = r3(num(E2('sp2A'))), d = E2('sp2D') || today(), how = E2('sp2H') || 'نقداً';
+        var m = money(Object.assign({ id:oid }, o)), a = r3(num(E2('sp2A'))), d = E2('sp2D') || today(), pk = window.rcpPick.get(), how = pk.how;
         if(!(a > 0)) return toast('⚠️ اكتب المبلغ', '#e65100');
         if(a > m.rem + 0.001) return toast('⚠️ أكثر من الباقي (' + f(m.rem) + ')', '#e65100');
         if(m.paid < 0.001 && num(o.minAdv) > 0 && a < num(o.minAdv) - 0.001 && !confirm('🟡 المبلغ أقلّ من التسبقة الدنيا (' + f(o.minAdv) + ' د) — تسجّل؟')) return;
+        if(!window.rcpPick.ok()) return;
         PAYING = true;
         var now = Date.now(), pid = 'sp' + now.toString(36), no = 'M-' + String(now).slice(-6);
         try{ if(typeof getOrCreateSerial === 'function') no = getOrCreateSerial('pay_' + pid, 'M') || no; }catch(e){}
@@ -64503,15 +64512,16 @@ function boot(){
         if(rem > 0.0005) u[base + String(o.day || today()).slice(0, 7) + '/sup_' + oid + '_r'] = { type:'supply', supply:oid, payMode:'monthly', label:nm + ' — الباقي', amount:rem, date:String(o.day || today()), createdAt:now, childName:o.childName || '' };
         var dl = d.split('-').reverse().join('/'), tm = new Date().toTimeString().slice(0, 5);
         u[P + 'payLog/' + o.cid + '/' + pid] = { id:pid, recNo:no, cid:String(o.cid), name:s.name || '', fam:famK(s), date:dl, time:tm, ts:now, amount:a, how:how, by:'الإدارة', parts:[{ t:'extra', mk:mk, id:xid, amt:a, label:lbl }] };
+        var plg = u[P + 'payLog/' + o.cid + '/' + pid]; if(pk.chq) plg.chq = pk.chq;
         lock[oid] = now;
         try{ var X0 = window._extras = window._extras || {}; X0[o.cid] = X0[o.cid] || {}; Object.keys(u).forEach(function(p){ var mm = p.match(/extras\/[^\/]+\/([^\/]+)\/([^\/]+)$/); if(!mm) return; X0[o.cid][mm[1]] = X0[o.cid][mm[1]] || {}; if(u[p] === null) delete X0[o.cid][mm[1]][mm[2]]; else X0[o.cid][mm[1]][mm[2]] = u[p]; }); }catch(e){}
         return W(safe(function(){ return db.ref().update(u); })).then(function(){
-            PAYING = false; var mo = E('supP2M'); if(mo) mo.remove();
+            PAYING = false; var mo = E('supP2M'); if(mo) mo.remove(); window.rcpAfter(plg, { n:pk.n });
             push(o.fam, '💵 ' + o.name, (o.childName || '') + ': تقبّلنا ' + f(a) + ' د.ت' + (rem > 0.001 ? ' • الباقي ' + f(rem) : ' • ✅ خالص') + ' — وصل ' + no);
             if(silent) return;
-            var h = '<div style="text-align:center;font-size:40px;">✅</div><div style="text-align:center;font-weight:900;">تسجّل ' + f(a) + ' د.ت — وصل ' + esc(no) + '</div><div style="text-align:center;color:#555;margin-top:4px;">' + (rem > 0.001 ? 'الباقي ' + f(rem) + ' د.ت' : '✅ خالص كامل') + '</div>'
-                + '<div style="display:flex;gap:6px;margin-top:12px;">' + B('🖨️ الوصل', 'upPrint(' + q(o.cid) + ',' + q(pid) + ')', '#e3f2fd', '#1565c0', 'flex:1;') + B('تمّ', "document.getElementById('supOkM').remove()", '#f5f5f5', '#555', 'flex:1;') + '</div>';
-            modal('supOkM', '💵 الخلاص', '#66bb6a,#2e7d32', h, 340, 2147483440); aDraw();
+            var h = '<div style="text-align:center;font-size:40px;">✅</div><div style="text-align:center;font-weight:900;">تسجّل ' + f(a) + ' د.ت — وصل ' + esc(no) + '</div><div style="text-align:center;color:#555;margin-top:4px;">' + (rem > 0.001 ? 'الباقي ' + f(rem) + ' د.ت' : '✅ خالص كامل') + '</div><div style="margin-top:10px;">' + window.rcpSlot(plg, pk.n) + '</div>'
+                + '<div style="display:flex;gap:6px;margin-top:12px;">' + window.rcpBtn(plg) + B('تمّ', "document.getElementById('supOkM').remove()", '#f5f5f5', '#555', 'flex:1;') + '</div>';
+            aDraw(); setTimeout(function(){ modal('supOkM', '💵 الخلاص', '#66bb6a,#2e7d32', h, 340, 2147483440); }, 500);   /* بعد قائمة المستلزمات، باش ما تتغطّاش */
         }).catch(function(){ PAYING = false; });
     };
     window.supPay = function(cid){ var m = E('supM'); if(m) m.remove(); if(typeof window.upOpen === 'function') window.upOpen(cid); else if(typeof openSmartPay === 'function') openSmartPay(cid); };
@@ -64969,7 +64979,7 @@ function boot(){
         var pre = r3(num(NW.paid)), preD = NW.paidD || today(), tot0 = r3(num(it.price) * (num(NW.qty) || 1));
         if(pre > tot0 + 0.001) return toast('⚠️ «خلّص قبل» أكثر من المجموع (' + f(tot0) + ')', '#e65100');
         reserve(NW.cid, NW.it, NW.size, NW.qty, 'admin').catch(function(){ return null; }).then(function(oid){ if(oid == null) return; toast('✅ تسجّلت الطلبية'); NW = { cid:'', it:'', size:'', qty:1, q:'' }; A.tab = 'orders'; A.f = 'all'; aDraw();
-            if(pre > 0){ setTimeout(function(){ window.supPay2(oid, pre); var dd = E('sp2D'); if(dd) dd.value = preD; window.supPay2Go(oid); }, 400); }
+            if(pre > 0){ setTimeout(function(){ window.supPay2(oid, pre); var dd = E('sp2D'); if(dd) dd.value = preD; window.rcpPick.n(0); window.supPay2Go(oid); }, 400); }
             else { setTimeout(sync, 300); if(!it.free && confirm('💵 يخلّص توّا؟')) setTimeout(function(){ window.supPay2(oid); }, 800); } });
     };
 
@@ -72578,7 +72588,7 @@ function boot(){
         var by = {};
         satX(cid).forEach(function(i){
             var pl = i.x.pl || {}, seen = {};
-            Object.keys(pl).forEach(function(k){ var p = pl[k] || {}; var key = k; by[key] = by[key] || { ts:+p.ts || 0, a:0, no:p.no || '', n:0 }; by[key].a += num(p.a); by[key].n++; seen[+p.ts] = 1; });
+            Object.keys(pl).forEach(function(k){ var p = pl[k] || {}; var key = k; by[key] = by[key] || { ts:+p.ts || 0, a:0, no:p.no || '', n:0, pid:k }; by[key].a += num(p.a); by[key].n++; seen[+p.ts] = 1; });
             if(i.x.paid && i.x.paidAt && !seen[+i.x.paidAt] && !(i.x.cancelled && !i.x.recNo)){
                 var key2 = 'u' + i.x.paidAt; by[key2] = by[key2] || { ts:+i.x.paidAt, a:0, no:i.x.recNo || '', n:0 };
                 by[key2].a += Math.max(0, num(i.x.amount)); by[key2].n++;
@@ -72595,6 +72605,7 @@ function boot(){
     var A = null;
     window.satAccOpen = function(cid, amt){
         var s = kid(cid); if(!s) return toast('⚠️ الطفل موش موجود', '#c62828');
+        window.rcpPick.reset();
         A = { cid:String(s.id), amt:amt ? String(f(amt)) : '', how:'نقداً', date:today(), done:null, busy:false, all:false };
         accDraw();
     };
@@ -72632,9 +72643,8 @@ function boot(){
                 + '</div><div id="saPrev">' + prevHtml(al, amt, O) + '</div>'
                 + '<div style="display:flex;gap:8px;margin-top:8px;">'
                 + '<div style="flex:1;"><label style="font-size:12px;font-weight:900;">📅 تاريخ الخلاص</label><input type="date" value="' + A.date + '" onchange="satAccSet(\'date\',this.value)" style="' + INP + 'width:100%;margin-top:3px;"></div>'
-                + '<div style="flex:1;"><label style="font-size:12px;font-weight:900;">💳 الطريقة</label><select onchange="satAccSet(\'how\',this.value)" style="' + INP + 'width:100%;margin-top:3px;">'
-                + ['نقداً','شيك','تحويل بنكي'].map(function(x){ return '<option' + (x === A.how ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select></div></div>'
-                + '<button id="saSave" onclick="satAccSave()" style="width:100%;margin-top:10px;background:linear-gradient(135deg,#8e24aa,#6a1b9a);color:#fff;border:none;border-radius:13px;padding:13px;font-weight:900;font-family:Cairo;font-size:16px;cursor:pointer;">💾 سجّل خلاص السبت</button>'
+                + '</div>' + window.rcpPick.html()
+                + '<button id="saSave" data-rcps="1" onclick="satAccSave()" style="width:100%;margin-top:10px;background:linear-gradient(135deg,#8e24aa,#6a1b9a);color:#fff;border:none;border-radius:13px;padding:13px;font-weight:900;font-family:Cairo;font-size:16px;cursor:pointer;">💾 سجّل خلاص السبت</button>'
                 + '<div style="font-size:11px;color:#888;text-align:center;margin-top:6px;">الخلاص يغطّي الأسبات الأقدم في الأوّل • المعلوم الشهري ما يتمسّش</div></div>';
         } else h += '<div style="background:#f0fdf4;border-radius:12px;padding:11px;text-align:center;color:#2e7d32;font-weight:900;margin-bottom:10px;">✅ حساب السبت خالص — ما عليه شي</div>';
         h += '<div style="display:flex;gap:7px;margin-bottom:8px;">' + B('📞 حجز سبت بالهاتف', 'satPhone(' + q(s.id) + ')', '#f3e5f5', '#6a1b9a', 'flex:1;') + B('🗓️ الحجوزات', "openSatAdmin&&openSatAdmin()", '#f4f4f4', '#555', 'flex:1;') + '</div>';
@@ -72644,7 +72654,7 @@ function boot(){
             : '<div style="text-align:center;color:#bbb;padding:16px;">ما فماش أسبات للطفل هذا</div>';
         var PY = pays(s.id);
         if(PY.length) h += '<div style="margin-top:10px;background:#f0fdf4;border-radius:13px;padding:9px 12px;"><b style="color:#2e7d32;font-size:13px;">💰 الخلاصات</b>'
-            + PY.slice(0, 10).map(function(p){ return '<div style="display:flex;justify-content:space-between;font-size:12.5px;padding:4px 0;border-bottom:1px dashed #c8e6c9;"><span>📅 ' + tsD(p.ts) + (p.no ? ' • وصل ' + esc(p.no) : '') + '</span><b>' + f(p.a) + ' د.ت</b></div>'; }).join('') + '</div>';
+            + PY.slice(0, 10).map(function(p){ return '<div style="display:flex;justify-content:space-between;font-size:12.5px;padding:4px 0;border-bottom:1px dashed #c8e6c9;"><span>📅 ' + tsD(p.ts) + (p.no ? ' • وصل ' + esc(p.no) : '') + (p.pid ? ' <span onclick="rcpView(' + q(p.pid) + ',' + q(s.id) + ')" style="color:#1565c0;font-weight:900;cursor:pointer;">🧾 شوف / اطبع</span>' : '') + '</span><b>' + f(p.a) + ' د.ت</b></div>'; }).join('') + '</div>';
         var m = modal('satAccM', '🗓️ حساب السبت — ' + esc(s.name), h, 480, 2147483445);
         paint();
         var foc = E('saAmt'); if(foc && A.focus){ foc.focus(); try{ foc.setSelectionRange(foc.value.length, foc.value.length); }catch(e){} }
@@ -72668,6 +72678,8 @@ function boot(){
         var s = kid(A.cid); if(!s) return;
         var amt = r3(A.amt), al = alloc(s.id, amt);
         if(!(amt > 0) || al.left > 0.0005 || !al.list.length) return toast('⚠️ المبلغ موش صحيح', '#c62828');
+        if(!window.rcpPick.ok()) return;
+        var pk = window.rcpPick.get(); A.how = pk.how; A.n = pk.n;
         A.busy = true; paint();
         var now = Date.now(), dt = A.date || today(), tm = hm();
         var pid = db.ref(P + 'payLog/' + s.id).push().key, no = serial(pid), u = {};
@@ -72687,9 +72699,10 @@ function boot(){
         var after = r3(Math.max(0, sumOf(s.id).pay - amt));
         var log = { id:pid, recNo:no, cid:String(s.id), name:s.name || '', fam:famK(s), date:dt, time:tm, ts:now, amount:amt, how:A.how, by:'الإدارة',
             parts:[{ t:'sat', amt:amt, label:'🗓️ حضور السبت (' + al.list.length + ')', det:det, sat:al.list.map(function(a){ return { mk:a.i.mk, id:a.i.id, amt:a.take, whole:a.whole }; }) }] };
+        if(pk.chq) log.chq = pk.chq;
         u[P + 'payLog/' + s.id + '/' + pid] = log;
         db.ref().update(u).then(function(){
-            A.busy = false; A.done = log;
+            A.busy = false; A.done = log; window.rcpAfter(log, { n:pk.n });
             notif(famK(s), '✅ تسجّل خلاص السبت ' + f(amt) + ' د.ت', (s.name || '') + ': ' + det + ' — وصل ' + no + (after > 0.0005 ? ' • باقي ' + f(after) + ' د.ت' : ' • ✅ حساب السبت خالص'));
             try{ var fin = E('finance'); if(fin && fin.classList.contains('active') && typeof renderFinance === 'function') renderFinance(); }catch(e){}
             if(E('satAdminModal') && typeof renderSatAdmin === 'function') try{ renderSatAdmin(); }catch(e){}
@@ -72699,17 +72712,17 @@ function boot(){
     function doneDraw(s){
         var L = A.done;
         var h = '<div style="text-align:center;padding:6px 0 10px;"><div style="font-size:46px;line-height:1;">✅</div>'
-            + '<b style="font-size:18px;color:#2e7d32;">تسجّل ' + f(L.amount) + ' د.ت للسبت</b><div style="font-size:12.5px;color:#888;">وصل ' + esc(L.recNo) + ' — ' + esc(dS(L.date)) + ' — ' + esc(L.how) + '</div>'
-            + '<div style="font-size:12.5px;color:#6a1b9a;font-weight:900;margin-top:6px;">' + esc(L.parts[0].det) + '</div></div>'
+            + '<b style="font-size:18px;color:#2e7d32;">تسجّل ' + f(L.amount) + ' د.ت للسبت</b><div style="font-size:12.5px;color:#888;">وصل ' + esc(L.recNo) + ' — ' + esc(dS(L.date)) + ' — ' + esc(window.rcpHowTx(L)) + '</div>'
+            + '<div style="font-size:12.5px;color:#6a1b9a;font-weight:900;margin-top:6px;">' + esc(L.parts[0].det) + '</div></div>' + window.rcpSlot(L, A.n)
             + '<div style="display:flex;gap:7px;flex-wrap:wrap;">'
-            + B('🖨️ طباعة الوصل', 'satAccPrint(' + q(L.cid) + ',' + q(L.id) + ')', 'linear-gradient(135deg,#1A365D,#274b7a)', '#fff', 'flex:1 1 45%;padding:12px;')
+            + window.rcpBtn(L)
             + (typeof window.upWa === 'function' ? B('💬 واتساب للوليّ', 'upWa(' + q(L.cid) + ',' + q(L.id) + ')', '#25D366', '#fff', 'flex:1 1 45%;padding:12px;') : '')
             + B('🗓️ الحساب', 'satAccBack()', '#f3e5f5', '#6a1b9a', 'flex:1 1 45%;')
             + B('✔️ سكّر', "document.getElementById('satAccM').remove()", '#f4f4f4', '#555', 'flex:1 1 45%;')
             + '</div><div style="font-size:11px;color:#999;text-align:center;margin-top:8px;">📲 الوليّ وصلو إشعار بالتفصيل • الخلاص يبان في «🗓️ حساب السبت» عندو</div>';
         modal('satAccM', '🗓️ خلاص السبت — ' + esc(s.name), h, 440, 2147483445);
     }
-    window.satAccBack = function(){ if(A){ A.done = null; A.amt = ''; accDraw(); } };
+    window.satAccBack = function(){ if(A){ window.rcpPick.reset(); A.done = null; A.amt = ''; accDraw(); } };
     window.satAccPrint = function(cid, id){
         if(typeof window.upPrint === 'function') return window.upPrint(cid, id);
         toast('⚠️ الوصل يستنّى نافذة الخلاص الموحّدة', '#c62828');
@@ -75276,7 +75289,7 @@ function printAugustList() {
             var word = sup && !had ? 'تسبقة' : 'دفعة';
             var rec = {};
             Object.keys(X).forEach(function(k){ if(['paid','paidAt','paidWith','recNo','by','addToMonthly'].indexOf(k) === -1 && X[k] !== undefined) rec[k] = X[k]; });
-            rec.amount = pt.amt; rec.label = base + ' — ' + word; rec.paid = true; rec.paidAt = now; rec.paidWith = 'cash';
+            rec.amount = pt.amt; rec.label = base + ' — ' + word; rec.paid = true; rec.paidAt = now; rec.paidWith = !log.how || log.how === 'نقداً' ? 'cash' : log.how;
             rec.recNo = log.recNo; rec.by = 'الإدارة'; rec.partOf = pt.id; rec.createdAt = now;
             u[P + 'extras/' + cid + '/' + pt.mk + '/' + nid] = rec;
             pt.id = nid; pt.label = (X.type === 'saturday' ? '🗓️ ' : (sup ? '' : '➕ ')) + base + ' — ' + word + ' (الباقي ' + f(rest) + ')';
@@ -79404,7 +79417,7 @@ function printAugustList() {
     function ping(){
         if(!admin() || BR.busy || MOBILE) return Promise.resolve(BR);
         BR.busy = true;
-        return call('/ping', 2500).then(function(j){ BR.ok = !!j.ok; BR.prn = !!j.prn; }, function(){ BR.ok = false; BR.prn = false; })
+        return call('/ping', 2500).then(function(j){ BR.ok = !!j.ok; BR.prn = !!j.prn; BR.v = +j.v || 1; }, function(){ BR.ok = false; BR.prn = false; })
             .then(function(){ BR.busy = false; BR.at = Date.now(); paint(); heartbeat(); return BR; });
     }
     function kickLocal(){ return call('/kick?pin=' + pin(), 4000).then(function(j){ if(!j.ok) throw new Error(j.err || 'printer'); return true; }); }
@@ -79437,6 +79450,9 @@ function printAugustList() {
             });
         }).catch(function(){ return false; });
     }
+
+    /* للوصل الحراري (_rcpV1) */
+    window.cxApi = { BR:BR, URL:BR_URL, pin:pin, log:logIt, open:doOpen, alarm:alarm, ping:ping, host:function(){ return { ok:hostOk(), v:(HOST && +HOST.v) || 0, prn:!!(HOST && HOST.prn), at:(HOST && HOST.at) || 0 }; } };
 
     /* النافذة: السبب + المبلغ (+ التحذير عن بعد) */
     var OP = null;
@@ -79492,6 +79508,7 @@ function printAugustList() {
                         Object.keys(u).forEach(function(k){
                             var v = u[k];
                             if(/payLog\/[^\/]+\/[^\/]+$/.test(k) && v && typeof v === 'object' && v.how === 'نقداً' && num(v.amount) > 0) pays.push(v);
+                            if(/\/incomes\/[^\/]+$/.test(k) && v && v.src === 'debtCard' && v.method === 'نقداً' && num(v.amount) > 0) pays.push({ amount:v.amount, name:v.party, recNo:v.no });
                         });
                         if(pays.length && pr && typeof pr.then === 'function'){
                             pr.then(function(){
@@ -79513,7 +79530,7 @@ function printAugustList() {
     function heartbeat(){
         if(!admin() || !BR.ok || Date.now() - hbAt < 30000) return;
         hbAt = Date.now();
-        try{ db.ref(N + 'host').set({ at:Date.now(), prn:BR.prn }).catch(function(){}); }catch(e){}
+        try{ db.ref(N + 'host').set({ at:Date.now(), prn:BR.prn, v:BR.v || 1 }).catch(function(){}); }catch(e){}
         relay();
     }
     function relay(){
@@ -79554,11 +79571,14 @@ function printAugustList() {
         return Promise.all([
             db.ref(N + 'log/' + d).once('value').then(function(s){ return s.val() || {}; }).catch(function(){ return {}; }),
             db.ref(P + 'payLog').once('value').then(function(s){ return s.val() || {}; }).catch(function(){ return {}; }),
-            db.ref(N + 'count').orderByKey().endAt(d).limitToLast(2).once('value').then(function(s){ return s.val() || {}; }).catch(function(){ return {}; })
+            db.ref(N + 'count').orderByKey().endAt(d).limitToLast(2).once('value').then(function(s){ return s.val() || {}; }).catch(function(){ return {}; }),
+            db.ref(P + 'incomes').once('value').then(function(s){ return s.val() || {}; }).catch(function(){ return {}; })
         ]).then(function(r){
             var LG = Object.keys(r[0]).map(function(k){ return Object.assign({ _k:k }, r[0][k]); }).sort(function(a, b){ return (a.at || 0) - (b.at || 0); });
             var t0 = new Date(d + 'T00:00:00').getTime(), t1 = t0 + 864e5, cashIn = 0, nPay = 0;
             Object.keys(r[1]).forEach(function(cid){ var X = r[1][cid] || {}; Object.keys(X).forEach(function(k){ var p = X[k]; if(p && p.how === 'نقداً' && (p.ts || 0) >= t0 && (p.ts || 0) < t1){ cashIn += num(p.amount); nPay++; } }); });
+            /* 🗂️ الديون القديمة نقداً (من 23/12 فما فوق: عندها cash) */
+            Object.keys(r[3]).forEach(function(k){ var p = r[3][k]; if(p && p.src === 'debtCard' && p.cash && (p.timestamp || 0) >= t0 && (p.timestamp || 0) < t1){ cashIn += num(p.amount); nPay++; } });
             var C = r[2], today0 = C[d] || null, prevK = Object.keys(C).filter(function(k){ return k < d; }).pop(), prev = prevK ? C[prevK] : null;
             var start = today0 && today0.start != null ? num(today0.start) : (prev && prev.carry != null ? num(prev.carry) : null);
             var out = 0, inn = 0; LG.forEach(function(x){ if(OUT[x.why]) out += num(x.amt); if(IN[x.why]) inn += num(x.amt); });
@@ -80069,7 +80089,7 @@ function printAugustList() {
     /* ══ ① الأنواع: الأيقونة، الإسم، القسم (1 قرار • 2 متابعة اليوم • 3 للعلم) ══ */
     var TY = {
         meal:['🍽️','حجوزات الوجبات',1], sat:['🗓️','حجز السبت',1], appt:['📅','طلبات المواعيد',1], tool:['🧰','طلبات الأدوات',1], pod:['📸','صورة اليوم',1],
-        'g:adv':['💵','طلبات التسبقة',1], 'g:badDebt':['⚠️','ديون مشكوك فيها',1], 'g:payLate':['💰','معاليم متأخرة',1], 'g:docPhone':['📞','رقم الطبيبة',1], 'g:projC':['🏆','تتويج المشاريع',1], 'g:proj':['🗓️','روزنامة المشاريع',1],
+        'g:adv':['💵','طلبات التسبقة',1], 'g:badDebt':['⚠️','ديون مشكوك فيها',1], 'g:payLate':['💰','معاليم متأخرة',1], 'g:docPhone':['📞','رقم الطبيبة',1], 'g:projC':['🏆','تتويج المشاريع',1], 'g:rcpReq':['🧾','طلب وصل ورقة',1], 'g:proj':['🗓️','روزنامة المشاريع',1],
         med:['💊','أدوية اليوم',2], abs:['🤒','الغيابات',2], trans:['🚌','النقل',2],
         'g:attLate':['⏰','الحضور',2], 'g:absHalf':['🌓','غياب نصّ نهار',2], 'g:attFix':['🗑️','تبديلات الحضور',2], 'g:med':['💊','الدواء اللي تعطى',2],
         'g:stock':['📦','المخزون',2], 'g:urgent':['🚨','عاجل',2], 'g:mahf':['📚','المحفوظات',2], 'g:projW':['📦','وسائل المشاريع',2],
@@ -80186,7 +80206,7 @@ function printAugustList() {
                 var x = N[id]; if(!x || x.seen || x.resolved || COVERED[x.type]) return;
                 var k = 'gen_' + id + (x.type === 'absHalf' ? '_' + (x.ts || 0) : ''); if(acked(k)) return;
                 var ty = TY['g:' + x.type] ? 'g:' + x.type : 'g:other';
-                add({ k:k, ty:ty, ack:1, gid:id, noIc:1, acts:x.type === 'badDebt' ? [['📂 افتح', 'bdOpen()', '#fff3e0', '#e65100']] : /^proj[CW]?$/.test(x.type) ? [x.go && /^\d{4}(\|[^|'\x22\\<>]+){1,2}$/.test(x.go) ? [x.go.split('|')[2] ? '🏆 شوف و قرّر' : '📦 شوف الوسائل', 'projGo(\'' + x.go.split('|').join('\',\'') + '\')', '#e8eaf6', '#26327A'] : ['🗓️ افتح الروزنامة', 'projOpen()', '#e8eaf6', '#26327A']] : x.type === 'prepLate' ? [['📒 شوف', 'prepLog()', '#fff8e1', '#8d6e00']] : x.type === 'menuRem' ? [['📋 كمّل البرنامج', "openMenuPro(menuNextMon())", '#fff3e0', '#e65100']] : x.type === 'payLate' ? [['📂 افتح', 'payDash()', '#fff3e0', '#e65100']] : null, who:plain(x.title || ''), title:esc(x.title || 'إشعار'), body:esc(x.body || ''), ts:x.ts || 0 });
+                add({ k:k, ty:ty, ack:1, gid:id, noIc:1, acts:x.type === 'badDebt' ? [['📂 افتح', 'bdOpen()', '#fff3e0', '#e65100']] : /^proj[CW]?$/.test(x.type) ? [x.go && /^\d{4}(\|[^|'\x22\\<>]+){1,2}$/.test(x.go) ? [x.go.split('|')[2] ? '🏆 شوف و قرّر' : '📦 شوف الوسائل', 'projGo(\'' + x.go.split('|').join('\',\'') + '\')', '#e8eaf6', '#26327A'] : ['🗓️ افتح الروزنامة', 'projOpen()', '#e8eaf6', '#26327A']] : x.type === 'rcpReq' ? [['🖨️ اطبع الوصل', 'rcpReq(\'' + String(id).replace(/[^\w\-]/g, '') + '\')', '#f3e5f5', '#6a1b9a']] : x.type === 'prepLate' ? [['📒 شوف', 'prepLog()', '#fff8e1', '#8d6e00']] : x.type === 'menuRem' ? [['📋 كمّل البرنامج', "openMenuPro(menuNextMon())", '#fff3e0', '#e65100']] : x.type === 'payLate' ? [['📂 افتح', 'payDash()', '#fff3e0', '#e65100']] : null, who:plain(x.title || ''), title:esc(x.title || 'إشعار'), body:esc(x.body || ''), ts:x.ts || 0 });
             });
         }catch(e){}
 
@@ -83953,13 +83973,13 @@ function printAugustList() {
     setInterval(function(){ try{ beat(); loginWatch(); night(); if(!E('tvApp')) back(); }catch(e){} }, 10000);
 })();
 </script>
-<!-- ══ 💰 الكاسة — تصليح v1: 🔍 يعرف علاش ما تتحلّش (🔌 الجسر • 🖨️ الطابعة • 🔒 إذن Chrome) • ⬇️ الجسر v4 (+ جهاز الباب Hikvision) (يتركّب و يشعل وحدو مع Windows) • 🖨️ «افتح من هنا» كي كمبيوتر الكاسة ما يجاوبش • IP الطابعة من التطبيقة ══ -->
+<!-- ══ 💰 الكاسة — تصليح v1: 🔍 يعرف علاش ما تتحلّش (🔌 الجسر • 🖨️ الطابعة • 🔒 إذن Chrome) • ⬇️ الجسر v5 (الكاسة + طباعة الوصولات + جهاز الباب Hikvision) (يتركّب و يشعل وحدو مع Windows) • 🖨️ «افتح من هنا» كي كمبيوتر الكاسة ما يجاوبش • IP الطابعة من التطبيقة ══ -->
 <script>
 (function(){
     if(window._cashFixV1) return;
     window._cashFixV1 = 1;
     var P = 'GestionPetitAnge/', N = P + 'cashDrawer/', URL0 = 'http://127.0.0.1:9123';
-    var PS1 = "# ==============================================================\r\n#  Jisr el-Kasa v4 - P'tit Ange\r\n#  Yekhdem fil PC elli 7dha el-kasa. El-tatbi9a t9ollou \"7ell\" w howa\r\n#  yeb3eth lel-imprimante thermique (fil reseau) el-amr mta3 fat7 el-kasa.\r\n#  v4: yekhdem 7atta 3la Windows 7 (PowerShell 2.0).\r\n#  v3: zeda jhez el-beb Hikvision (porte-cle / basma): el-7odhour,\r\n#      tewgif / raja3 el-porte-cle, fat7 el-beb.\r\n#  Ma y9bel ken men tatbi9et el-rawdha, w ma yesma3 ken men nafs el-PC.\r\n#  ASCII bark: Windows PowerShell 5.1 ya9ra el-fichier b ANSI.\r\n# ==============================================================\r\n$Dir = Join-Path $env:LOCALAPPDATA 'PtitAnge'\r\nif (-not (Test-Path $Dir)) { New-Item -ItemType Directory -Path $Dir -Force | Out-Null }\r\n$LogF = Join-Path $Dir 'jisr_kasa.log'\r\n$IpF  = Join-Path $Dir 'printer_ip.txt'\r\n$HikF = Join-Path $Dir 'hik.txt'\r\n$PrinterIP   = '192.168.1.100'\r\n$PrinterPort = 9100\r\n$Port        = 9123\r\n$Allowed     = @('https://ptit-ange-admin.web.app', 'https://ptit-ange-admin.firebaseapp.com')\r\nif (Test-Path $IpF) { $x = ([System.IO.File]::ReadAllText($IpF) + '').Trim(); if ($x -match '^\\d{1,3}(\\.\\d{1,3}){3}$') { $PrinterIP = $x } }\r\n\r\nfunction Log([string]$m) {\r\n    try {\r\n        Add-Content -Path $LogF -Value ((Get-Date -Format 'yyyy-MM-dd HH:mm:ss') + '  ' + $m)\r\n        if ((Get-Item $LogF).Length -gt 200KB) { $t = Get-Content $LogF -Tail 400; Set-Content -Path $LogF -Value $t }\r\n    } catch { }\r\n}\r\n\r\nfunction Send-Printer([byte[]]$bytes) {\r\n    $t = New-Object System.Net.Sockets.TcpClient\r\n    try {\r\n        $a = $t.BeginConnect($PrinterIP, $PrinterPort, $null, $null)\r\n        if (-not $a.AsyncWaitHandle.WaitOne(1500)) { return $false }\r\n        $t.EndConnect($a)\r\n        if ($bytes.Length -gt 0) { $s = $t.GetStream(); $s.Write($bytes, 0, $bytes.Length); $s.Flush(); Start-Sleep -Milliseconds 150 }\r\n        return $true\r\n    } catch { return $false } finally { $t.Close() }\r\n}\r\n\r\n# ---------------- jhez el-beb Hikvision (ISAPI + Digest) ----------------\r\ntry {\r\n    Add-Type -TypeDefinition @\"\r\nusing System.Net; using System.Security.Cryptography.X509Certificates;\r\npublic class PaTrustAll : ICertificatePolicy { public bool CheckValidationResult(ServicePoint s, X509Certificate c, WebRequest r, int p) { return true; } }\r\n\"@\r\n    [System.Net.ServicePointManager]::CertificatePolicy = New-Object PaTrustAll\r\n} catch { }\r\n# TLS 1.2 (3072) / 1.1 (768) / 1.0 (192): b el-ar9am bech yekhdem 7atta 3la .NET 3.5 (Windows 7)\r\ntry { [System.Net.ServicePointManager]::SecurityProtocol = [Enum]::ToObject([System.Net.SecurityProtocolType], 3264) } catch { }\r\n[System.Net.ServicePointManager]::Expect100Continue = $false\r\n\r\n$HikBase = ''; $HikUser = 'admin'; $HikPass = ''\r\nfunction Hik-Load {\r\n    if (-not (Test-Path $HikF)) { return }\r\n    try {\r\n        $l = Get-Content $HikF\r\n        $script:HikBase = ($l[0] + '').Trim(); $script:HikUser = ($l[1] + '').Trim()\r\n        $sec = ConvertTo-SecureString (($l[2] + '').Trim())\r\n        $script:HikPass = (New-Object System.Management.Automation.PSCredential('x', $sec)).GetNetworkCredential().Password\r\n    } catch { Log ('hik.txt ma tet9rach: ' + $_.Exception.Message) }\r\n}\r\nfunction Hik-Save {\r\n    try {\r\n        $enc = ConvertFrom-SecureString (ConvertTo-SecureString $HikPass -AsPlainText -Force)\r\n        Set-Content -Path $HikF -Value @($HikBase, $HikUser, $enc)\r\n    } catch { Log ('hik.txt ma tsajjelch: ' + $_.Exception.Message) }\r\n}\r\nfunction Hik([string]$m, [string]$p, [string]$b, [string]$ct) {\r\n    $bytes = $null; if ($b) { $bytes = [System.Text.Encoding]::UTF8.GetBytes($b) }\r\n    return (HikB $m $p $bytes $ct)\r\n}\r\nfunction HikB([string]$m, [string]$p, [byte[]]$bytes, [string]$ct) {\r\n    $r = @{ ok = $false; code = 0; txt = '' }\r\n    if (-not $HikBase) { $r.txt = 'cfg'; return $r }\r\n    try {\r\n        $req = [System.Net.HttpWebRequest]::Create($HikBase + $p)\r\n        $req.Method = $m; $req.Timeout = 7000; $req.ReadWriteTimeout = 7000; $req.KeepAlive = $false\r\n        $cc = New-Object System.Net.CredentialCache\r\n        $cc.Add((New-Object System.Uri ($HikBase + '/')), 'Digest', (New-Object System.Net.NetworkCredential($HikUser, $HikPass)))\r\n        $req.Credentials = $cc\r\n        if ($bytes) {\r\n            $req.ContentType = $ct\r\n            $req.ContentLength = $bytes.Length\r\n            $rs = $req.GetRequestStream(); $rs.Write($bytes, 0, $bytes.Length); $rs.Close()\r\n        }\r\n        $resp = $null\r\n        try { $resp = $req.GetResponse() } catch [System.Net.WebException] { $resp = $_.Exception.Response; if (-not $resp) { $r.txt = 'net'; return $r } }\r\n        $r.code = [int]$resp.StatusCode\r\n        $sr = New-Object System.IO.StreamReader($resp.GetResponseStream(), [System.Text.Encoding]::UTF8)\r\n        $r.txt = $sr.ReadToEnd(); $sr.Close(); $resp.Close()\r\n        $r.ok = ($r.code -ge 200 -and $r.code -lt 300)\r\n    } catch { $r.txt = 'net' }\r\n    return $r\r\n}\r\n# JSON b el-yed (PowerShell 2.0 ma fihech ConvertTo-Json)\r\nfunction JS([string]$x) {\r\n    $sb = New-Object System.Text.StringBuilder\r\n    [void]$sb.Append('\"')\r\n    foreach ($ch in $x.ToCharArray()) {\r\n        $c = [int]$ch\r\n        if ($ch -eq '\"') { [void]$sb.Append('\\\"') }\r\n        elseif ($ch -eq '\\') { [void]$sb.Append('\\\\') }\r\n        elseif ($c -lt 32) { [void]$sb.Append('\\u' + $c.ToString('x4')) }\r\n        else { [void]$sb.Append($ch) }\r\n    }\r\n    [void]$sb.Append('\"')\r\n    return $sb.ToString()\r\n}\r\nfunction Raw($t) { $v = ($t + '').Trim(); if ($v.StartsWith('{') -or $v.StartsWith('[')) { return $v } return (JS $v) }\r\nfunction Q([string]$path, [string]$k) {\r\n    if ($path -match ('[?&]' + $k + '=([^&]*)')) { return [System.Uri]::UnescapeDataString($Matches[1].Replace('+', ' ')) }\r\n    return ''\r\n}\r\nfunction Hik-Time {\r\n    $r = Hik 'GET' '/ISAPI/System/time' '' ''\r\n    $t = ''; if ($r.ok -and $r.txt -match '<localTime>([^<]+)</localTime>') { $t = $Matches[1] }\r\n    return @{ r = $r; t = $t }\r\n}\r\nHik-Load\r\n\r\n$listener = New-Object System.Net.Sockets.TcpListener ([System.Net.IPAddress]::Loopback), $Port\r\ntry { $listener.Start() } catch { Log 'port 9123 ma7joub: el-jisr yekhdem deja'; exit }\r\nLog ('start v4 -> imprimante ' + $PrinterIP + ':' + $PrinterPort + ' | beb ' + $(if ($HikBase) { $HikBase } else { '(mouch mrabbet)' }))\r\n\r\nwhile ($true) {\r\n    $c = $null\r\n    try {\r\n        $c = $listener.AcceptTcpClient()\r\n        $c.ReceiveTimeout = 3000\r\n        $s = $c.GetStream()\r\n        $r = New-Object System.IO.StreamReader($s, [System.Text.Encoding]::ASCII)\r\n        $line = $r.ReadLine()\r\n        if ($line) {\r\n            $origin = ''\r\n            while ($true) { $h = $r.ReadLine(); if ($h -eq $null -or $h -eq '') { break }; if ($h -match '^(?i)Origin:\\s*(.+)$') { $origin = $Matches[1].Trim() } }\r\n            $p = $line -split ' '; $method = $p[0]; $path = if ($p.Length -gt 1) { $p[1] } else { '/' }\r\n            $code = '200 OK'; $body = '{\"ok\":true}'\r\n            if ($Allowed -notcontains $origin) { $code = '403 Forbidden'; $body = '{\"ok\":false,\"err\":\"origin\"}' }\r\n            elseif ($method -eq 'OPTIONS') { $code = '204 No Content'; $body = '' }\r\n            elseif ($path -like '/ping*') {\r\n                $prn = Send-Printer ([byte[]]@())\r\n                $body = '{\"ok\":true,\"v\":4,\"f\":1,\"prn\":' + $(if ($prn) { 'true' } else { 'false' }) + ',\"ip\":\"' + $PrinterIP + '\",\"hik\":' + $(if ($HikBase) { 'true' } else { 'false' }) + '}'\r\n            }\r\n            elseif ($path -like '/kick*') {\r\n                $pin = 0; if ($path -match 'pin=5') { $pin = 1 }\r\n                $ok = Send-Printer ([byte[]](0x1B, 0x70, $pin, 0x19, 0xFA))\r\n                Log ('kick pin=' + $(if ($pin) { '5' } else { '2' }) + ' -> ' + $(if ($ok) { 'OK' } else { 'imprimante ma jawbetch (' + $PrinterIP + ')' }))\r\n                $body = if ($ok) { '{\"ok\":true}' } else { '{\"ok\":false,\"err\":\"printer\"}' }\r\n            }\r\n            elseif ($path -match '^/setip\\?ip=(\\d{1,3}(\\.\\d{1,3}){3})$') {\r\n                $PrinterIP = $Matches[1]\r\n                try { Set-Content -Path $IpF -Value $PrinterIP } catch { }\r\n                $prn = Send-Printer ([byte[]]@())\r\n                Log ('IP jdid: ' + $PrinterIP + ' -> ' + $(if ($prn) { 'OK' } else { 'ma jawbetch' }))\r\n                $body = '{\"ok\":true,\"v\":4,\"prn\":' + $(if ($prn) { 'true' } else { 'false' }) + ',\"ip\":\"' + $PrinterIP + '\"}'\r\n            }\r\n            elseif ($path -like '/hik/ping*') {\r\n                $x = Hik-Time\r\n                $body = '{\"ok\":true,\"v\":4,\"cfg\":' + $(if ($HikBase) { 'true' } else { 'false' }) + ',\"dev\":' + $(if ($x.r.ok) { 'true' } else { 'false' }) + ',\"code\":' + $x.r.code + ',\"base\":' + (JS $HikBase) + ',\"user\":' + (JS $HikUser) + ',\"time\":' + (JS $x.t) + '}'\r\n            }\r\n            elseif ($path -like '/hik/set?*') {\r\n                $ip = Q $path 'ip'; $u = Q $path 'u'; $pw = Q $path 'p'\r\n                $ip = $ip -replace '^(?i)https?://', '' -replace '/.*$', ''\r\n                if ($ip -notmatch '^[A-Za-z0-9\\.\\-:]+$') { $body = '{\"ok\":false,\"err\":\"ip\"}' }\r\n                else {\r\n                    if ($u) { $HikUser = $u }\r\n                    if ($pw) { $HikPass = $pw }\r\n                    $res = $null\r\n                    foreach ($sc in @('http://', 'https://')) {\r\n                        $HikBase = $sc + $ip\r\n                        $res = Hik-Time\r\n                        if ($res.r.code -gt 0) { break }\r\n                    }\r\n                    if ($res.r.code -eq 0) { $HikBase = 'http://' + $ip }\r\n                    Hik-Save\r\n                    Log ('beb: ' + $HikBase + ' -> ' + $res.r.code)\r\n                    $body = '{\"ok\":true,\"dev\":' + $(if ($res.r.ok) { 'true' } else { 'false' }) + ',\"code\":' + $res.r.code + ',\"base\":' + (JS $HikBase) + ',\"time\":' + (JS $res.t) + '}'\r\n                }\r\n            }\r\n            elseif ($path -like '/hik/ev?*') {\r\n                $f = Q $path 'from'; $t2 = Q $path 'to'; $pos = [int]('0' + (Q $path 'pos'))\r\n                $rx = '^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d[+-]\\d\\d:\\d\\d$'\r\n                if ($f -notmatch $rx -or $t2 -notmatch $rx) { $body = '{\"ok\":false,\"err\":\"time\"}' }\r\n                else {\r\n                    $q = '{\"AcsEventCond\":{\"searchID\":\"pa' + [DateTime]::Now.Ticks + '\",\"searchResultPosition\":' + $pos + ',\"maxResults\":30,\"major\":5,\"minor\":0,\"startTime\":\"' + $f + '\",\"endTime\":\"' + $t2 + '\"}}'\r\n                    $x = Hik 'POST' '/ISAPI/AccessControl/AcsEvent?format=json' $q 'application/json'\r\n                    $body = '{\"ok\":' + $(if ($x.ok) { 'true' } else { 'false' }) + ',\"code\":' + $x.code + ',\"d\":' + (Raw $x.txt) + '}'\r\n                }\r\n            }\r\n            elseif ($path -like '/hik/users*') {\r\n                $pos = [int]('0' + (Q $path 'pos'))\r\n                $q = '{\"UserInfoSearchCond\":{\"searchID\":\"pu' + [DateTime]::Now.Ticks + '\",\"searchResultPosition\":' + $pos + ',\"maxResults\":30}}'\r\n                $x = Hik 'POST' '/ISAPI/AccessControl/UserInfo/Search?format=json' $q 'application/json'\r\n                $body = '{\"ok\":' + $(if ($x.ok) { 'true' } else { 'false' }) + ',\"code\":' + $x.code + ',\"d\":' + (Raw $x.txt) + '}'\r\n            }\r\n            elseif ($path -like '/hik/user?*') {\r\n                $emp = Q $path 'emp'; $on = (Q $path 'on') -eq '1'\r\n                if ($emp -notmatch '^[A-Za-z0-9_\\-]{1,32}$') { $body = '{\"ok\":false,\"err\":\"emp\"}' }\r\n                else {\r\n                    $q = '{\"UserInfoSearchCond\":{\"searchID\":\"pe' + [DateTime]::Now.Ticks + '\",\"searchResultPosition\":0,\"maxResults\":1,\"EmployeeNoList\":[{\"employeeNo\":\"' + $emp + '\"}]}}'\r\n                    $x = Hik 'POST' '/ISAPI/AccessControl/UserInfo/Search?format=json' $q 'application/json'\r\n                    $nm = ''; $ut = 'normal'\r\n                    # el-esm kima ja men el-jehez (deja JSON) - bla ConvertFrom-Json (PowerShell 2.0)\r\n                    if ($x.txt -match '\"name\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"') { $nm = $Matches[1] }\r\n                    if ($x.txt -match '\"userType\"\\s*:\\s*\"([A-Za-z]+)\"') { $ut = $Matches[1] }\r\n                    if (-not $x.ok -or -not $nm) { $body = '{\"ok\":false,\"err\":\"nouser\",\"code\":' + $x.code + '}' }\r\n                    else {\r\n                        $v = if ($on) { '{\"enable\":true,\"beginTime\":\"2020-01-01T00:00:00\",\"endTime\":\"2037-12-31T23:59:59\",\"timeType\":\"local\"}' } else { '{\"enable\":false,\"beginTime\":\"2020-01-01T00:00:00\",\"endTime\":\"2020-01-02T00:00:00\",\"timeType\":\"local\"}' }\r\n                        $q = '{\"UserInfo\":{\"employeeNo\":\"' + $emp + '\",\"name\":\"' + $nm + '\",\"userType\":\"' + $ut + '\",\"Valid\":' + $v + '}}'\r\n                        $x = Hik 'PUT' '/ISAPI/AccessControl/UserInfo/Modify?format=json' $q 'application/json'\r\n                        Log ('porte-cle ' + $emp + ' -> ' + $(if ($on) { 'ye7ell' } else { 'mewgouf' }) + ' : ' + $x.code)\r\n                        $body = '{\"ok\":' + $(if ($x.ok) { 'true' } else { 'false' }) + ',\"code\":' + $x.code + ',\"d\":' + (Raw $x.txt) + '}'\r\n                    }\r\n                }\r\n            }\r\n            elseif ($path -like '/hik/face?*') {\r\n                $emp = Q $path 'emp'; $url = Q $path 'url'\r\n                if ($emp -notmatch '^[A-Za-z0-9_\\-]{1,32}$' -or -not $url.StartsWith('https://res.cloudinary.com/')) { $body = '{\"ok\":false,\"err\":\"arg\"}' }\r\n                else {\r\n                    $img = $null\r\n                    try { $wc = New-Object System.Net.WebClient; $img = $wc.DownloadData($url); $wc.Dispose() } catch { $img = $null }\r\n                    if (-not $img -or $img.Length -lt 500) { $body = '{\"ok\":false,\"err\":\"img\"}' }\r\n                    else {\r\n                        $bd = 'pa' + [DateTime]::Now.Ticks\r\n                        $js = '{\"faceLibType\":\"blackFD\",\"FDID\":\"1\",\"FPID\":\"' + $emp + '\"}'\r\n                        $a = [System.Text.Encoding]::UTF8.GetBytes(\"--$bd`r`nContent-Disposition: form-data; name=`\"FaceDataRecord`\";`r`nContent-Type: application/json`r`nContent-Length: $($js.Length)`r`n`r`n$js`r`n--$bd`r`nContent-Disposition: form-data; name=`\"img`\"; filename=`\"face.jpg`\";`r`nContent-Type: image/jpeg`r`nContent-Length: $($img.Length)`r`n`r`n\")\r\n                        $z = [System.Text.Encoding]::UTF8.GetBytes(\"`r`n--$bd--`r`n\")\r\n                        $ms = New-Object System.IO.MemoryStream\r\n                        $ms.Write($a, 0, $a.Length); $ms.Write($img, 0, $img.Length); $ms.Write($z, 0, $z.Length)\r\n                        $all = $ms.ToArray(); $ms.Dispose()\r\n                        $x = HikB 'PUT' '/ISAPI/Intelligent/FDLib/FDSetUp?format=json' $all ('multipart/form-data; boundary=' + $bd)\r\n                        if (-not $x.ok) { $x = HikB 'POST' '/ISAPI/Intelligent/FDLib/FaceDataRecord?format=json' $all ('multipart/form-data; boundary=' + $bd) }\r\n                        Log ('wejh ' + $emp + ' -> ' + $x.code)\r\n                        $body = '{\"ok\":' + $(if ($x.ok) { 'true' } else { 'false' }) + ',\"code\":' + $x.code + ',\"d\":' + (Raw $x.txt) + '}'\r\n                    }\r\n                }\r\n            }\r\n            elseif ($path -like '/hik/open*') {\r\n                $q = '<?xml version=\"1.0\" encoding=\"UTF-8\"?><RemoteControlDoor version=\"2.0\" xmlns=\"http://www.isapi.org/ver20/XMLSchema\"><cmd>open</cmd></RemoteControlDoor>'\r\n                $x = Hik 'PUT' '/ISAPI/AccessControl/RemoteControl/door/1' $q 'application/xml'\r\n                Log ('fat7 el-beb -> ' + $x.code)\r\n                $body = '{\"ok\":' + $(if ($x.ok) { 'true' } else { 'false' }) + ',\"code\":' + $x.code + '}'\r\n            }\r\n            else { $code = '404 Not Found'; $body = '{\"ok\":false}' }\r\n            $ao = if ($origin) { $origin } else { 'null' }\r\n            $enc = [System.Text.Encoding]::UTF8\r\n            $hdr = \"HTTP/1.1 $code`r`nContent-Type: application/json; charset=utf-8`r`nAccess-Control-Allow-Origin: $ao`r`nAccess-Control-Allow-Methods: GET, POST, OPTIONS`r`nAccess-Control-Allow-Headers: *`r`nAccess-Control-Allow-Private-Network: true`r`nVary: Origin`r`nCache-Control: no-store`r`nContent-Length: $($enc.GetByteCount($body))`r`nConnection: close`r`n`r`n\"\r\n            $out = $enc.GetBytes($hdr + $body)\r\n            $s.Write($out, 0, $out.Length); $s.Flush()\r\n        }\r\n    } catch { Log ('erreur: ' + $_.Exception.Message) } finally { if ($c) { $c.Close() } }\r\n}\r\n", CMD = "@echo off\r\ntitle Jisr el-Kasa v4 - P'tit Ange\r\necho.\r\necho   ==============================================\r\necho      Jisr el-Kasa v4 - P'tit Ange (installation)\r\necho   ==============================================\r\necho.\r\nset \"D=%LOCALAPPDATA%\\PtitAnge\"\r\nset \"SU=%APPDATA%\\Microsoft\\Windows\\Start Menu\\Programs\\Startup\"\r\nif not exist \"%D%\" mkdir \"%D%\"\r\nif not exist \"%~dp0jisr_kasa.ps1\" (\r\n  echo   [X] jisr_kasa.ps1 ma l9inech - 7ottou fi nafs el-dossier m3a hal-fichier\r\n  echo.\r\n  pause\r\n  exit /b\r\n)\r\ncopy /y \"%~dp0jisr_kasa.ps1\" \"%D%\\jisr_kasa.ps1\" >nul\r\necho   [1] el-jisr t7at fi %D%\r\n\r\nrem -- n7iw el-jisr el-9dim (v1/v2/v3) w el-raccourcis el-9dom mta3 el-demarrage\r\npowershell -NoProfile -Command \"Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'powershell.exe' -and $_.ProcessId -ne $PID -and $_.CommandLine -like '*jisr_kasa*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }\" >nul 2>&1\r\nfor %%F in (\"%SU%\\*jisr*\") do if /i not \"%%~nxF\"==\"jisr_kasa_start.cmd\" del /q \"%%F\" >nul 2>&1\r\n\r\nrem -- yechte3el wa7dou m3a Windows\r\n> \"%SU%\\jisr_kasa_start.cmd\" echo @echo off\r\n>> \"%SU%\\jisr_kasa_start.cmd\" echo start \"\" /min powershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"%D%\\jisr_kasa.ps1\"\r\necho   [2] yechte3el wa7dou m3a Windows\r\nstart \"\" /min powershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"%D%\\jisr_kasa.ps1\"\r\necho   [3] el-jisr yekhdem tawa\r\necho.\r\necho   [OK] Ro7 lel-tatbi9a: \"Kasa\" - lazem yetla3 \"jisr 7ay\"\r\necho.\r\ntimeout /t 8\r\n";
+    var PS1 = "# ==============================================================\r\n#  Jisr el-Kasa v5 - P'tit Ange\r\n#  Yekhdem fil PC elli 7dha el-kasa. El-tatbi9a t9ollou \"7ell\" w howa\r\n#  yeb3eth lel-imprimante thermique (fil reseau) el-amr mta3 fat7 el-kasa.\r\n#  v5: yetba3 el-wsoulet (tiki) w y9os el-war9a: POST /print (base64).\r\n#  v4: yekhdem 7atta 3la Windows 7 (PowerShell 2.0).\r\n#  v3: zeda jhez el-beb Hikvision (porte-cle / basma): el-7odhour,\r\n#      tewgif / raja3 el-porte-cle, fat7 el-beb.\r\n#  Ma y9bel ken men tatbi9et el-rawdha, w ma yesma3 ken men nafs el-PC.\r\n#  ASCII bark: Windows PowerShell 5.1 ya9ra el-fichier b ANSI.\r\n# ==============================================================\r\n$Dir = Join-Path $env:LOCALAPPDATA 'PtitAnge'\r\nif (-not (Test-Path $Dir)) { New-Item -ItemType Directory -Path $Dir -Force | Out-Null }\r\n$LogF = Join-Path $Dir 'jisr_kasa.log'\r\n$IpF  = Join-Path $Dir 'printer_ip.txt'\r\n$HikF = Join-Path $Dir 'hik.txt'\r\n$PrinterIP   = '192.168.1.100'\r\n$PrinterPort = 9100\r\n$Port        = 9123\r\n$Allowed     = @('https://ptit-ange-admin.web.app', 'https://ptit-ange-admin.firebaseapp.com')\r\nif (Test-Path $IpF) { $x = ([System.IO.File]::ReadAllText($IpF) + '').Trim(); if ($x -match '^\\d{1,3}(\\.\\d{1,3}){3}$') { $PrinterIP = $x } }\r\n\r\nfunction Log([string]$m) {\r\n    try {\r\n        Add-Content -Path $LogF -Value ((Get-Date -Format 'yyyy-MM-dd HH:mm:ss') + '  ' + $m)\r\n        if ((Get-Item $LogF).Length -gt 200KB) { $t = Get-Content $LogF -Tail 400; Set-Content -Path $LogF -Value $t }\r\n    } catch { }\r\n}\r\n\r\nfunction Send-Printer([byte[]]$bytes, [int]$wait = 150) {\r\n    $t = New-Object System.Net.Sockets.TcpClient\r\n    try {\r\n        $a = $t.BeginConnect($PrinterIP, $PrinterPort, $null, $null)\r\n        if (-not $a.AsyncWaitHandle.WaitOne(1500)) { return $false }\r\n        $t.EndConnect($a)\r\n        if ($bytes.Length -gt 0) { $t.SendTimeout = 20000; $s = $t.GetStream(); $s.Write($bytes, 0, $bytes.Length); $s.Flush(); Start-Sleep -Milliseconds $wait }\r\n        return $true\r\n    } catch { return $false } finally { $t.Close() }\r\n}\r\n\r\n# ---------------- jhez el-beb Hikvision (ISAPI + Digest) ----------------\r\ntry {\r\n    Add-Type -TypeDefinition @\"\r\nusing System.Net; using System.Security.Cryptography.X509Certificates;\r\npublic class PaTrustAll : ICertificatePolicy { public bool CheckValidationResult(ServicePoint s, X509Certificate c, WebRequest r, int p) { return true; } }\r\n\"@\r\n    [System.Net.ServicePointManager]::CertificatePolicy = New-Object PaTrustAll\r\n} catch { }\r\n# TLS 1.2 (3072) / 1.1 (768) / 1.0 (192): b el-ar9am bech yekhdem 7atta 3la .NET 3.5 (Windows 7)\r\ntry { [System.Net.ServicePointManager]::SecurityProtocol = [Enum]::ToObject([System.Net.SecurityProtocolType], 3264) } catch { }\r\n[System.Net.ServicePointManager]::Expect100Continue = $false\r\n\r\n$HikBase = ''; $HikUser = 'admin'; $HikPass = ''\r\nfunction Hik-Load {\r\n    if (-not (Test-Path $HikF)) { return }\r\n    try {\r\n        $l = Get-Content $HikF\r\n        $script:HikBase = ($l[0] + '').Trim(); $script:HikUser = ($l[1] + '').Trim()\r\n        $sec = ConvertTo-SecureString (($l[2] + '').Trim())\r\n        $script:HikPass = (New-Object System.Management.Automation.PSCredential('x', $sec)).GetNetworkCredential().Password\r\n    } catch { Log ('hik.txt ma tet9rach: ' + $_.Exception.Message) }\r\n}\r\nfunction Hik-Save {\r\n    try {\r\n        $enc = ConvertFrom-SecureString (ConvertTo-SecureString $HikPass -AsPlainText -Force)\r\n        Set-Content -Path $HikF -Value @($HikBase, $HikUser, $enc)\r\n    } catch { Log ('hik.txt ma tsajjelch: ' + $_.Exception.Message) }\r\n}\r\nfunction Hik([string]$m, [string]$p, [string]$b, [string]$ct) {\r\n    $bytes = $null; if ($b) { $bytes = [System.Text.Encoding]::UTF8.GetBytes($b) }\r\n    return (HikB $m $p $bytes $ct)\r\n}\r\nfunction HikB([string]$m, [string]$p, [byte[]]$bytes, [string]$ct) {\r\n    $r = @{ ok = $false; code = 0; txt = '' }\r\n    if (-not $HikBase) { $r.txt = 'cfg'; return $r }\r\n    try {\r\n        $req = [System.Net.HttpWebRequest]::Create($HikBase + $p)\r\n        $req.Method = $m; $req.Timeout = 7000; $req.ReadWriteTimeout = 7000; $req.KeepAlive = $false\r\n        $cc = New-Object System.Net.CredentialCache\r\n        $cc.Add((New-Object System.Uri ($HikBase + '/')), 'Digest', (New-Object System.Net.NetworkCredential($HikUser, $HikPass)))\r\n        $req.Credentials = $cc\r\n        if ($bytes) {\r\n            $req.ContentType = $ct\r\n            $req.ContentLength = $bytes.Length\r\n            $rs = $req.GetRequestStream(); $rs.Write($bytes, 0, $bytes.Length); $rs.Close()\r\n        }\r\n        $resp = $null\r\n        try { $resp = $req.GetResponse() } catch [System.Net.WebException] { $resp = $_.Exception.Response; if (-not $resp) { $r.txt = 'net'; return $r } }\r\n        $r.code = [int]$resp.StatusCode\r\n        $sr = New-Object System.IO.StreamReader($resp.GetResponseStream(), [System.Text.Encoding]::UTF8)\r\n        $r.txt = $sr.ReadToEnd(); $sr.Close(); $resp.Close()\r\n        $r.ok = ($r.code -ge 200 -and $r.code -lt 300)\r\n    } catch { $r.txt = 'net' }\r\n    return $r\r\n}\r\n# JSON b el-yed (PowerShell 2.0 ma fihech ConvertTo-Json)\r\nfunction JS([string]$x) {\r\n    $sb = New-Object System.Text.StringBuilder\r\n    [void]$sb.Append('\"')\r\n    foreach ($ch in $x.ToCharArray()) {\r\n        $c = [int]$ch\r\n        if ($ch -eq '\"') { [void]$sb.Append('\\\"') }\r\n        elseif ($ch -eq '\\') { [void]$sb.Append('\\\\') }\r\n        elseif ($c -lt 32) { [void]$sb.Append('\\u' + $c.ToString('x4')) }\r\n        else { [void]$sb.Append($ch) }\r\n    }\r\n    [void]$sb.Append('\"')\r\n    return $sb.ToString()\r\n}\r\nfunction Raw($t) { $v = ($t + '').Trim(); if ($v.StartsWith('{') -or $v.StartsWith('[')) { return $v } return (JS $v) }\r\nfunction Q([string]$path, [string]$k) {\r\n    if ($path -match ('[?&]' + $k + '=([^&]*)')) { return [System.Uri]::UnescapeDataString($Matches[1].Replace('+', ' ')) }\r\n    return ''\r\n}\r\nfunction Hik-Time {\r\n    $r = Hik 'GET' '/ISAPI/System/time' '' ''\r\n    $t = ''; if ($r.ok -and $r.txt -match '<localTime>([^<]+)</localTime>') { $t = $Matches[1] }\r\n    return @{ r = $r; t = $t }\r\n}\r\nHik-Load\r\n\r\n$listener = New-Object System.Net.Sockets.TcpListener ([System.Net.IPAddress]::Loopback), $Port\r\ntry { $listener.Start() } catch { Log 'port 9123 ma7joub: el-jisr yekhdem deja'; exit }\r\nLog ('start v5 -> imprimante ' + $PrinterIP + ':' + $PrinterPort + ' | beb ' + $(if ($HikBase) { $HikBase } else { '(mouch mrabbet)' }))\r\n\r\nwhile ($true) {\r\n    $c = $null\r\n    try {\r\n        $c = $listener.AcceptTcpClient()\r\n        $c.ReceiveTimeout = 3000\r\n        $s = $c.GetStream()\r\n        $r = New-Object System.IO.StreamReader($s, [System.Text.Encoding]::ASCII)\r\n        $line = $r.ReadLine()\r\n        if ($line) {\r\n            $origin = ''; $clen = 0\r\n            while ($true) { $h = $r.ReadLine(); if ($h -eq $null -or $h -eq '') { break }; if ($h -match '^(?i)Origin:\\s*(.+)$') { $origin = $Matches[1].Trim() } elseif ($h -match '^(?i)Content-Length:\\s*(\\d{1,9})') { $clen = [int]$Matches[1] } }\r\n            $p = $line -split ' '; $method = $p[0]; $path = if ($p.Length -gt 1) { $p[1] } else { '/' }\r\n            $code = '200 OK'; $body = '{\"ok\":true}'\r\n            if ($Allowed -notcontains $origin) { $code = '403 Forbidden'; $body = '{\"ok\":false,\"err\":\"origin\"}' }\r\n            elseif ($method -eq 'OPTIONS') { $code = '204 No Content'; $body = '' }\r\n            elseif ($path -like '/ping*') {\r\n                $prn = Send-Printer ([byte[]]@())\r\n                $body = '{\"ok\":true,\"v\":5,\"f\":1,\"prn\":' + $(if ($prn) { 'true' } else { 'false' }) + ',\"ip\":\"' + $PrinterIP + '\",\"hik\":' + $(if ($HikBase) { 'true' } else { 'false' }) + '}'\r\n            }\r\n            elseif ($path -like '/kick*') {\r\n                $pin = 0; if ($path -match 'pin=5') { $pin = 1 }\r\n                $ok = Send-Printer ([byte[]](0x1B, 0x70, $pin, 0x19, 0xFA))\r\n                Log ('kick pin=' + $(if ($pin) { '5' } else { '2' }) + ' -> ' + $(if ($ok) { 'OK' } else { 'imprimante ma jawbetch (' + $PrinterIP + ')' }))\r\n                $body = if ($ok) { '{\"ok\":true}' } else { '{\"ok\":false,\"err\":\"printer\"}' }\r\n            }\r\n            elseif ($path -like '/print*') {\r\n                $err = ''; $pb = $null\r\n                if ($method -ne 'POST' -or $clen -lt 8 -or $clen -gt 4000000) { $err = 'len' }\r\n                else {\r\n                    try {\r\n                        $c.ReceiveTimeout = 10000\r\n                        $buf = New-Object 'char[]' $clen; $n = 0\r\n                        while ($n -lt $clen) { $k = $r.Read($buf, $n, ($clen - $n)); if ($k -le 0) { break }; $n += $k }\r\n                        if ($n -eq $clen) { $pb = [Convert]::FromBase64String((New-Object String ($buf, 0, $n))) }\r\n                    } catch { $pb = $null }\r\n                    if (-not $pb) { $err = 'data' }\r\n                    elseif (-not (Send-Printer $pb ([Math]::Min(2500, 200 + [int]($pb.Length / 60))))) { $err = 'printer' }\r\n                }\r\n                Log ('tiki ' + $clen + ' -> ' + $(if ($err) { $err } else { 'OK' }))\r\n                $body = if ($err) { '{\"ok\":false,\"err\":\"' + $err + '\"}' } else { '{\"ok\":true}' }\r\n            }\r\n            elseif ($path -match '^/setip\\?ip=(\\d{1,3}(\\.\\d{1,3}){3})$') {\r\n                $PrinterIP = $Matches[1]\r\n                try { Set-Content -Path $IpF -Value $PrinterIP } catch { }\r\n                $prn = Send-Printer ([byte[]]@())\r\n                Log ('IP jdid: ' + $PrinterIP + ' -> ' + $(if ($prn) { 'OK' } else { 'ma jawbetch' }))\r\n                $body = '{\"ok\":true,\"v\":5,\"prn\":' + $(if ($prn) { 'true' } else { 'false' }) + ',\"ip\":\"' + $PrinterIP + '\"}'\r\n            }\r\n            elseif ($path -like '/hik/ping*') {\r\n                $x = Hik-Time\r\n                $body = '{\"ok\":true,\"v\":5,\"cfg\":' + $(if ($HikBase) { 'true' } else { 'false' }) + ',\"dev\":' + $(if ($x.r.ok) { 'true' } else { 'false' }) + ',\"code\":' + $x.r.code + ',\"base\":' + (JS $HikBase) + ',\"user\":' + (JS $HikUser) + ',\"time\":' + (JS $x.t) + '}'\r\n            }\r\n            elseif ($path -like '/hik/set?*') {\r\n                $ip = Q $path 'ip'; $u = Q $path 'u'; $pw = Q $path 'p'\r\n                $ip = $ip -replace '^(?i)https?://', '' -replace '/.*$', ''\r\n                if ($ip -notmatch '^[A-Za-z0-9\\.\\-:]+$') { $body = '{\"ok\":false,\"err\":\"ip\"}' }\r\n                else {\r\n                    if ($u) { $HikUser = $u }\r\n                    if ($pw) { $HikPass = $pw }\r\n                    $res = $null\r\n                    foreach ($sc in @('http://', 'https://')) {\r\n                        $HikBase = $sc + $ip\r\n                        $res = Hik-Time\r\n                        if ($res.r.code -gt 0) { break }\r\n                    }\r\n                    if ($res.r.code -eq 0) { $HikBase = 'http://' + $ip }\r\n                    Hik-Save\r\n                    Log ('beb: ' + $HikBase + ' -> ' + $res.r.code)\r\n                    $body = '{\"ok\":true,\"dev\":' + $(if ($res.r.ok) { 'true' } else { 'false' }) + ',\"code\":' + $res.r.code + ',\"base\":' + (JS $HikBase) + ',\"time\":' + (JS $res.t) + '}'\r\n                }\r\n            }\r\n            elseif ($path -like '/hik/ev?*') {\r\n                $f = Q $path 'from'; $t2 = Q $path 'to'; $pos = [int]('0' + (Q $path 'pos'))\r\n                $rx = '^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d[+-]\\d\\d:\\d\\d$'\r\n                if ($f -notmatch $rx -or $t2 -notmatch $rx) { $body = '{\"ok\":false,\"err\":\"time\"}' }\r\n                else {\r\n                    $q = '{\"AcsEventCond\":{\"searchID\":\"pa' + [DateTime]::Now.Ticks + '\",\"searchResultPosition\":' + $pos + ',\"maxResults\":30,\"major\":5,\"minor\":0,\"startTime\":\"' + $f + '\",\"endTime\":\"' + $t2 + '\"}}'\r\n                    $x = Hik 'POST' '/ISAPI/AccessControl/AcsEvent?format=json' $q 'application/json'\r\n                    $body = '{\"ok\":' + $(if ($x.ok) { 'true' } else { 'false' }) + ',\"code\":' + $x.code + ',\"d\":' + (Raw $x.txt) + '}'\r\n                }\r\n            }\r\n            elseif ($path -like '/hik/users*') {\r\n                $pos = [int]('0' + (Q $path 'pos'))\r\n                $q = '{\"UserInfoSearchCond\":{\"searchID\":\"pu' + [DateTime]::Now.Ticks + '\",\"searchResultPosition\":' + $pos + ',\"maxResults\":30}}'\r\n                $x = Hik 'POST' '/ISAPI/AccessControl/UserInfo/Search?format=json' $q 'application/json'\r\n                $body = '{\"ok\":' + $(if ($x.ok) { 'true' } else { 'false' }) + ',\"code\":' + $x.code + ',\"d\":' + (Raw $x.txt) + '}'\r\n            }\r\n            elseif ($path -like '/hik/user?*') {\r\n                $emp = Q $path 'emp'; $on = (Q $path 'on') -eq '1'\r\n                if ($emp -notmatch '^[A-Za-z0-9_\\-]{1,32}$') { $body = '{\"ok\":false,\"err\":\"emp\"}' }\r\n                else {\r\n                    $q = '{\"UserInfoSearchCond\":{\"searchID\":\"pe' + [DateTime]::Now.Ticks + '\",\"searchResultPosition\":0,\"maxResults\":1,\"EmployeeNoList\":[{\"employeeNo\":\"' + $emp + '\"}]}}'\r\n                    $x = Hik 'POST' '/ISAPI/AccessControl/UserInfo/Search?format=json' $q 'application/json'\r\n                    $nm = ''; $ut = 'normal'\r\n                    # el-esm kima ja men el-jehez (deja JSON) - bla ConvertFrom-Json (PowerShell 2.0)\r\n                    if ($x.txt -match '\"name\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"') { $nm = $Matches[1] }\r\n                    if ($x.txt -match '\"userType\"\\s*:\\s*\"([A-Za-z]+)\"') { $ut = $Matches[1] }\r\n                    if (-not $x.ok -or -not $nm) { $body = '{\"ok\":false,\"err\":\"nouser\",\"code\":' + $x.code + '}' }\r\n                    else {\r\n                        $v = if ($on) { '{\"enable\":true,\"beginTime\":\"2020-01-01T00:00:00\",\"endTime\":\"2037-12-31T23:59:59\",\"timeType\":\"local\"}' } else { '{\"enable\":false,\"beginTime\":\"2020-01-01T00:00:00\",\"endTime\":\"2020-01-02T00:00:00\",\"timeType\":\"local\"}' }\r\n                        $q = '{\"UserInfo\":{\"employeeNo\":\"' + $emp + '\",\"name\":\"' + $nm + '\",\"userType\":\"' + $ut + '\",\"Valid\":' + $v + '}}'\r\n                        $x = Hik 'PUT' '/ISAPI/AccessControl/UserInfo/Modify?format=json' $q 'application/json'\r\n                        Log ('porte-cle ' + $emp + ' -> ' + $(if ($on) { 'ye7ell' } else { 'mewgouf' }) + ' : ' + $x.code)\r\n                        $body = '{\"ok\":' + $(if ($x.ok) { 'true' } else { 'false' }) + ',\"code\":' + $x.code + ',\"d\":' + (Raw $x.txt) + '}'\r\n                    }\r\n                }\r\n            }\r\n            elseif ($path -like '/hik/face?*') {\r\n                $emp = Q $path 'emp'; $url = Q $path 'url'\r\n                if ($emp -notmatch '^[A-Za-z0-9_\\-]{1,32}$' -or -not $url.StartsWith('https://res.cloudinary.com/')) { $body = '{\"ok\":false,\"err\":\"arg\"}' }\r\n                else {\r\n                    $img = $null\r\n                    try { $wc = New-Object System.Net.WebClient; $img = $wc.DownloadData($url); $wc.Dispose() } catch { $img = $null }\r\n                    if (-not $img -or $img.Length -lt 500) { $body = '{\"ok\":false,\"err\":\"img\"}' }\r\n                    else {\r\n                        $bd = 'pa' + [DateTime]::Now.Ticks\r\n                        $js = '{\"faceLibType\":\"blackFD\",\"FDID\":\"1\",\"FPID\":\"' + $emp + '\"}'\r\n                        $a = [System.Text.Encoding]::UTF8.GetBytes(\"--$bd`r`nContent-Disposition: form-data; name=`\"FaceDataRecord`\";`r`nContent-Type: application/json`r`nContent-Length: $($js.Length)`r`n`r`n$js`r`n--$bd`r`nContent-Disposition: form-data; name=`\"img`\"; filename=`\"face.jpg`\";`r`nContent-Type: image/jpeg`r`nContent-Length: $($img.Length)`r`n`r`n\")\r\n                        $z = [System.Text.Encoding]::UTF8.GetBytes(\"`r`n--$bd--`r`n\")\r\n                        $ms = New-Object System.IO.MemoryStream\r\n                        $ms.Write($a, 0, $a.Length); $ms.Write($img, 0, $img.Length); $ms.Write($z, 0, $z.Length)\r\n                        $all = $ms.ToArray(); $ms.Dispose()\r\n                        $x = HikB 'PUT' '/ISAPI/Intelligent/FDLib/FDSetUp?format=json' $all ('multipart/form-data; boundary=' + $bd)\r\n                        if (-not $x.ok) { $x = HikB 'POST' '/ISAPI/Intelligent/FDLib/FaceDataRecord?format=json' $all ('multipart/form-data; boundary=' + $bd) }\r\n                        Log ('wejh ' + $emp + ' -> ' + $x.code)\r\n                        $body = '{\"ok\":' + $(if ($x.ok) { 'true' } else { 'false' }) + ',\"code\":' + $x.code + ',\"d\":' + (Raw $x.txt) + '}'\r\n                    }\r\n                }\r\n            }\r\n            elseif ($path -like '/hik/open*') {\r\n                $q = '<?xml version=\"1.0\" encoding=\"UTF-8\"?><RemoteControlDoor version=\"2.0\" xmlns=\"http://www.isapi.org/ver20/XMLSchema\"><cmd>open</cmd></RemoteControlDoor>'\r\n                $x = Hik 'PUT' '/ISAPI/AccessControl/RemoteControl/door/1' $q 'application/xml'\r\n                Log ('fat7 el-beb -> ' + $x.code)\r\n                $body = '{\"ok\":' + $(if ($x.ok) { 'true' } else { 'false' }) + ',\"code\":' + $x.code + '}'\r\n            }\r\n            else { $code = '404 Not Found'; $body = '{\"ok\":false}' }\r\n            $ao = if ($origin) { $origin } else { 'null' }\r\n            $enc = [System.Text.Encoding]::UTF8\r\n            $hdr = \"HTTP/1.1 $code`r`nContent-Type: application/json; charset=utf-8`r`nAccess-Control-Allow-Origin: $ao`r`nAccess-Control-Allow-Methods: GET, POST, OPTIONS`r`nAccess-Control-Allow-Headers: *`r`nAccess-Control-Allow-Private-Network: true`r`nVary: Origin`r`nCache-Control: no-store`r`nContent-Length: $($enc.GetByteCount($body))`r`nConnection: close`r`n`r`n\"\r\n            $out = $enc.GetBytes($hdr + $body)\r\n            $s.Write($out, 0, $out.Length); $s.Flush()\r\n        }\r\n    } catch { Log ('erreur: ' + $_.Exception.Message) } finally { if ($c) { $c.Close() } }\r\n}\r\n", CMD = "@echo off\r\ntitle Jisr el-Kasa v5 - P'tit Ange\r\necho.\r\necho   ==============================================\r\necho      Jisr el-Kasa v5 - P'tit Ange (installation)\r\necho   ==============================================\r\necho.\r\nset \"D=%LOCALAPPDATA%\\PtitAnge\"\r\nset \"SU=%APPDATA%\\Microsoft\\Windows\\Start Menu\\Programs\\Startup\"\r\nif not exist \"%D%\" mkdir \"%D%\"\r\nif not exist \"%~dp0jisr_kasa.ps1\" (\r\n  echo   [X] jisr_kasa.ps1 ma l9inech - 7ottou fi nafs el-dossier m3a hal-fichier\r\n  echo.\r\n  pause\r\n  exit /b\r\n)\r\ncopy /y \"%~dp0jisr_kasa.ps1\" \"%D%\\jisr_kasa.ps1\" >nul\r\necho   [1] el-jisr t7at fi %D%\r\n\r\nrem -- n7iw el-jisr el-9dim (v1..v4) w el-raccourcis el-9dom mta3 el-demarrage\r\npowershell -NoProfile -Command \"Get-WmiObject Win32_Process | Where-Object { $_.Name -eq 'powershell.exe' -and $_.ProcessId -ne $PID -and $_.CommandLine -like '*jisr_kasa*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }\" >nul 2>&1\r\nfor %%F in (\"%SU%\\*jisr*\") do if /i not \"%%~nxF\"==\"jisr_kasa_start.cmd\" del /q \"%%F\" >nul 2>&1\r\n\r\nrem -- yechte3el wa7dou m3a Windows\r\n> \"%SU%\\jisr_kasa_start.cmd\" echo @echo off\r\n>> \"%SU%\\jisr_kasa_start.cmd\" echo start \"\" /min powershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"%D%\\jisr_kasa.ps1\"\r\necho   [2] yechte3el wa7dou m3a Windows\r\nstart \"\" /min powershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"%D%\\jisr_kasa.ps1\"\r\necho   [3] el-jisr yekhdem tawa\r\necho.\r\necho   [OK] Ro7 lel-tatbi9a: \"Kasa\" - lazem yetla3 \"jisr 7ay\"\r\necho.\r\ntimeout /t 8\r\n";
     var OUT = { expense:1, refund:1, withdraw:1 }, IN = { deposit:1 };
     function E(id){ return document.getElementById(id); }
     function esc(x){ return String(x == null ? '' : x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
@@ -83998,8 +84018,8 @@ function printAugustList() {
         if(MOBILE) return '';
         if(LB.ok){
             return '<div style="background:#e8f5e9;border-radius:12px;padding:9px 11px;font-size:12.5px;color:#1b5e20;line-height:1.9;margin-bottom:8px;">'
-                + '🔌 الجسر 🟢' + (LB.v < 3 ? ' <b style="color:#e65100;">(نسخة قديمة — ' + '<a onclick="cxfDl()" style="text-decoration:underline;cursor:pointer;">نزّل v4</a>)</b>' : ' v' + LB.v) + ' • 🖨️ الطابعة ' + (LB.prn ? '🟢' : '🔴 ما جاوبتش') + (LB.ip ? ' (' + esc(LB.ip) + ')' : '')
-                + (LB.v >= 2 ? '<div style="display:flex;gap:6px;align-items:center;margin-top:4px;"><span style="white-space:nowrap;">IP الطابعة:</span><input id="cxfIp" value="' + esc(LB.ip) + '" inputmode="decimal" style="flex:1;min-width:0;padding:6px 8px;border:2px solid #c8e6c9;border-radius:9px;font-family:Cairo;font-size:13px;direction:ltr;">' + B('💾', 'cxfIp()', '#2e7d32', '#fff', 'padding:6px 12px;') + '</div>' : '')
+                + '🔌 الجسر 🟢' + (LB.v < 5 ? ' v' + LB.v + ' <b style="color:#e65100;">— ما يطبعش الوصولات: ' + '<a onclick="cxfDl()" style="text-decoration:underline;cursor:pointer;">⬇️ نزّل v5 و ركّبو</a></b>' : ' v' + LB.v) + ' • 🖨️ الطابعة ' + (LB.prn ? '🟢' : '🔴 ما جاوبتش') + (LB.ip ? ' (' + esc(LB.ip) + ')' : '')
+                + (LB.v >= 2 ? '<div style="display:flex;gap:6px;align-items:center;margin-top:4px;"><span style="white-space:nowrap;">IP الطابعة:</span><input id="cxfIp" value="' + esc(LB.ip) + '" inputmode="decimal" style="flex:1;min-width:0;padding:6px 8px;border:2px solid #c8e6c9;border-radius:9px;font-family:Cairo;font-size:13px;direction:ltr;">' + B('💾', 'cxfIp()', '#2e7d32', '#fff', 'padding:6px 12px;') + '</div>' : '') + (window.rcpTestH ? window.rcpTestH() : '')
                 + '</div>';
         }
         if(!cashPC()){
@@ -84009,8 +84029,8 @@ function printAugustList() {
         return '<div id="cxfCard" style="background:#ffebee;border:2px solid #ef9a9a;border-radius:13px;padding:10px 12px;font-size:12.5px;color:#b71c1c;line-height:1.9;margin-bottom:8px;">'
             + '<b style="font-size:13.5px;">🖥️ هذا كمبيوتر الكاسة — أمّا 🔌 الجسر ما جاوبش</b>'
             + (dn ? '<div style="background:#fff;border-radius:9px;padding:6px 8px;margin:5px 0;color:#c62828;"><b>🔒 Chrome مانع التطبيقة توصل للجسر.</b> اضغط على الرمز اللي على يسار العنوان (فوق) ← «Accès aux appareils du réseau local» ← <b>Autoriser</b> ← عاود حمّل الصفحة.</div>' : '')
-            + '<div style="color:#5d4037;">1️⃣ نزّل الجسر v4 (زوز ملفات) و حطّهم في نفس الـdossier.<br>2️⃣ اضغط مرّتين على <b>jisr_kasa_install.cmd</b> (كان Windows سأل: «Informations complémentaires» ← «Exécuter quand même»).<br>3️⃣ يتركّب، يشعل وحدو مع Windows، و يخدم في الحين.' + (dn ? '' : '<br>4️⃣ كان Chrome سأل «Accès au réseau local»: <b>Autoriser</b>.') + '</div>'
-            + '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:7px;">' + B('⬇️ نزّل الجسر v4', 'cxfDl()', '#c62828', '#fff', 'flex:1;') + B('🔄 عاود جرّب', 'cxfRe()', '#fff', '#c62828', 'flex:1;border:2px solid #ef9a9a;') + '</div>'
+            + '<div style="color:#5d4037;">1️⃣ نزّل الجسر v5 (زوز ملفات) و حطّهم في نفس الـdossier.<br>2️⃣ اضغط مرّتين على <b>jisr_kasa_install.cmd</b> (كان Windows سأل: «Informations complémentaires» ← «Exécuter quand même»).<br>3️⃣ يتركّب، يشعل وحدو مع Windows، و يخدم في الحين.' + (dn ? '' : '<br>4️⃣ كان Chrome سأل «Accès au réseau local»: <b>Autoriser</b>.') + '</div>'
+            + '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:7px;">' + B('⬇️ نزّل الجسر v5', 'cxfDl()', '#c62828', '#fff', 'flex:1;') + B('🔄 عاود جرّب', 'cxfRe()', '#fff', '#c62828', 'flex:1;border:2px solid #ef9a9a;') + '</div>'
             + '<div style="margin-top:6px;">' + B('🖨️ افتح من هنا (طبعة صغيرة)', 'cxfPrint()', '#455a64', '#fff', 'width:100%;') + '</div>'
             + '<div style="font-size:11px;color:#8d6e63;margin-top:4px;">🖨️ تخدم كان الطابعة الحرارية مركّبة في Windows و فيها «Ouvrir le tiroir avant l\'impression».</div></div>';
     }
@@ -84089,6 +84109,372 @@ function printAugustList() {
     }).observe(document.body, { childList:true }); }catch(e){}
 
     setInterval(function(){ try{ if(!admin()) return; hook(); if(E('cxPanelM') || E('cxOpenM')){ if(Date.now() - LB.at > 8000) probe(); paint(); } else if(!MOBILE && cashPC() && Date.now() - LB.at > 60000) probe(); }catch(e){} }, 1000);
+})();
+</script>
+<!-- ══ 🧾 الوصل الحراري (وجبات • سبت • مستلزمات • نقل وقتي • نوادي • حفلات • إضافات • ديون قديمة): يتطبع كان في طابعة الروضة عبر الجسر v5 — v1 (23/12) ══ -->
+<!-- ✨ للإدارة: 🧾 الوصولات: خلاص الوجبات و السبت و الإضافات يتطبع وحدو في طابعة الروضة (حتى من التليفون) • اللي خلّص عن بعد تطبعلو كي يطلب • 🔢 رقم الشيك -->
+<!-- ✨ للأولياء: 🧾 في «المالية» تلقى وصولات الوجبات و السبت و الإضافات، و تنجّم تطلب الورقة -->
+<script>
+(function(){
+    if(window._rcpV1) return;
+    window._rcpV1 = 1;
+    /* cashDrawer/print/{id} = { pid, cid, nm, no, a, n عدد الورقات, at, by, st:new|taken|done|fail|skip, go تأكّد كي يشعل الكمبيوتر, kick, req, err, pt }
+       cashDrawer/rcp/{pid}  = { cid, nm, no, a, ts, how, aft الباقي وقت الخلاص, n قدّاش تطبعت, pt آخر طبعة, doc (دين قديم ولّا خلاص وجبات قديم) }
+       parentNotifs/{عايلة}/_rcp/{pid} = { cid, no, ts, a, how, l, ask طلب الورقة, pr تطبعت }  • adminNotifs/rcp_{pid} (type rcpReq) */
+    var P = 'GestionPetitAnge/', J0 = P + 'cashDrawer/print/', R0 = P + 'cashDrawer/rcp/', PN = P + 'parentNotifs/';
+    var HOW = [['نقداً','💵'],['شيك','🧾'],['تحويل بنكي','🏦'],['e-Dinar / Mandat','📮']];
+    var M12 = ['جانفي','فيفري','مارس','أفريل','ماي','جوان','جويلية','أوت','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+    function E(id){ return document.getElementById(id); }
+    function esc(x){ return String(x == null ? '' : x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+    function q(x){ return esc(JSON.stringify(String(x == null ? '' : x))); }
+    function num(x){ return parseFloat(String(x == null ? '' : x).replace(',', '.')) || 0; }
+    function r3(x){ return Math.round(num(x) * 1000) / 1000; }
+    function f(x){ return String(r3(x)); }
+    function pad(n){ return (n < 10 ? '0' : '') + n; }
+    function hm(t){ var d = new Date(t); return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+    function dm(t){ var d = new Date(t); return pad(d.getDate()) + '/' + pad(d.getMonth() + 1); }
+    function iD(i){ return String(i).slice(8, 10) + '/' + String(i).slice(5, 7); }
+    function S(){ try{ return (typeof settings !== 'undefined' && settings) || {}; }catch(e){ return {}; } }
+    function admin(){ return !!window._isAdmin && !E('parentApp') && !E('tvApp'); }
+    function kid(cid){ try{ return students.filter(function(s){ return s && String(s.id) === String(cid); })[0] || null; }catch(e){ return null; } }
+    function EXo(cid, mk, id){ var x = window._extras || {}; return (((x[cid] || x[String(cid)] || {})[mk] || {})[id]) || null; }
+    function toast(t, c){ var d = document.createElement('div'); d.style.cssText = 'position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:2147483647;background:' + (c || '#2e7d32') + ';color:#fff;padding:12px 20px;border-radius:14px;font-family:Cairo,sans-serif;font-weight:900;font-size:14px;direction:rtl;max-width:92vw;text-align:center;box-shadow:0 6px 18px rgba(0,0,0,.25);'; d.innerHTML = t; document.body.appendChild(d); setTimeout(function(){ d.remove(); }, 4200); }
+    function B(t, js, bg, col, x){ return '<button type="button" onclick="event.stopPropagation();' + js + '" style="background:' + bg + ';color:' + col + ';border:none;border-radius:11px;padding:9px 12px;font-weight:900;font-family:Cairo;cursor:pointer;font-size:13px;width:auto;margin:0;' + (x || '') + '">' + t + '</button>'; }
+    function modal(id, title, html, w){
+        var o = E(id), sc = 0; if(o){ var b = o.querySelector('.rcB'); sc = b ? b.scrollTop : 0; o.remove(); }
+        var m = document.createElement('div'); m.id = id;
+        m.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:2147483560;display:flex;align-items:center;justify-content:center;font-family:Cairo,sans-serif;direction:rtl;padding:10px;';
+        m.innerHTML = '<div class="rcB" style="background:#fff;border-radius:20px;width:' + (w || 460) + 'px;max-width:100%;max-height:93vh;overflow:auto;"><div style="background:linear-gradient(135deg,#43a047,#1b5e20);color:#fff;padding:13px 16px;display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:2;"><b style="flex:1;font-size:16px;">' + title + '</b><span onclick="document.getElementById(\'' + id + '\').remove()" style="cursor:pointer;font-size:26px;line-height:1;">×</span></div><div style="padding:12px 14px 16px;">' + html + '</div></div>';
+        m.onclick = function(e){ if(e.target === m) m.remove(); };
+        document.body.appendChild(m); if(sc) m.firstChild.scrollTop = sc; return m;
+    }
+    var OFF = 0; function now(){ return Date.now() + OFF; }
+    function remote(h){ return /تحويل|dinar|mandat/i.test(h || ''); }
+    window.rcpHowTx = function(L){ return (L.how || 'نقداً') + (L.chq ? ' عدد ' + L.chq : ''); };
+
+    /* ══ ① الطابعة: حاضرة؟ ══ */
+    var ST = { ok:['🟢','طابعة الروضة حاضرة','#2e7d32'], noprn:['🔴','الكمبيوتر شاعل، أمّا الطابعة ما جاوبتش','#c62828'], old:['🟠','الجسر في كمبيوتر الكاسة قديم: ركّب v5. الوصل يستنّى','#e65100'], off:['🟠','كمبيوتر الكاسة طافي. الوصل يستنّى حتى يشعل','#e65100'] };
+    function stK(){
+        var a = window.cxApi; if(!a) return 'off';
+        if(a.BR.ok) return (a.BR.v || 1) < 5 ? 'old' : a.BR.prn ? 'ok' : 'noprn';
+        var h = a.host(); return !h.ok ? 'off' : h.v < 5 ? 'old' : h.prn ? 'ok' : 'noprn';
+    }
+
+    /* ══ ② الطريقة + رقم الشيك + قدّاش من ورقة (نفس القطعة في كل نوافذ الخلاص) ══ */
+    var K = { how:'نقداً', chq:'', n:1, th:1 };
+    function chip(t, on, js, x){ return '<button type="button" onclick="event.stopPropagation();' + js + '" style="border:2px solid ' + (on ? '#2e7d32' : '#dfe3ea') + ';background:' + (on ? '#2e7d32' : '#fff') + ';color:' + (on ? '#fff' : '#444') + ';border-radius:12px;padding:8px 4px;font-weight:900;font-family:Cairo;font-size:13px;cursor:pointer;margin:0;width:100%;' + (x || '') + '">' + t + '</button>'; }
+    function pkH(){
+        var g = function(a){ return '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">' + a.map(function(i){ return chip(HOW[i][1] + ' ' + HOW[i][0], K.how === HOW[i][0], 'rcpPick.how(' + i + ')'); }).join('') + '</div>'; };
+        var hd = function(t, s, c, x){ return '<div style="font-weight:900;font-size:13px;color:' + c + ';margin:' + (x || 0) + 'px 0 5px;">' + t + (K.th ? ' <span style="font-weight:400;font-size:11.5px;color:#777;">' + s + '</span>' : '') + '</div>'; };
+        var s = ST[stK()];
+        return '<div style="border:2px solid #e8f5e9;border-radius:14px;padding:10px;margin-top:10px;background:#fff;">'
+            + hd('💳 في الروضة', '🖨️ الوصل يتطبع وحدو', '#1b5e20') + g([0, 1])
+            + (K.how === 'شيك' ? '<input id="rcpChq" type="text" inputmode="numeric" autocomplete="off" maxlength="20" value="' + esc(K.chq) + '" oninput="rcpPick.chq(this.value)" placeholder="🔢 رقم الشيك" style="width:100%;box-sizing:border-box;margin:7px 0 0;padding:10px;border:2px solid #a5d6a7;border-radius:12px;font-family:Cairo;font-size:16px;font-weight:900;text-align:center;">' : '')
+            + hd('📲 عن بعد', 'يتسجّل بلا ورقة', '#1565c0', 9) + g([2, 3])
+            + (K.th && !remote(K.how) ? '<div style="display:flex;align-items:center;gap:6px;margin-top:10px;"><b style="flex:1;font-size:13px;">📄 قدّاش من ورقة؟</b>' + [[1,'1'],[2,'2'],[0,'بلاش']].map(function(z){ return '<span style="width:' + (z[0] ? 46 : 60) + 'px;">' + chip(z[1], K.n === z[0], 'rcpPick.n(' + z[0] + ')') + '</span>'; }).join('') + '</div>'
+                + (K.n ? '<div style="font-size:12px;font-weight:900;color:' + s[2] + ';margin-top:7px;text-align:center;">' + s[0] + ' ' + s[1] + '</div>' : '') : '') + '</div>';
+    }
+    function pkP(){
+        var e = E('rcpPk'); if(e) e.innerHTML = pkH();
+        [].forEach.call(document.querySelectorAll('[data-rcps]'), function(b){ var t = K.th && !remote(K.how) && K.n ? '💾 سجّل و اطبع' : '💾 سجّل الخلاص'; if(!b.disabled || b.textContent.indexOf('⏳') === -1) b.textContent = t; });
+    }
+    window.rcpPick = {
+        reset:function(o){ K = { how:'نقداً', chq:'', n:1, th:1 }; if(o && o.how && HOW.some(function(h){ return h[0] === o.how; })) K.how = o.how; if(o && o.th != null) K.th = o.th; },
+        html:function(){ setTimeout(pkP, 0); return '<div id="rcpPk">' + pkH() + '</div>'; },
+        how:function(i){ K.how = HOW[i][0]; pkP(); if(K.how === 'شيك'){ var c = E('rcpChq'); if(c) c.focus(); } },
+        chq:function(v){ K.chq = String(v).trim().slice(0, 20); }, n:function(v){ K.n = v; pkP(); },
+        th:function(v){ v = v ? 1 : 0; if(K.th !== v){ K.th = v; pkP(); } },
+        get:function(){ return { how:K.how, chq:K.how === 'شيك' ? K.chq : '', n:K.n }; },
+        ok:function(){ if(K.how !== 'شيك' || K.chq) return true; if(confirm('🧾 ما كتبتش رقم الشيك. تسجّل من غيرو؟')) return true; var c = E('rcpChq'); if(c) c.focus(); return false; }
+    };
+
+    /* ══ ③ شنوّة في الوصل ══ */
+    var KN = { breakfast:'الفطور', morning:'لمجة صباحية', evening:'لمجة مسائية' }, KS = { breakfast:'فطور', morning:'لمجة ص', evening:'لمجة م' };
+    var TT = { meals:'خلاص الوجبات', saturday:'حضور السبت', supply:'خلاص المستلزمات', transport:'نقل وقتي', club:'خلاص النادي', party:'خلاص الحفل', debt:'خلاص دين قديم' };
+    var IC = { meals:'🍽️', saturday:'🗓️', supply:'👕', transport:'🚌', club:'🎭', party:'🎉', debt:'🗂️', reg:'📝', month:'📅', x:'➕' };
+    var DN = { meals:'الوجبات خالصة', saturday:'حساب السبت خالص', supply:'المستلزمات خالصة', transport:'النقل خالص', club:'النادي خالص', party:'الحفل خالص' };
+    var RN = { meals:'وجبات', saturday:'على السبت', supply:'على المستلزمات', transport:'على النقل', club:'على النادي', party:'على الحفل', x:'إضافات' };
+    function kOf(p, cid){
+        if(p.t === 'reg') return 'reg'; if(p.t === 'month' || p.t === 'adv') return 'month'; if(p.t === 'meals') return 'meals'; if(p.t === 'sat') return 'saturday'; if(p.t === 'debt') return 'debt';
+        var id = String(p.id || ''), t = (EXo(cid, p.mk, id) || {}).type || '';
+        if(t === 'rereg' || /^rr_/.test(id) || t === 'oldreg') return 'reg';
+        if(t === 'saturday' || /^sat_/.test(id)) return 'saturday'; if(t === 'supply' || /^sup_/.test(id)) return 'supply'; if(t === 'transport' || /^tr_/.test(id)) return 'transport';
+        if(/^club/.test(t) || /^club/.test(id)) return 'club'; if(t === 'party') return 'party'; return 'x';
+    }
+    /* حراري = ما فيهش معلوم شهري ولا ترسيم (كان الإضافات تخلّصو مع المعلوم يقعدو في نفس الوصل متاعو) */
+    function thermal(L){ return !!(L && L.parts && L.parts.length) && !L.parts.some(function(p){ var k = kOf(p, L.cid); return k === 'reg' || k === 'month'; }); }
+    window.rcpIs = thermal;
+    function clean(t){ return String(t || '').replace(/[\u{1F000}-\u{1FFFF}\u{2190}-\u{21FF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu, '').replace(/\s+/g, ' ').trim(); }
+    function aftTx(L){
+        var C = {}, D = window.upDue ? window.upDue(L.cid) : { m:0, x:[] }, out = [], sup = {}, tot = D.m;
+        L.parts.forEach(function(p){ C[kOf(p, L.cid)] = 1; var x = EXo(L.cid, p.mk, p.id); if(x && x.supply) sup[x.supply] = 1; });
+        if(C.debt) return L.aft || '';
+        var by = {}; D.x.forEach(function(x){ var k = kOf({ t:'extra', mk:x.mk, id:x.id }, L.cid); tot += x.amt; if(k === 'supply' && Object.keys(sup).length && !sup[(EXo(L.cid, x.mk, x.id) || {}).supply]) return; by[k] = r3((by[k] || 0) + x.amt); });
+        if(D.m > 0.0005) by.meals = D.m;
+        Object.keys(C).forEach(function(k){ if(by[k] > 0.0005) out.push('باقي ' + (RN[k] || '') + ': ' + f(by[k]) + ' د.ت'); });
+        if(out.length) return out.slice(0, 3).join('\n');
+        var ks = Object.keys(C); return '✓ ' + (ks.length === 1 ? DN[ks[0]] || 'خالص' : tot <= 0.0005 ? 'ما عليه حتى باقي في الإضافات' : 'اللي فوق خالص الكلّ');
+    }
+    function dList(a, pt){ a = a.filter(function(x, i){ return a.indexOf(x) === i; }).sort(); return a.length > 10 ? 'من ' + iD(a[0]) + ' لـ ' + iD(a[a.length - 1]) : a.map(function(x){ return iD(x) + (x === pt ? ' (جزء)' : ''); }).join(' · '); }
+    function satRow(iso, amt, part){ var d = new Date(iso + 'T12:00:00'); return ['السبت ' + d.getDate() + ' ' + M12[d.getMonth()], f(amt), part ? ['جزء من المبلغ'] : ['من ' + (S().satFrom || '07:00') + ' لـ ' + (S().satTo || '14:00')]]; }
+    function rows(L){
+        var mixed = L.parts.length > 1, out = [];
+        return Promise.all(L.parts.map(function(p){ return p.t === 'meals' && p.mp ? db.ref(P + 'mealPays/' + L.cid + '/' + p.mp).once('value').then(function(s){ return s.val(); }).catch(function(){ return null; }) : null; })).then(function(MP){
+            L.parts.forEach(function(p, i){
+                var k = kOf(p, L.cid), x = EXo(L.cid, p.mk, p.id) || {};
+                if(k === 'meals'){
+                    var A = (MP[i] && MP[i].alloc) || [], G = {}, pr = {}; (Array.isArray(A) ? A : Object.keys(A).map(function(z){ return A[z]; })).forEach(function(a){ if(!a) return; var g = G[a.key] = G[a.key] || { n:0, a:0, d:[] }; g.n++; g.a = r3(g.a + num(a.amt)); g.d.push(a.iso); if(a.whole === false) pr[a.key] = a.iso; });
+                    var ks = ['breakfast','morning','evening'].filter(function(z){ return G[z]; });
+                    if(!ks.length) return out.push(['الوجبات', f(p.amt), p.det && !/[\u{1F000}-\u{1FFFF}]/u.test(p.det) ? [clean(p.det)] : []]);
+                    if(mixed) out.push(['الوجبات × ' + ks.reduce(function(a, z){ return a + G[z].n; }, 0), f(p.amt), ks.map(function(z){ return KS[z] + ' ' + dList(G[z].d, pr[z]); })]);
+                    else ks.forEach(function(z){ out.push([KN[z] + ' × ' + G[z].n, f(G[z].a), [dList(G[z].d, pr[z])]]); });
+                } else if(k === 'saturday'){
+                    var SL = (p.sat || [{ id:p.id, amt:p.amt, whole:!/الباقي|دفعة/.test(p.label || '') }]).map(function(s){ var m = String(s.id).match(/\d{4}-\d\d-\d\d/); return { i:m ? m[0] : String(x.date || '').slice(0, 10), a:s.amt, p:s.whole === false }; }).filter(function(s){ return s.i; });
+                    if(SL.length && SL.length <= 4) SL.forEach(function(s){ out.push(satRow(s.i, s.a, s.p)); }); else out.push(['حضور السبت' + (SL.length ? ' × ' + SL.length : ''), f(p.amt), SL.length ? [dList(SL.map(function(s){ return s.i; }))] : []]);
+                } else if(k === 'transport') out.push([clean(p.label).split(' — ')[0] || 'نقل وقتي', f(p.amt), x.date ? ['من ' + iD(x.date) + (x.to && x.to !== x.date ? ' لـ ' + iD(x.to) : '') + '/' + String(x.to || x.date).slice(0, 4)] : []]);
+                else {
+                    var t = clean(p.label).split(' — '), sub = t.slice(1).join(' — ');
+                    if(k === 'supply'){ t[0] = t[0].replace(/\s*\(([^)]+)\)/, ' · مقاس $1'); var o = (((S().supplies || {}).orders || {})[x.supply]) || {}, full = r3(num(o.price) * (num(o.qty) || 1)); if(full > num(p.amt) + 0.0005 && /تسبقة|دفعة|الباقي/.test(sub)) sub = sub.replace(/\s*\(الباقي.*$/, '') + ' من ' + f(full) + ' د.ت'; }
+                    out.push([t[0] || 'إضافة', f(p.amt), sub ? [sub] : []]);
+                }
+            });
+            return out;
+        });
+    }
+    function title(L){ var C = {}; L.parts.forEach(function(p){ C[kOf(p, L.cid)] = 1; }); var k = Object.keys(C); return (k.length === 1 && TT[k[0]]) || 'وصل خلاص'; }
+    function when(L){ var d = String(L.date || ''), m = d.match(/^(\d{4})-(\d\d)-(\d\d)/); return (m ? m[3] + '/' + m[2] + '/' + m[1] : d) + (L.time ? ' · ' + L.time : ''); }
+
+    /* ══ ④ الرسم: 576 نقطة (72مم) أبيض و أسود — نفس الصورة في الشاشة و في الطابعة ══ */
+    var FT = null, LG = null;
+    function assets(){
+        if(!FT) FT = Promise.all([700, 800].map(function(w){ return Promise.all([['arabic','U+0600-06FF,U+0750-077F,U+200C-200E,U+FB50-FDFF,U+FE70-FEFC'],['latin','U+0000-00FF,U+2013-2026']].map(function(l){ var x = new FontFace('TkB', 'url(fonts/baloo-bhaijaan-2-' + l[0] + '-' + w + '-normal.woff2)', { weight:String(w), unicodeRange:l[1] }); return x.load().then(function(z){ document.fonts.add(z); }); })); })).catch(function(){});
+        if(!LG) LG = new Promise(function(res){ var i = new Image(); i.onload = function(){ res(i); }; i.onerror = function(){ LG = null; res(null); }; i.src = 'logo-tk.png'; });
+        return Promise.all([FT, LG]);
+    }
+    function lr(t){ return String(t).replace(/[A-Za-z]-\d+|\d+(?:[\/:\-]\d+)+/g, function(m){ return '\u2066' + m + '\u2069'; }); }
+    function paint(L, R, o, logo){
+        var W = 576, X0 = 22, X1 = 554, w = X1 - X0, cv = document.createElement('canvas'), c = cv.getContext('2d'), y = 0, on = false;
+        function font(s, b){ c.font = (b || 700) + ' ' + s + 'px TkB, Cairo, Arial'; c.direction = 'rtl'; c.textBaseline = 'alphabetic'; }
+        function fit(t, s, b, mw, mn){ font(s, b); while(s > (mn || 18) && c.measureText(t).width > mw){ s--; font(s, b); } return s; }
+        function tx(t, x, al, s, b, col){ if(!on) return; font(s, b); c.textAlign = al; c.fillStyle = col || '#000'; c.fillText(t, x, y); }
+        function dash(p, h){ if(on){ c.fillStyle = '#000'; if(p) for(var i = X0; i < X1; i += p[0] + p[1]) c.fillRect(i, y, Math.min(p[0], X1 - i), h); else c.fillRect(X0, y, w, h); } y += h; }
+        function wrap(t, s, b, mw){ font(s, b); var a = String(t).split(' '), l = '', out = []; a.forEach(function(z){ var n = l ? l + ' ' + z : z; if(l && c.measureText(lr(n)).width > mw){ out.push(l); l = z; } else l = n; }); if(l) out.push(l); return out; }
+        function pair(a, b, s, wa, wb){ font(s, wb); var bw = c.measureText(lr(b)).width, sa = fit(lr(a), s, wa, w - bw - 18, 20); tx(lr(a), X1, 'right', sa, wa); tx(lr(b), X0, 'left', s, wb); }
+        function run(){
+            y = 20; if(on && logo) c.drawImage(logo, X1 - 168, y, 168, 168);
+            var tR = X1 - 168 - 16, mw = tR - X0, ph = String(S().instPhone || '20273210').replace(/\D/g, '');
+            y = 88; tx('روضة الملاك الصغير', tR, 'right', fit('روضة الملاك الصغير', 38, 800, mw), 800);
+            y = 126; var ad = S().instAddr || 'طريق سيدي منصور كلم 6'; tx(ad, tR, 'right', fit(ad, 25, 700, mw), 700);
+            y = 160; tx('\u2066' + (ph.length === 8 ? ph.slice(0, 2) + ' ' + ph.slice(2, 5) + ' ' + ph.slice(5) : ph) + '\u2069', tR, 'right', 25, 700);
+            y = 200; dash(null, 4);
+            if(o.dup){ y += 14; if(on){ c.fillStyle = '#000'; c.fillRect(X0, y, w, 46); } y += 34; tx('نسخة ثانية', W / 2, 'center', 30, 800, '#fff'); y += 12; }
+            y += 50; var t = title(L); tx(t, W / 2, 'center', fit(t, 44, 800, w), 800);
+            y += 42; pair('وصل ' + (L.recNo || ''), when(L), 26, 800, 700); y += 14; dash([9, 5], 3);
+            var cl = L.cls != null ? L.cls : ((kid(L.cid) || {}).life || {}).cls || ''; cl = clean(cl); var cm = cl.match(/\d\s*سنوات/); if(cm) cl = cm[0]; font(25, 700); if(c.measureText(cl).width > 190) cl = '';
+            y += 40; if(cl) tx(cl, X0, 'left', 25, 700);
+            tx(L.name || '', X1, 'right', fit(L.name || '', 36, 800, w - (cl ? 205 : 0)), 800); y += 24; dash([9, 5], 3);
+            R.forEach(function(r){ y += 36; pair(r[0], r[1], 31, 700, 800); r[2].forEach(function(z){ wrap(z, 25, 700, w).forEach(function(l){ y += 34; tx(lr(l), X1, 'right', 25, 700); }); }); y += 14; dash([3, 4], 2); });
+            y += 18; var bx = y; if(on){ c.strokeStyle = '#000'; c.lineWidth = 5; c.beginPath(); var x = X0 + 3, h = 84, r = 15, ww = w - 6; c.moveTo(x + r, y); c.arcTo(x + ww, y, x + ww, y + h, r); c.arcTo(x + ww, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + ww, y, r); c.closePath(); c.stroke(); }
+            y = bx + 56; tx('خلّص', X1 - 24, 'right', 36, 800); font(56, 800); var a = f(L.amount), aw; font(30, 800); aw = c.measureText('د.ت').width; tx('د.ت', X0 + 24, 'left', 30, 800); y = bx + 61; tx(a, X0 + 24 + aw + 12, 'left', 56, 800); y = bx + 84;
+            y += 42; pair('طريقة الخلاص', (L.how || 'نقداً') + (remote(L.how) ? ' (عن بعد)' : ''), 27, 700, 800);
+            if(L.chq){ y += 38; pair('رقم الشيك', L.chq, 27, 700, 800); }
+            var by = L.who || (L.by !== 'الإدارة' && L.by) || 'الإدارة'; y += 38; pair(remote(L.how) ? 'سجّلها' : 'قبضها', by, 27, 700, 800);
+            y += 14; dash([9, 5], 3);
+            String(o.aft || '').split('\n').filter(Boolean).forEach(function(z){ y += 42; tx(lr(z), W / 2, 'center', fit(z, 31, 800, w), 800); });
+            y += 42; tx('شكراً على ثقتكم', W / 2, 'center', 27, 700); if(o.foot){ y += 34; tx(lr(o.foot), W / 2, 'center', 23, 700); }
+            y += 26;
+        }
+        cv.width = W; cv.height = 10; run(); cv.height = Math.ceil(y); c = cv.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, W, cv.height); on = true; run();
+        var im = c.getImageData(0, 0, W, cv.height), d = im.data; for(var i = 0; i < d.length; i += 4){ var v = (d[i] * 3 + d[i + 1] * 6 + d[i + 2]) / 10 > 150 ? 255 : 0; d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255; } c.putImageData(im, 0, 0);
+        return cv;
+    }
+    function draw(L, o){ return Promise.all([rows(L), assets()]).then(function(r){ return paint(L, r[0], o || {}, r[1][1]); }); }
+    function b64(u8){ var s = '', n = 0x6000; for(var i = 0; i < u8.length; i += n) s += String.fromCharCode.apply(null, u8.subarray(i, i + n)); return btoa(s); }
+    function tkW(){ try{ return localStorage.getItem('rcpW') === '512' ? 512 : 576; }catch(e){ return 576; } }
+    /* ESC/POS: صورة (GS v 0) بالقطع + قصّ الورقة */
+    function bytes(cv, n, kick){
+        var W = tkW(), src = cv; if(W !== 576){ src = document.createElement('canvas'); src.width = W; src.height = Math.round(cv.height * W / 576); var g = src.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, src.height); g.drawImage(cv, 0, 0, W, src.height); }
+        var H = src.height, wb = W / 8, d = src.getContext('2d').getImageData(0, 0, W, H).data, one = [0x1B, 0x40];
+        for(var y = 0; y < H; y += 128){ var h = Math.min(128, H - y); one.push(0x1D, 0x76, 0x30, 0, wb & 255, wb >> 8, h & 255, h >> 8);
+            for(var r = y; r < y + h; r++) for(var b = 0; b < wb; b++){ var v = 0; for(var k = 0; k < 8; k++) if(d[(r * W + b * 8 + k) * 4] < 150) v |= 128 >> k; one.push(v); } }
+        one.push(0x1B, 0x64, 3, 0x1D, 0x56, 66, 0);
+        var all = kick ? [0x1B, 0x70, kick === 5 ? 1 : 0, 0x19, 0xFA] : []; for(var i = 0; i < n; i++) for(var j = 0; j < one.length; j++) all.push(one[j]);
+        return new Uint8Array(all);
+    }
+    function send(u8){
+        var ctl = window.AbortController ? new AbortController() : null, t = setTimeout(function(){ try{ ctl && ctl.abort(); }catch(e){} }, 30000);
+        return fetch(window.cxApi.URL + '/print', { method:'POST', mode:'cors', cache:'no-store', body:b64(u8), signal:ctl ? ctl.signal : undefined }).then(function(r){ return r.json(); }).then(function(j){ clearTimeout(t); if(!j || !j.ok) throw new Error((j && j.err) || 'printer'); }, function(){ clearTimeout(t); throw new Error('jisr'); });
+    }
+
+    /* ══ ⑤ الصفّ: أيّ جهاز يبعث ← كمبيوتر الكاسة يطبع ══ */
+    var J = {}, LC = {}, busy = false, bound = false, snooze = 0;
+    function bind(){
+        if(bound || !admin()) return; bound = true;
+        try{ db.ref('.info/serverTimeOffset').on('value', function(s){ OFF = num(s.val()); }); }catch(e){}
+        db.ref(J0).on('value', function(s){ J = s.val() || {}; slots(); if(E('rcpM')) listD(); work(); }, function(){ bound = false; });
+    }
+    function jOf(pid){ var b = null; Object.keys(J).forEach(function(k){ var j = J[k]; if(j && j.pid === pid && (!b || num(j.at) > num(b.at))) b = Object.assign({ id:k }, j); }); return b; }
+    function getL(cid, pid){
+        if(LC[pid]) return Promise.resolve(LC[pid]);
+        return db.ref(P + 'payLog/' + cid + '/' + pid).once('value').then(function(s){ var v = s.val(); if(v) return v; return db.ref(R0 + pid + '/doc').once('value').then(function(z){ return z.val(); }); }).then(function(v){ if(v){ if(!v.id) v.id = pid; LC[pid] = v; } return v; });
+    }
+    function enq(L, n, o){
+        var id = 'p' + Date.now().toString(36) + Math.floor(Math.random() * 1e3).toString(36), a = window.cxApi, x = { pid:L.id, cid:String(L.cid || ''), nm:L.name || '', no:L.recNo || '', a:num(L.amount), n:n || 1, at:now(), st:'new', by:(window.whoName && window.whoName()) || 'الإدارة' };
+        if(o && o.req) x.req = 1; if(o && o.kick && !(a && a.BR.ok)) x.kick = 1;
+        J[id] = x; return db.ref(J0 + id).set(x).catch(function(e){ delete J[id]; toast('❌ ' + esc((e && e.code) || 'ما تبعثش للطابعة'), '#c62828'); throw e; });
+    }
+    /* بعد كل خلاص */
+    window.rcpAfter = function(L, o){
+        LC[L.id] = L; bind(); if(!thermal(L)) return; o = o || {};
+        setTimeout(function(){
+            var u = {}, rm = remote(L.how), l = L.parts.map(function(p){ return IC[kOf(p, L.cid)] + ' ' + clean(p.label); }).join(' • ').slice(0, 160);
+            u[R0 + L.id] = { cid:String(L.cid || ''), nm:L.name || '', no:L.recNo || '', a:num(L.amount), ts:num(L.ts) || Date.now(), how:L.how || '', aft:aftTx(L) }; if(o.doc) u[R0 + L.id].doc = L;
+            if(L.fam && L.cid) u[PN + L.fam + '/_rcp/' + L.id] = { cid:String(L.cid), no:L.recNo || '', ts:num(L.ts) || Date.now(), a:num(L.amount), how:window.rcpHowTx(L), l:l };
+            db.ref().update(u).then(function(){ if(!rm && o.n) return enq(L, o.n, { kick:L.how === 'نقداً' }); }).catch(function(){}).then(slots);
+        }, 80);
+    };
+    window.rcpPrint = function(cid, pid, n, req){ bind(); var j0 = jOf(pid); if(j0 && (j0.st === 'new' || j0.st === 'taken') && now() - num(j0.at) < 7 * 864e5){ if(req && !j0.req) db.ref(J0 + j0.id + '/req').set(1).catch(function(){}); toast('⏳ الوصل هذا يستنّى الطباعة ديجا', '#e65100'); return Promise.resolve(); } if(j0 && j0.st === 'fail'){ window.rcpAgain(j0.id); toast('🖨️ نعاودو…'); return Promise.resolve(); } return getL(cid, pid).then(function(L){ if(!L) return toast('⚠️ الوصل موش موجود', '#c62828'); return enq(L, n || 1, { req:req }).then(function(){ var k = stK(); toast(k === 'ok' ? '🖨️ تبعث لطابعة الروضة' : '⏳ ' + ST[k][1], k === 'ok' ? '#2e7d32' : '#e65100'); slots(); }); }).catch(function(){}); };
+    window.rcpReq = function(nid){ var x = (window._notifs || {})[nid]; if(x) window.rcpPrint(x.cid, x.pid, 1, 1); };
+    window.rcpAgain = function(id){ db.ref(J0 + id).update({ st:'new', at:now(), go:1, err:null }).catch(function(){}); };
+    window.rcpSkip = function(id){ db.ref(J0 + id + '/st').set('skip').catch(function(){}); };
+
+    /* كمبيوتر الكاسة برك */
+    function pc(){ var a = window.cxApi; return !!(a && a.BR.ok && (a.BR.v || 1) >= 5); }
+    function work(){
+        if(busy || !admin() || !pc()) return; var t = now(), nw = [], old = [];
+        Object.keys(J).forEach(function(k){ var j = J[k]; if(!j || j.st !== 'new') return; if(j.go || t - num(j.at) < 90000) nw.push(k); else if(t - num(j.at) < 7 * 864e5) old.push(k); });
+        nw.sort(function(a, b){ return num(J[a].at) - num(J[b].at); });
+        if(nw.length) return take(nw[0]);
+        if(old.length && Date.now() > snooze && !E('rcpAskM')) askOld(old); else if(!old.length && E('rcpAskM')) E('rcpAskM').remove(); else if(E('rcpAskM') && E('rcpAskM').getAttribute('data-n') !== old.join()) askOld(old);
+    }
+    function askOld(L){
+        var m = modal('rcpAskM', '🖨️ وصولات تستنّى الطباعة (' + L.length + ')', '<div style="font-size:13px;color:#6d4c41;background:#fff3e0;border-radius:12px;padding:9px 11px;margin-bottom:8px;">تسجّلو و الكمبيوتر طافي. نطبعوهم توّا؟</div>'
+            + L.map(function(k){ var j = J[k]; return '<div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px dashed #eee;"><div style="flex:1;"><b style="font-size:14px;">' + esc(j.nm) + '</b><div style="font-size:12px;color:#777;">' + f(j.a) + ' د.ت • ' + esc(j.no) + ' • ' + dm(j.at) + ' ' + hm(j.at) + '</div></div>' + B('🖨️ اطبع', 'rcpAgain(' + q(k) + ')', '#e8f5e9', '#2e7d32') + B('✕', 'rcpSkip(' + q(k) + ')', '#f5f5f5', '#888') + '</div>'; }).join('')
+            + '<div style="display:flex;gap:8px;margin-top:12px;">' + B('🖨️ اطبعهم الكلّ', 'rcpAll()', '#2e7d32', '#fff', 'flex:2;padding:12px;font-size:15px;') + B('⏰ بعد', 'rcpLater()', '#f5f5f5', '#555', 'flex:1;padding:12px;') + '</div>', 430);
+        m.setAttribute('data-n', L.join()); m.onclick = null;
+    }
+    window.rcpAll = function(){ var u = {}; Object.keys(J).forEach(function(k){ if(J[k] && J[k].st === 'new'){ u[J0 + k + '/go'] = 1; } }); db.ref().update(u).catch(function(){}); };
+    window.rcpLater = function(){ snooze = Date.now() + 1800000; var m = E('rcpAskM'); if(m) m.remove(); };
+    function take(id){
+        busy = true; var j = J[id], a = window.cxApi;
+        db.ref(J0 + id + '/st').transaction(function(c){ return c === 'new' ? 'taken' : undefined; }).then(function(r){
+            if(!r || !r.committed) return; J[id].st = 'taken';
+            return Promise.all([getL(j.cid, j.pid), db.ref(R0 + j.pid).once('value')]).then(function(z){
+                var L = z[0], R = z[1].val() || {}; if(!L) throw new Error('doc'); var t = now(), live = t - num(j.at) < 90000 && !j.go, dup = num(R.n) > 0;
+                return draw(L, { dup:dup, aft:R.aft || '', foot:dup ? 'عاودت تطبعت ' + dm(t) + ' · ' + hm(t) : j.req ? 'تطبعت بطلب الوليّ ' + dm(t) + ' · ' + hm(t) : t - num(L.ts) > 6e5 ? 'تطبعت ' + dm(t) + ' · ' + hm(t) : '' }).then(function(cv){
+                    var kick = j.kick && live, u8 = bytes(cv, Math.min(3, j.n || 1), kick ? a.pin() : 0);
+                    return send(u8).catch(function(e){ if(e.message !== 'printer') throw e; return new Promise(function(s){ setTimeout(s, 2500); }).then(function(){ return send(u8); }); }).then(function(){
+                        if(kick){ a.log({ ok:true, why:'pay', amt:num(L.amount), name:L.name || '', recNo:L.recNo || '', cid:L.cid || '', remote:true, dev:'phone' }); a.alarm({ why:'pay', amt:num(L.amount), note:L.name || '' }); }
+                        var u = {}, N = window._notifs || {}, k = 'rcp_' + j.pid; u[J0 + id + '/st'] = 'done'; u[J0 + id + '/pt'] = t; u[J0 + id + '/err'] = null; u[R0 + j.pid + '/n'] = num(R.n) + 1; u[R0 + j.pid + '/pt'] = t;
+                        if(L.fam && L.cid && !L.old) u[PN + L.fam + '/_rcp/' + j.pid + '/pr'] = t;
+                        if(N[k] && !N[k].resolved){ u[P + 'adminNotifs/' + k + '/resolved'] = true; u[P + 'adminNotifs/' + k + '/seen'] = true; try{ window.pushParentNotif(L.fam, '🧾 الوصل حاضر', (L.name || '') + ' — وصل ' + (L.recNo || '') + ' (' + f(L.amount) + ' د.ت) تطبع. خوذو كي تجي للروضة.', '🧾'); }catch(e){} }
+                        return db.ref().update(u);
+                    });
+                });
+            });
+        }).catch(function(e){ var m = (e && e.message) || ''; db.ref(J0 + id).update({ st:'fail', err:m }).catch(function(){}); toast('🔴 الوصل ما تطبعش: ' + (m === 'printer' ? 'الطابعة ما جاوبتش' : m === 'jisr' ? 'الجسر ما جاوبش' : m === 'doc' ? 'الوصل موش موجود' : esc(m)), '#c62828'); })
+          .then(function(){ busy = false; setTimeout(work, 400); });
+    }
+    function sweep(){ if(!pc()) return; var u = {}, t = now(); Object.keys(J).forEach(function(k){ var j = J[k]; if(!j) return; var a = t - num(j.at); if(j.st === 'taken' && a > 180000 && !busy) u[J0 + k + '/st'] = 'fail'; else if((j.st === 'done' || j.st === 'skip' || j.st === 'fail') && a > 2 * 864e5 || a > 7 * 864e5) u[J0 + k] = null; }); if(Object.keys(u).length) db.ref().update(u).catch(function(){}); }
+
+    /* ══ ⑥ الحالة في نافذة «تسجّل» ══ */
+    window.rcpSlot = function(L, n){ setTimeout(slots, 0); return thermal(L) ? '<div class="rcpS" data-p="' + esc(L.id) + '" data-n="' + (n || 0) + '" data-r="' + (remote(L.how) ? 1 : 0) + '" style="margin-bottom:10px;"></div>' : ''; };
+    function slots(){
+        [].forEach.call(document.querySelectorAll('.rcpS'), function(e){
+            var pid = e.getAttribute('data-p'), j = jOf(pid), h, bx = function(bg, c, t, s){ return '<div style="background:' + bg + ';border-radius:14px;padding:10px 12px;text-align:center;"><b style="font-size:15px;color:' + c + ';">' + t + '</b><div style="font-size:12.5px;color:#555;line-height:1.7;">' + s + '</div></div>'; };
+            if(!j) h = e.getAttribute('data-r') === '1' ? bx('#e3f2fd', '#1565c0', '📲 تسجّل من غير ورقة', 'كي الوليّ يطلب الوصل، تلقاه في «🧾 الوصولات».') : e.getAttribute('data-n') === '0' ? bx('#f5f5f5', '#666', 'من غير ورقة', 'تنجّم تطبعو من بعد من «🧾 الوصولات».') : bx('#f5f5f5', '#666', '⏳ لحظة…', '');
+            else if(j.st === 'done') h = bx('#e8f5e9', '#2e7d32', '🖨️ الوصل تطبع في الروضة', hm(j.pt || j.at) + (j.kick ? ' • و الكاسة تحلّت' : ''));
+            else if(j.st === 'fail') h = bx('#ffebee', '#c62828', '🔴 الوصل ما تطبعش', 'ثبّت الورق و الطابعة، و اضغط «🖨️ عاود اطبع».');
+            else if(j.st === 'skip') h = bx('#f5f5f5', '#666', 'من غير ورقة', '');
+            else { var k = stK(), wait = k !== 'ok' || now() - num(j.at) > 25000; h = wait ? bx('#fff3e0', '#e65100', '⏳ الوصل يستنّى', 'الخلاص تسجّل عادي. ' + (k === 'ok' ? 'الطابعة مازالت ما جاوبتش.' : ST[k][1].replace(/\.? ?الوصل يستنّى.*$/, '') + '. كي يحضر يسألك: نطبعو؟')) : bx('#f1f8e9', '#2e7d32', '🖨️ يتطبع…', 'في طابعة الروضة'); }
+            if(e._h !== h){ e._h = h; e.innerHTML = h; }
+        });
+    }
+    window.rcpBtn = function(L){ return B(remote(L.how) ? '🖨️ اطبع الورقة' : '🖨️ عاود اطبع', 'rcpPrint(' + q(L.cid) + ',' + q(L.id) + ',1)', '#fff', '#2e7d32', 'flex:1 1 45%;padding:11px;border:2px solid #a5d6a7;'); };
+
+    /* ══ ⑦ 🧾 الوصولات ══ */
+    var V = { t:'all', q:'', n:40 }, A = null;
+    function reqs(){ var N = window._notifs || {}; return Object.keys(N).filter(function(k){ return N[k] && N[k].type === 'rcpReq' && !N[k].resolved; }).map(function(k){ return Object.assign({ k:k }, N[k]); }); }
+    window.rcpOpen = function(t){ bind(); V = { t:t || 'all', q:'', n:40 }; A = null; listD(); load(); };
+    function load(){
+        return Promise.all(['payLog','mealPays','cashDrawer/rcp'].map(function(n){ return db.ref(P + n).once('value').then(function(s){ return s.val() || {}; }).catch(function(){ return {}; }); })).then(function(r){
+            var L = [], RC = r[2];
+            Object.keys(r[0]).forEach(function(c){ Object.keys(r[0][c] || {}).forEach(function(k){ var x = r[0][c][k]; if(x && x.parts && num(x.amount) > 0){ if(!x.id) x.id = k; if(!x.cid) x.cid = c; L.push(x); } }); });
+            /* خلاصات الوجبات القديمة (قبل 23/12) ما عندهمش وصل موحّد: نعملولهم وصل كي يتطلب */
+            Object.keys(r[1]).forEach(function(c){ Object.keys(r[1][c] || {}).forEach(function(k){ var x = r[1][c][k]; if(!x || x.payLog || !/^W-/.test(x.recNo || '') || !(num(x.amount) > 0)) return; L.push({ id:k, old:1, cid:c, name:(kid(c) || {}).name || '', recNo:x.recNo, date:x.date, time:x.ts ? hm(x.ts) : '', ts:x.ts || 0, amount:num(x.amount), how:'نقداً', by:x.by, who:x.who || null, parts:[{ t:'meals', mp:k, amt:num(x.amount), label:'🍽️ الوجبات' }] }); }); });
+            Object.keys(RC).forEach(function(k){ if(RC[k] && RC[k].doc && !RC[k].doc.old) L.push(Object.assign({ id:k }, RC[k].doc)); });
+            L.sort(function(a, b){ return num(b.ts) - num(a.ts); }); A = { L:L, R:RC }; listD();
+        });
+    }
+    function listD(){
+        var h = '<input id="rcpQ" value="' + esc(V.q) + '" oninput="rcpSet(\'q\',this.value)" placeholder="🔍 الاسم ولا رقم الوصل" style="width:100%;box-sizing:border-box;margin:0 0 8px;padding:10px 12px;border:2px solid #dfe3ea;border-radius:12px;font-family:Cairo;font-size:15px;">', RQ = reqs(), wt = Object.keys(J).filter(function(k){ return J[k] && (J[k].st === 'new' || J[k].st === 'fail'); });
+        var rm = A ? A.L.filter(function(x){ return thermal(x) && remote(x.how) && !(A.R[x.id] || {}).n; }) : [];
+        h += '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:10px;">' + [['all','الكلّ'],['rem','📲 عن بعد (' + rm.length + ')'],['wait','⏳ تستنّى (' + wt.length + ')']].map(function(z){ return chip(z[1], V.t === z[0], 'rcpSet(\'t\',\'' + z[0] + '\')', 'font-size:12.5px;'); }).join('') + '</div>';
+        var s = ST[stK()]; h += '<div style="font-size:12px;font-weight:900;color:' + s[2] + ';text-align:center;margin-bottom:8px;">' + s[0] + ' ' + s[1] + '</div>';
+        if(RQ.length) h += '<div style="background:#f8f0fc;border:2px solid #e1bee7;border-radius:14px;padding:10px 12px;margin-bottom:10px;"><b style="color:#6a1b9a;font-size:14px;">🙋 طلبو الورقة (' + RQ.length + ')</b>' + RQ.map(function(x){ var j = jOf(x.pid), p = j && (j.st === 'new' || j.st === 'taken'); return '<div style="display:flex;align-items:center;gap:8px;margin-top:7px;"><div style="flex:1;font-size:13.5px;"><b>' + esc(x.nm || '') + '</b><div style="font-size:12px;color:#777;">' + esc(x.body || '') + '</div></div>' + (p ? '<b style="font-size:12.5px;color:#e65100;">⏳ يستنّى</b>' : B('🖨️ اطبع', 'rcpReq(' + q(x.k) + ')', '#6a1b9a', '#fff')) + '</div>'; }).join('') + '</div>';
+        if(!A) h += '<div style="text-align:center;color:#999;padding:24px;">⏳ لحظة…</div>';
+        else {
+            var qq = V.q.trim(), wp = {}; wt.forEach(function(k){ wp[J[k].pid] = 1; });
+            var L = (V.t === 'rem' ? rm : V.t === 'wait' ? A.L.filter(function(x){ return wp[x.id]; }) : A.L).filter(function(x){ return !qq || String(x.name || '').indexOf(qq) !== -1 || String(x.recNo || '').toLowerCase().indexOf(qq.toLowerCase()) !== -1; });
+            h += L.slice(0, V.n).map(function(x){
+                var th = thermal(x), R = A.R[x.id] || {}, j = jOf(x.id), st, bt, C = {}; x.parts.forEach(function(p){ C[IC[kOf(p, x.cid)]] = 1; });
+                if(j && j.st === 'new') st = '<span style="color:#e65100;">⏳ يستنّى الطباعة</span>'; else if(j && j.st === 'fail') st = '<span style="color:#c62828;">🔴 ما تطبعش</span>'; else if(R.n || (j && j.st === 'done')) st = '<span style="color:#2e7d32;">✅ تطبعت ' + dm((j && j.pt) || R.pt) + ' ' + hm((j && j.pt) || R.pt) + '</span>'; else st = th && remote(x.how) ? '<span style="color:#1565c0;">📲 من غير ورقة</span>' : '';
+                bt = !th ? B('📄 وصل', 'upPrint(' + q(x.cid) + ',' + q(x.id) + ')', '#e3f2fd', '#1565c0', 'padding:7px 10px;') : j && j.st === 'new' ? '' : j && j.st === 'fail' ? B('🖨️ عاود', 'rcpAgain(' + q(j.id) + ')', '#ffebee', '#c62828', 'padding:7px 10px;') : R.n || (j && j.st === 'done') ? B('🔁 نسخة ثانية', 'rcpGo(' + q(x.id) + ')', '#fff3e0', '#e65100', 'padding:7px 10px;') : B('🖨️ اطبع', 'rcpGo(' + q(x.id) + ')', '#e8f5e9', '#2e7d32', 'padding:7px 10px;');
+                return '<div ' + (th ? 'onclick="rcpView(' + q(x.id) + ')" ' : '') + 'style="border:1.5px solid #eef1ee;border-radius:14px;padding:9px 11px;margin-bottom:7px;cursor:pointer;"><div style="display:flex;justify-content:space-between;gap:8px;"><b style="font-size:14px;color:#1A365D;">' + esc(x.name || '—') + '</b><b style="font-size:14px;color:#2e7d32;white-space:nowrap;">' + f(x.amount) + ' د.ت</b></div><div style="display:flex;align-items:center;gap:8px;margin-top:3px;"><div style="flex:1;font-size:12px;color:#777;line-height:1.7;">' + Object.keys(C).join(' ') + ' ' + esc(x.recNo || '') + ' • ' + esc(when(x)) + '<br>' + esc(window.rcpHowTx(x)) + (st ? ' • ' + st : '') + '</div>' + bt + '</div></div>';
+            }).join('') || '<div style="text-align:center;color:#999;padding:22px;">ما فماش</div>';
+            if(L.length > V.n) h += B('+ ' + (L.length - V.n) + ' أقدم', 'rcpSet(\'n\',' + (V.n + 60) + ')', '#f5f5f5', '#555', 'width:100%;');
+        }
+        var fo = document.activeElement && document.activeElement.id === 'rcpQ'; modal('rcpM', '🧾 الوصولات', h, 480);
+        if(fo){ var i = E('rcpQ'); i.focus(); try{ i.setSelectionRange(i.value.length, i.value.length); }catch(e){} }
+    }
+    window.rcpSet = function(k, v){ V[k] = v; if(k !== 'n') V.n = 40; listD(); };
+    function inA(pid){ return A && A.L.filter(function(x){ return x.id === pid; })[0]; }
+    function keep(x){ LC[x.id] = x; if(!x.old || (A.R[x.id] || {}).doc) return Promise.resolve(); var d = JSON.parse(JSON.stringify(x)); return db.ref(R0 + x.id).update({ cid:x.cid, nm:x.name, no:x.recNo, a:x.amount, ts:x.ts, how:x.how, doc:d }); }
+    window.rcpGo = function(pid, n){ var x = inA(pid) || LC[pid]; if(!x) return; if((A && (A.R[pid] || {}).n) && !confirm('الوصل هذا تطبع قبل. نطبعو نسخة ثانية؟')) return; keep(x).then(function(){ return window.rcpPrint(x.cid, pid, n || 1); }).then(function(){ setTimeout(function(){ if(E('rcpM')) load(); }, 3500); }); };
+    window.rcpView = function(pid, cid){
+        var x = inA(pid) || LC[pid]; (x ? Promise.resolve(x) : getL(cid, pid)).then(function(L){
+            if(!L) return; return db.ref(R0 + pid).once('value').then(function(s){ var R = s.val() || {}; return draw(L, { dup:num(R.n) > 0, aft:R.aft || '' }).then(function(cv){
+                var mob = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
+                window._rcpImg = cv.toDataURL('image/png');
+                modal('rcpVM', '🧾 وصل ' + esc(L.recNo || ''), '<div style="background:#dfe6df;border-radius:14px;padding:12px;text-align:center;"><img src="' + window._rcpImg + '" style="width:288px;max-width:100%;box-shadow:0 3px 12px rgba(0,0,0,.2);"></div><div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:10px;">' + B('🖨️ اطبع في الروضة', 'rcpPrint(' + q(L.cid) + ',' + q(pid) + ',1)', '#2e7d32', '#fff', 'flex:1 1 55%;padding:12px;') + (L.cid && !L.old ? B('💬 واتساب', 'upWa(' + q(L.cid) + ',' + q(pid) + ')', '#25D366', '#fff', 'flex:1;padding:12px;') : '') + (!mob && stK() !== 'ok' ? B('🪟 الجسر ما يخدمش؟ اطبع من نافذة Windows', 'rcpWin()', '#eceff1', '#455a64', 'flex:1 1 100%;') : '') + '</div>', 400);
+            }); });
+        }).catch(function(e){ toast('❌ ' + esc((e && e.message) || ''), '#c62828'); });
+    };
+    /* احتياط في الكمبيوتر: نفس الورقة من نافذة الطباعة (اختار الطابعة الحرارية) */
+    window.rcpWin = function(){ var fr = document.createElement('iframe'); fr.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;'; document.body.appendChild(fr); var d = fr.contentWindow.document; d.open(); d.write('<html><head><meta charset="utf-8"><title>wasl</title><style>@page{size:80mm auto;margin:0}html,body{margin:0}img{width:72mm;display:block;margin:0 auto}</style></head><body><img src="' + window._rcpImg + '"></body></html>'); d.close(); setTimeout(function(){ try{ fr.contentWindow.focus(); fr.contentWindow.print(); }catch(e){} setTimeout(function(){ fr.remove(); }, 60000); }, 400); };
+    /* 🧪 تجربة من كمبيوتر الكاسة */
+    window.rcpTest = function(){ if(!pc()) return toast('ركّب الجسر v5 الأوّل', '#e65100'); var d = new Date(), L = { id:'test', cid:'', name:'تجربة الطابعة', cls:'', recNo:'M-00000', date:d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()), time:hm(d), amount:20, how:'شيك', chq:'1234567', who:'تجربة', parts:[{ t:'debt', amt:20, label:'سطر تجربة — كان الورقة كاملة من الزوز جنوب: تمام' }] }; draw(L, { aft:'✓ الطابعة تخدم' }).then(function(cv){ return send(bytes(cv, 1, 0)); }).then(function(){ toast('🖨️ خرجت؟ ثبّت إنها موش مقصوصة من الجنب'); }, function(e){ toast('🔴 ' + (e.message === 'printer' ? 'الطابعة ما جاوبتش' : 'الجسر ما جاوبش'), '#c62828'); }); };
+    window.rcpW = function(){ try{ localStorage.setItem('rcpW', tkW() === 576 ? '512' : '576'); }catch(e){} toast('📏 عرض الوصل: ' + (tkW() === 576 ? 'عادي' : 'أضيق') + ' — جرّب الطباعة'); };
+    window.rcpTestH = function(){ return pc() ? '<div style="display:flex;gap:6px;margin-top:6px;">' + B('🧪 جرّب طباعة وصل', 'rcpTest()', '#2e7d32', '#fff', 'flex:2;') + B('📏 مقصوصة من الجنب؟', 'rcpW()', '#fff', '#2e7d32', 'flex:1.6;border:1.5px solid #a5d6a7;font-size:12px;') + '</div>' : ''; };
+
+    /* شريط «🧾 الوصولات» في المالية (كل الأقسام) */
+    function bar(){
+        var s = E('finance'); if(!s || !s.classList.contains('active')) return; var b = E('rcpBar'), w = 0, r = reqs().length; Object.keys(J).forEach(function(k){ if(J[k] && (J[k].st === 'new' && now() - num(J[k].at) > 25000 || J[k].st === 'fail')) w++; });
+        if(!b){ b = document.createElement('div'); b.id = 'rcpBar'; b.setAttribute('data-ft', '*'); b.onclick = function(){ window.rcpOpen(); }; b.style.cssText = 'display:flex;align-items:center;gap:8px;background:#fff;border:2px solid #c8e6c9;border-radius:14px;padding:9px 13px;margin:0 0 12px;cursor:pointer;font-family:Cairo,sans-serif;font-size:14px;'; }
+        if(b.parentNode !== s) s.appendChild(b);
+        var h = '<b style="flex:1;color:#1b5e20;">🧾 الوصولات</b>' + (r ? '<span style="background:#f3e5f5;color:#6a1b9a;border-radius:12px;padding:2px 9px;font-weight:900;font-size:12.5px;">🙋 ' + r + ' طلبو الورقة</span>' : '') + (w ? '<span style="background:#fff3e0;color:#e65100;border-radius:12px;padding:2px 9px;font-weight:900;font-size:12.5px;">⏳ ' + w + ' تستنّى</span>' : '') + '<span style="color:#aaa;">‹</span>';
+        if(b._h !== h){ b._h = h; b.innerHTML = h; }
+    }
+
+    /* ══ ⑧ الوليّ: وصولاتو + «🙋 نحبّ الوصل ورقة» ══ */
+    var PR = null, pf = '';
+    function fam(){ return String(((window._parentInfo || (typeof _parentInfo !== 'undefined' ? _parentInfo : null)) || {}).familyId || ''); }
+    function par(){
+        var F = fam(), e = E('rcpPar'); if(!F) return; if(pf !== F){ pf = F; PR = {}; db.ref(PN + F + '/_rcp').on('value', function(s){ PR = s.val() || {}; par(); }, function(){}); }
+        if(!e) return; var c = e.getAttribute('data-c'), L = Object.keys(PR || {}).map(function(k){ return Object.assign({ k:k }, PR[k]); }).filter(function(x){ return x.ts && String(x.cid) === c; }).sort(function(a, b){ return b.ts - a.ts; }).slice(0, 12);
+        var h = !L.length ? '' : '<div style="background:#fff;border-radius:18px;padding:14px;margin:12px;box-shadow:0 3px 12px rgba(0,0,0,.06);"><b style="color:#1b5e20;font-size:14.5px;">🧾 وصولات الوجبات و السبت و الإضافات</b>' + L.map(function(x){
+            return '<div style="padding:10px 0;border-bottom:1px dashed #e0ebe0;"><div style="display:flex;justify-content:space-between;gap:8px;"><b style="font-size:13px;color:#333;">' + esc(x.l) + '</b><b style="font-size:14px;color:#2e7d32;white-space:nowrap;">' + f(x.a) + ' د.ت</b></div><div style="font-size:11.5px;color:#888;margin-top:2px;">وصل ' + esc(x.no) + ' • ' + dm(x.ts) + '/' + new Date(x.ts).getFullYear() + ' • ' + esc(x.how) + '</div>'
+                + (x.pr ? '<div style="font-size:12px;font-weight:900;color:#2e7d32;margin-top:5px;">✅ الورقة تطبعت في الروضة ' + dm(x.pr) + ' ' + hm(x.pr) + '</div>' : x.ask ? '<div style="font-size:12px;font-weight:900;color:#6a1b9a;margin-top:5px;">⏳ الطلب وصل للإدارة. تلقى الورقة في الروضة.</div>' : B('🙋 نحبّ الوصل ورقة', 'rcpAsk(' + q(x.k) + ')', '#6a1b9a', '#fff', 'margin-top:7px;width:100%;')) + '</div>';
+        }).join('') + '</div>';
+        if(e._h !== h){ e._h = h; e.innerHTML = h; }
+    }
+    window.rcpAsk = function(k){
+        var x = (PR || {})[k], F = fam(); if(!x || x.ask) return; var nm = (kid(x.cid) || {}).name || (window._parentInfo || {}).name || '';
+        db.ref(PN + F + '/_rcp/' + k + '/ask').set(Date.now()).then(function(){ return db.ref(P + 'adminNotifs/rcp_' + k).set({ type:'rcpReq', title:'🙋 ' + nm + ' — طلب وصل ورقة', body:'وصل ' + x.no + ' • ' + f(x.a) + ' د.ت • ' + x.how, nm:nm, cid:String(x.cid), pid:k, fam:F, ts:Date.now(), seen:false }); }).then(function(){ toast('🙋 الطلب وصل للإدارة'); }).catch(function(){ db.ref(PN + F + '/_rcp/' + k + '/ask').remove().catch(function(){}); toast('❌ ما تبعثش. كلّم الإدارة', '#c62828'); });
+    };
+
+    var tk = 0;
+    setInterval(function(){ try{ if(E('parentApp') && !window._isAdmin) return par(); if(!admin()) return; bind(); bar(); slots(); work(); if(!(++tk % 200)) sweep(); if(E('rcpPk') && E('rcpPk')._s !== stK()){ E('rcpPk')._s = stK(); if(!document.activeElement || document.activeElement.id !== 'rcpChq') pkP(); } }catch(e){} }, 1500);
 })();
 </script>
 <!-- ══ 🧠 منظّم الرئيسية v1.1 (تعوّض v1): الكروت المجمّعة تحت كارت واحد ما عادش يختفيو كي تعاود تحلّ التطبيقة • «✕» و «✓ تمّ» و «⏰ غدوة» متاعك يقعدو كيف ما هوما ══ -->
@@ -90302,7 +90688,7 @@ function printAugustList() {
             var how = { vir:'🏦 تحويل بنكي', man:'📮 e-Dinar / Mandat' }[r.how] || r.how;
             var h = (r.img ? '<img src="' + esc(r.img) + '" onclick="window.open(this.src)" style="width:100%;max-height:50vh;object-fit:contain;border-radius:12px;background:#f5f5f5;cursor:zoom-in;">' : '')
                 + '<div style="font-size:13px;line-height:1.9;margin-top:8px;"><b>عايلة ' + esc(famName(x.fam)) + '</b> • ' + how + '<br>💰 <b style="color:#2e7d32;">' + fmt(r.amt) + ' د.ت</b>' + (r.note ? '<br>💬 «' + esc(r.note) + '»' : '') + '<br><span style="color:#888;font-size:12px;">' + new Date(r.at).toLocaleString('ar-TN') + '</span></div>'
-                + '<div style="font-size:12px;color:#555;background:#e8f5e9;border-radius:10px;padding:8px;margin-top:8px;">✅ «ثبّت» يحلّ نافذة الخلاص متاع ' + (kids.length ? esc(first(kids[0].name)) : 'الطفل') + ' باش تسجّلو كيف العادة (و الوصل يتطبع).</div>'
+                + '<div style="font-size:12px;color:#555;background:#e8f5e9;border-radius:10px;padding:8px;margin-top:8px;">✅ «ثبّت» يحلّ نافذة الخلاص متاع ' + (kids.length ? esc(first(kids[0].name)) : 'الطفل') + ' باش تسجّلو، و طريقة الخلاص تكون معمّرة وحدها.</div>'
                 + '<div style="display:grid;grid-template-columns:2fr 1fr;gap:7px;margin-top:10px;">' + B('✅ ثبّت و سجّل الخلاص', 'payPrfGo(' + q(id) + ',1)', '#2e7d32', '#fff', 'padding:12px;') + B('❌ ما وصلش', 'payPrfGo(' + q(id) + ',0)', '#ffebee', '#c62828', 'padding:12px;') + '</div>'
                 + (kids.length > 1 ? '<div style="font-size:11.5px;color:#888;margin-top:6px;">👶 ' + kids.map(function(s){ return esc(first(s.name)); }).join(' • ') + ' — نافذة الخلاص تقسّم المبلغ.</div>' : '');
             dlg('payPrfM', '📷 وصل خلاص', h);
@@ -90317,7 +90703,7 @@ function printAugustList() {
             return db.ref().update(u).then(function(){
                 push(x.fam, ok ? '✅ وصل الخلاص تثبّت' : '💛 بخصوص وصل الخلاص', ok ? 'وصلنا ' + fmt(r.amt) + ' د.ت — شكراً 💛' : (u[PN + x.fam + '/_proof/' + id + '/why'] || '') + ' — تنجم تتّصل بالإدارة.', ok ? '✅' : '💛');
                 closeD('payPrfM');
-                if(ok){ var sid = (r.sids || [])[0]; if(sid && typeof window.openPaymentCenter === 'function') setTimeout(function(){ try{ window.openPaymentCenter(sid); }catch(e){} }, 300); toast('✅ سجّل الخلاص في النافذة — ' + fmt(r.amt) + ' د.ت (' + ({ vir:'تحويل', man:'Mandat' }[r.how] || '') + ')'); }
+                if(ok){ var sid = (r.sids || [])[0]; if(sid && typeof window.openPaymentCenter === 'function') setTimeout(function(){ try{ window.openPaymentCenter(sid, { how:r.how === 'man' ? 'e-Dinar / Mandat' : 'تحويل بنكي', amt:r.amt }); }catch(e){} }, 300); toast('✅ سجّل الخلاص في النافذة — ' + fmt(r.amt) + ' د.ت (' + ({ vir:'تحويل', man:'Mandat' }[r.how] || '') + ')'); }
             });
         });
     };
@@ -93014,16 +93400,24 @@ function printAugustList() {
         modal('dcModal', '🗂️ الديون القديمة', '#e65100,#bf360c', h);
     };
     window.dcPay = function(k){
+        var c = DC[k]; if(!c || busy) return; window.rcpPick.reset();
+        modal('dcPayM', '💵 خلاص دين قديم', '#43a047,#1b5e20', '<div style="text-align:center;margin-bottom:8px;"><b>' + esc((c.kids || []).join(' • ')) + '</b><div style="font-size:12.5px;color:#777;">' + esc(c.yk || '') + ' — الباقي <b style="color:#c62828;">' + f(c.amount) + ' د.ت</b></div></div>'
+            + '<label style="font-weight:900;font-size:13px;">💰 قدّاش خلّص؟</label><input id="dcAmt" type="text" inputmode="decimal" autocomplete="off" value="' + f(c.amount) + '" style="width:100%;box-sizing:border-box;margin:5px 0 0;padding:11px;border:2px solid #a5d6a7;border-radius:12px;font-family:Cairo;font-size:21px;font-weight:900;text-align:center;color:#2e7d32;">' + window.rcpPick.html()
+            + '<div id="dcOut"></div>' + B('💾 سجّل الخلاص', 'dcGo(' + q(k) + ')', 'linear-gradient(135deg,#43a047,#1b5e20)', '#fff', 'width:100%;margin-top:12px;padding:13px;font-size:15.5px;').replace('<button ', '<button id="dcSv" data-rcps="1" '));
+    };
+    window.dcGo = function(k){
         var c = DC[k]; if(!c || busy) return;
-        var v = prompt('💵 قدّاش خلّص؟ (الباقي ' + f(c.amount) + ' د.ت)', f(c.amount)); if(v === null) return;
-        var a = r3(String(v).replace(',', '.')); if(!(a > 0) || a > num(c.amount) + 0.0005) return toast('⚠️ المبلغ غالط', '#c62828');
+        var a = r3(String((document.getElementById('dcAmt') || {}).value || '').replace(',', '.')); if(!(a > 0) || a > num(c.amount) + 0.0005) return toast('⚠️ المبلغ غالط', '#c62828');
+        if(!window.rcpPick.ok()) return;
         busy = true;
-        var now = Date.now(), id = 'in_' + now, rest = r3(num(c.amount) - a), u = {};
-        u[P + 'incomes/' + id] = { id:id, desc:'💸 دين قديم ' + (c.yk || '') + ' — ' + (c.kids || []).join(' و '), amount:a, category:'ديون قديمة', catKey:'olddebt', subType:'ديون قديمة', date:iso(), method:'نقداً', party:c.parent || '', note:rest > 0.0005 ? 'باقي ' + f(rest) : 'كمل', src:'debtCard', timestamp:now, no:'R-' + String(now).slice(-6) };
+        var now = Date.now(), pk = window.rcpPick.get(), id = 'in_' + now, rest = r3(num(c.amount) - a), u = {}, no = 'M-' + String(now).slice(-6); try{ no = getOrCreateSerial('pay_' + id, 'M') || no; }catch(e){}
+        u[P + 'incomes/' + id] = { id:id, desc:'💸 دين قديم ' + (c.yk || '') + ' — ' + (c.kids || []).join(' و '), amount:a, category:'ديون قديمة', catKey:'olddebt', subType:'ديون قديمة', date:iso(), method:pk.how, chq:pk.chq || null, cash:pk.how === 'نقداً' ? 1 : 0, party:c.parent || '', note:rest > 0.0005 ? 'باقي ' + f(rest) : 'كمل', src:'debtCard', timestamp:now, no:no };
         u[P + 'debtCards/' + k] = rest > 0.0005 ? Object.assign({}, c, { amount:rest, lastPay:now }) : null;
+        var log = { id:id, recNo:no, cid:'', name:(c.kids || []).join(' و '), cls:'', date:iso(), time:new Date(now).toTimeString().slice(0, 5), ts:now, amount:a, how:pk.how, by:'الإدارة', who:(window.whoName && window.whoName()) || '', parts:[{ t:'debt', amt:a, label:'باقي سنة ' + (c.yk || 'فاتت') }], aft:rest > 0.0005 ? 'باقي من الدين: ' + f(rest) + ' د.ت' : '✓ الدين كمل' }; if(pk.chq) log.chq = pk.chq;
         db.ref().update(u).then(function(){
-            busy = false; try{ if(typeof openCashDrawer === 'function') openCashDrawer(); }catch(e){}
+            busy = false; window.rcpAfter(log, { n:pk.n, doc:1 });
             toast(rest > 0.0005 ? '✅ تسجّل ' + f(a) + ' د.ت — باقي ' + f(rest) : '✅ الدين كمل — البطاقة تفسخت', '#2e7d32');
+            var o = document.getElementById('dcOut'), b = document.getElementById('dcSv'); if(b) b.remove(); if(o) o.innerHTML = '<div style="margin-top:10px;">' + window.rcpSlot(log, pk.n) + '</div>' + window.rcpBtn(log); var pkE = document.getElementById('rcpPk'); if(pkE) pkE.remove();
         }).catch(function(e){ busy = false; toast('❌ ' + esc(e && e.code || ''), '#c62828'); });
     };
 
@@ -97186,7 +97580,7 @@ function printAugustList() {
         if(hall){ var ms = [3, 4, 5].map(function(a){ try{ return '<div style="width:74px">' + window.thMascot(clsN(a), 'happy', 74) + '</div>'; }catch(e){ return ''; } }).join(''); b += '<div style="position:absolute;right:34px;left:34px;top:12px;height:116px;display:flex;align-items:center;gap:20px"><div style="display:flex;gap:2px;align-items:flex-end">' + ms + '</div><div style="flex:1;text-align:center"><div class="t" style="font-size:47px;color:#26327A">' + ti + '</div><div style="display:inline-block;margin-top:9px;background:#D6336C;color:#fff;border-radius:30px;padding:2px 24px;font-size:20px;font-weight:700">السنة التنشيطية ' + yr + '</div></div>' + lg + '</div>'; }
         else b += '<div style="position:absolute;right:34px;left:34px;top:14px;height:110px;display:flex;align-items:center;gap:18px"><div style="width:82px">' + (window.prepMasc ? window.prepMasc(o.ag) : '') + '</div><div style="flex:1"><div class="t" style="font-size:38px;color:' + ink + '">' + ti + '</div><div style="margin-top:9px;font-size:17px;color:#555">' + (o.blank ? '' : '<b class="t" style="font-size:19px;color:' + c2 + '">' + k.cls + ' · ' + k.nm + '</b> &nbsp;|&nbsp; ') + 'السنة التنشيطية ' + yr + '</div></div>' + lg + '</div>';
         if(!o.blank && o.st !== 'ok') b += '<div class="t" style="position:absolute;left:0;right:0;top:' + (TT + HB + RH * 5 - 130) + 'px;height:260px;display:flex;align-items:center;justify-content:center;font-size:215px;line-height:1;color:rgba(198,40,40,.2);transform:rotate(-14deg)">مسودّة</div>';
-        return '<div class="pg">' + b + '<div style="position:absolute;right:38px;left:38px;top:' + (B + 4) + 'px;display:flex;justify-content:space-between;align-items:center;font-size:12.5px;color:#555"><span>روضة ومحضنة الملاك الصغير · Petit Ange</span>' + (o.blank ? '<span>إمضاء المسؤولة: ........................</span><span>إمضاء الإدارة: ........................</span>' : o.st === 'ok' ? '<span><b style="font-weight:700;color:#2e7d32">✓ معتمدة من الإدارة</b> · نسخة ' + (o.v || 1) + '</span>' : '<span><b style="font-weight:700;color:#c62828">مسودّة</b> · موش معتمدة</span>') + '</div></div>';
+        return '<div class="pg">' + b + '<div style="position:absolute;right:38px;left:38px;top:' + (B + 4) + 'px;display:flex;justify-content:space-between;align-items:center;font-size:12.5px;color:#555"><span>روضة الملاك الصغير · Petit Ange</span>' + (o.blank ? '<span>إمضاء المسؤولة: ........................</span><span>إمضاء الإدارة: ........................</span>' : o.st === 'ok' ? '<span><b style="font-weight:700;color:#2e7d32">✓ معتمدة من الإدارة</b> · نسخة ' + (o.v || 1) + '</span>' : '<span><b style="font-weight:700;color:#c62828">مسودّة</b> · موش معتمدة</span>') + '</div></div>';
     }
     function clsN(a){ var C = S().classes || [], r = ''; (Array.isArray(C) ? C : Object.keys(C).map(function(k){ return C[k]; })).forEach(function(c){ var n = c && (c.name || c); if(!r && typeof n === 'string' && n.indexOf(String(a)) !== -1) r = n; }); return r || 'قسم ' + a + ' سنوات'; }
     /* تتنفّذ في نافذة الورقة: 🖨️ اطبع (خطوط صافية) • 📥 PDF ~300 نقطة (A3: 4800 بكسل، حدّ الـiPhone) */
@@ -97397,7 +97791,7 @@ function printAugustList() {
             + '<div style="position:absolute;top:132px;bottom:40px;left:34px;right:34px;border:2px solid ' + A + ';border-radius:18px;overflow:hidden;display:grid;grid-template-columns:100%;grid-template-rows:38px repeat(9,minmax(0,1fr))"><div class="t" style="display:grid;grid-template-columns:225px 1fr;align-items:center;text-align:center;font-size:19px;color:' + A + ';border-bottom:2px solid ' + A + '"><span>النشاط</span><span style="border-right:2px solid ' + A + ';height:100%;display:flex;align-items:center;justify-content:center">الاستثمارات البيداغوجية</span></div>'
             + AT.map(function(z, i){ var c = i % 2 ? B : A, R = L.filter(function(a){ return a.t === z[0]; }); return '<div style="display:grid;grid-template-columns:225px minmax(0,1fr);grid-template-rows:100%;' + (i ? 'border-top:1.5px dashed ' + A + '66;' : '') + 'min-height:0"><div style="display:flex;align-items:center;gap:11px;padding:0 16px">' + xic(z[1], c, 34) + '<b class="t" style="font-size:19px;color:' + c + ';white-space:nowrap">' + z[2] + '</b></div><div style="border-right:2px solid ' + A + ';padding:3px 18px;min-height:0;display:flex;align-items:center">'
                 + (R.length ? '<div class="fit" style="height:100%;width:100%;overflow:hidden;font-size:17px;line-height:1.35;display:flex;align-items:center"><div style="display:flex;flex-wrap:wrap;gap:3px 26px">' + R.map(function(a){ var d = dn[a.id] === 2; return '<span style="display:flex;align-items:center;gap:8px"><i style="width:17px;height:17px;border:2px solid ' + c + ';border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:12px;line-height:1;font-weight:800;color:#fff;' + (d ? 'background:' + c : '') + '">' + (d ? '✓' : '') + '</i>' + esc(a.n) + '</span>'; }).join('') + '</div></div>' : '<div style="flex:1;height:100%;display:flex;flex-direction:column;justify-content:space-evenly"><i style="border-top:1.6px dotted #a9b0bd"></i><i style="border-top:1.6px dotted #a9b0bd"></i></div>') + '</div></div>'; }).join('') + '</div>'
-            + '<div style="position:absolute;bottom:12px;left:36px;right:36px;display:flex;justify-content:space-between;font-size:12.5px;color:#555"><span>روضة ومحضنة الملاك الصغير · Petit Ange</span><span>' + (L.length ? '<b style="color:' + B + '">✓ تمّ إنجاز ' + nd + ' من ' + L.length + '</b>' : '✓ تمّ إنجازه') + '</span><span>السنة التنشيطية ' + (bl ? '20.... – 20....' : yLb(o.y)) + '</span></div></div>';
+            + '<div style="position:absolute;bottom:12px;left:36px;right:36px;display:flex;justify-content:space-between;font-size:12.5px;color:#555"><span>روضة الملاك الصغير · Petit Ange</span><span>' + (L.length ? '<b style="color:' + B + '">✓ تمّ إنجاز ' + nd + ' من ' + L.length + '</b>' : '✓ تمّ إنجازه') + '</span><span>السنة التنشيطية ' + (bl ? '20.... – 20....' : yLb(o.y)) + '</span></div></div>';
     }
 
     /* ── صفحة المشروع: الأقسام، الوسائل الناقصة ── */
@@ -97522,7 +97916,7 @@ function printAugustList() {
             + '<div style="position:absolute;top:132px;bottom:40px;left:34px;right:34px;display:grid;grid-template-columns:100%;grid-template-rows:104px 218px 84px minmax(0,1fr);gap:10px"><div style="display:grid;grid-template-columns:1.75fr 1.1fr 1fr 1fr;grid-template-rows:100%;gap:10px">' + box(B, 'bulb', 'مبرّرات المشروع', ln(f.m), 2) + box(B, 'book', 'الموارد والمراجع', sm(f.r), 2) + box(B, 'hands', 'الشركاء', sm(f.p), 2) + box(B, 'home', 'الفضاءات', sm(f.f), 2) + '</div>'
             + '<div style="position:relative;margin-top:10px;border:2px solid ' + A + ';border-radius:18px;padding:20px 10px 10px"><b class="t" style="position:absolute;top:-17px;right:26px;background:#fff;padding:0 12px;line-height:32px;font-size:21px;color:' + A + '">أهداف المشروع</b><div style="display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:100%;height:100%">' + Object.keys(GN).map(function(g, i){ var z = GN[g], L = arr(f[g]); return '<div style="padding:0 12px;' + (i ? 'border-right:1.6px dashed ' + A + '88;' : '') + 'display:flex;flex-direction:column;min-width:0;min-height:0"><div style="display:flex;align-items:center;gap:9px;height:44px;flex:none">' + xic(z[0], A, 32) + '<div><b class="t" style="font-size:18px;color:' + k.ink + ';display:block;line-height:1.25">' + z[1] + '</b>' + (z[2] ? '<span style="font-size:11.5px;color:#666;line-height:1.1;white-space:nowrap">' + z[2] + '</span>' : '') + '</div></div><div style="flex:1;min-height:0;display:flex;padding-top:8px;flex-direction:column">' + (L.length ? fi1(li(L, A), 16.5, 6) : dl(4)) + '</div></div>'; }).join('') + '</div></div>'
             + box(B, 'box', 'الوسائل اللازمة', wL(f), 2, { chk:1 }) + '<div style="display:grid;grid-template-columns:1fr 1.25fr;grid-template-rows:100%;gap:10px;min-height:0">' + box(A, 'cup', 'تتويج المشروع', f.c ? ln(f.c + (f.cd ? '\n' + d1(f.cd) : '')) : [], 4, { is:29, fs:19 }) + box(B, 'chk', 'تقييم المشروع', ln(f.e), 4, { is:29, fs:19, ex:'<span style="font-size:12.5px;color:#666">ما حقّقه الأطفال من تطوّر</span>' + res }) + '</div></div>'
-            + '<div style="position:absolute;bottom:12px;left:36px;right:36px;display:flex;justify-content:space-between;gap:20px;font-size:12.5px;color:#555;white-space:nowrap"><span>روضة ومحضنة الملاك الصغير · Petit Ange</span><span style="overflow:hidden;text-overflow:ellipsis"><b>ملاحظة المسؤولة:</b> ' + (f.sn && f.sn.t ? esc(f.sn.t) : dt(300)) + '</span><span>السنة التنشيطية ' + (bl ? '20.... – 20....' : yLb(o.y)) + '</span></div></div>';
+            + '<div style="position:absolute;bottom:12px;left:36px;right:36px;display:flex;justify-content:space-between;gap:20px;font-size:12.5px;color:#555;white-space:nowrap"><span>روضة الملاك الصغير · Petit Ange</span><span style="overflow:hidden;text-overflow:ellipsis"><b>ملاحظة المسؤولة:</b> ' + (f.sn && f.sn.t ? esc(f.sn.t) : dt(300)) + '</span><span>السنة التنشيطية ' + (bl ? '20.... – 20....' : yLb(o.y)) + '</span></div></div>';
     }
     window.projFp = function(k, dr){
         var y = V.y, x = X(), C = cls(), own1 = role() === 'anissa' ? pA().own() : C, L = k === 'blank' ? (own1.length ? own1 : C) : k === 'all' ? C : [clsK(k)], nm = 'jadhadha_' + (k === 'blank' ? 'fargha' : 'machrou3' + (dA(y, x.s).slice(0, 7).replace('-', '_')) + (k === 'all' ? '' : '_qism' + pA().age(L[0])));
@@ -98158,7 +98552,7 @@ function printAugustList() {
             else b += ref(r2, TOP + HH + 3, WW[2], 2, 'background:#fff;border-right:1.4px solid ' + k.c1 + ';border-left:1.4px solid ' + k.c1 + ';') + '<div style="position:absolute;right:' + (34 + WW[0] - 3) + 'px;top:' + TOP + 'px;width:5px;height:' + (HH + BH + 2) + 'px;border-right:1.4px solid ' + k.c1 + ';border-left:1.4px solid ' + k.c1 + '"></div>';
         }
         if(ob.length) b += '<div style="position:absolute;right:34px;left:34px;bottom:28px;height:54px;border:1.6px solid ' + k.c1 + ';border-radius:13px;padding:4px 12px;display:grid"><div class="ce"><div class="fi" style="font-size:13.5px">' + ob.map(function(f){ return '<b style="font-weight:700;color:' + k.ink + '">' + f[0] + ':</b> ' + esc(f[1]); }).join(' &nbsp; ') + '</div></div></div>';
-        return '<div class="pg">' + hd + b + '<div class="ft"><span>روضة ومحضنة الملاك الصغير · Petit Ange</span>' + (o.pg ? '<span>' + o.pg + '</span>' : '') + '<span>السنة التنشيطية ' + o.yr + '</span></div></div>';
+        return '<div class="pg">' + hd + b + '<div class="ft"><span>روضة الملاك الصغير · Petit Ange</span>' + (o.pg ? '<span>' + o.pg + '</span>' : '') + '<span>السنة التنشيطية ' + o.yr + '</span></div></div>';
     }
     function yr(i){ var d = i ? dOf(i) : new Date(), y = d.getMonth() >= 7 ? d.getFullYear() : d.getFullYear() - 1; return y + ' – ' + (y + 1); }
     function pagesOf(i, c, A){
@@ -98316,7 +98710,7 @@ function printAugustList() {
             + '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:1fr 1fr;gap:10px">' + pill('clock', 'المدّة الزمنية', o.m ? esc(o.m) + ' دقيقة' : '') + pill('kids', 'عدد الأطفال', kcT(o.kc)) + pill('star', 'الفئة العمرية', ag + ' سنوات') + pill('home', 'الفضاء', ckb(o.sp === 1, 'داخلي') + ckb(o.sp === 2, 'خارجي')) + pill('hands', 'المنشّطة', esc(o.by || '')) + pill('book', 'المشروع', esc(o.pj || '')) + '</div>'
             + '<div style="display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);grid-template-rows:100%;gap:12px">' + box(A, hd('target', 'الأهداف', A) + (G.length ? fit(li(G, A), 16.5) : dl(3))) + box(B, hd('box', 'المستلزمات', B) + (W1.length ? fit('<div style="display:flex;flex-wrap:wrap;gap:3px 18px">' + W1.map(function(z){ return '<span style="display:flex;align-items:center;gap:7px"><i style="width:14px;height:14px;border:2px solid ' + B + ';border-radius:4px;flex:none"></i>' + esc(z) + '</span>'; }).join('') + '</div>', 16.5) : dl(3))) + '</div>'
             + box(A, hd('steps', 'المراحل الفنية للنشاط وتقنيات الإنجاز', A) + '<div style="flex:1;display:flex;gap:18px;min-height:0"><div style="flex:1;display:flex;flex-direction:column;min-width:0;min-height:0;padding-top:5px">' + (S1.length ? fit(S1.map(function(z, n){ var c = n % 2 ? B : A; return '<div style="display:flex;gap:12px"><b class="t" style="width:1.8em;height:1.8em;border-radius:50%;border:2.2px solid ' + c + ';color:' + c + ';display:flex;align-items:center;justify-content:center;flex:none;line-height:1">' + (n + 1) + '</b><span style="padding-top:.12em">' + esc(z) + '</span></div>'; }).join(''), 17, S1.length > 7 || pw < 200 ? 5 : 12) : dl(10)) + '</div>' + (o.ph ? '<div style="width:' + pw + 'px;flex:none"><div style="border:2px dashed ' + B + ';border-radius:18px;height:' + pw + 'px;padding:7px;display:flex;align-items:center;justify-content:center"><img src="' + esc(o.ph) + '" crossorigin="anonymous" style="max-width:100%;max-height:100%;border-radius:12px"></div><div class="t" style="text-align:center;font-size:14.5px;color:' + B + ';margin-top:6px">النموذج</div></div>' : '') + '</div>', 20)
-            + box(B, hd('note', 'ملاحظات', B) + (E1.length ? fit(li(E1, B), 16) : dl(2))) + '</div><div style="position:absolute;bottom:14px;left:32px;right:32px;display:flex;justify-content:space-between;font-size:12.5px;color:#555"><span>روضة ومحضنة الملاك الصغير · Petit Ange</span><span>السنة التنشيطية ' + (bl ? '20.... – 20....' : y + ' – ' + (+y + 1)) + '</span></div></div>';
+            + box(B, hd('note', 'ملاحظات', B) + (E1.length ? fit(li(E1, B), 16) : dl(2))) + '</div><div style="position:absolute;bottom:14px;left:32px;right:32px;display:flex;justify-content:space-between;font-size:12.5px;color:#555"><span>روضة الملاك الصغير · Petit Ange</span><span>السنة التنشيطية ' + (bl ? '20.... – 20....' : y + ' – ' + (+y + 1)) + '</span></div></div>';
     }
     window.prepTp = function(bl){
         if(!window.projDoc) return; if(bl) return window.projDoc('jadhadha_fanniya_fargha', (V.lk ? [tCls(V.lk)] : role() === 'anissa' && own().length ? own() : mine()).map(function(c){ return techS(age(c), nick(c)); }).join(''), false, 1);
@@ -101748,8 +102142,8 @@ function printAugustList() {
         var h = '<div style="border:2px dashed #b0bec5;border-radius:13px;padding:10px 12px;margin-bottom:10px;font-size:12.5px;color:#455a64;line-height:1.9;">'
             + '<b>🖥️ كمبيوتر الكاسة</b> — 🔌 الجسر: ' + (BRH.ok ? (BRH.v >= 4 && !BRH.hikErr ? '🟢 v' : '🟡 v') + BRH.v : (BRH.at ? '🔴 ما جاوبش' : '⏳ نثبّتو…'));
         if(!BRH.ok || BRH.v < 4 || BRH.hikErr){
-            h += '<div style="color:#c62828;">' + (BRH.ok && BRH.v >= 4 ? '⚠️ الجسر v4 يخدم للكاسة، أمّا جزء الباب ما جاوبش. عاود ركّبو، و كان بقى هكّا ابعثلي الملفّ <b>jisr_kasa.log</b> (اكتب <b>%LOCALAPPDATA%\\PtitAnge</b> في الـExplorateur).' : BRH.ok ? '⚠️ الجسر v' + BRH.v + ' يخدم للكاسة، أمّا الباب يلزمو <b>الجسر v4</b> (يخدم حتّى على Windows 7).' : 'يلزم <b>الجسر v4</b>.') + ' نزّل الزوز ملفات، حطّهم في نفس الـdossier، و اضغط مرّتين على <b>jisr_kasa_install.cmd</b>. (الكاسة تقعد تخدم عادي)</div>'
-                + '<div style="margin-top:6px;">' + B('⬇️ نزّل الجسر v4', 'cxfDl&&cxfDl()', '#c62828', '#fff', 'width:100%;') + '</div>';
+            h += '<div style="color:#c62828;">' + (BRH.ok && BRH.v >= 4 ? '⚠️ الجسر v4 يخدم للكاسة، أمّا جزء الباب ما جاوبش. عاود ركّبو، و كان بقى هكّا ابعثلي الملفّ <b>jisr_kasa.log</b> (اكتب <b>%LOCALAPPDATA%\\PtitAnge</b> في الـExplorateur).' : BRH.ok ? '⚠️ الجسر v' + BRH.v + ' يخدم للكاسة، أمّا الباب يلزمو <b>الجسر v5</b> (يخدم حتّى على Windows 7).' : 'يلزم <b>الجسر v4</b>.') + ' نزّل الزوز ملفات، حطّهم في نفس الـdossier، و اضغط مرّتين على <b>jisr_kasa_install.cmd</b>. (الكاسة تقعد تخدم عادي)</div>'
+                + '<div style="margin-top:6px;">' + B('⬇️ نزّل الجسر v5', 'cxfDl&&cxfDl()', '#c62828', '#fff', 'width:100%;') + '</div>';
         } else {
             h += ' • 📟 الجهاز: ' + (BRH.dev ? '🟢 ' + esc(BRH.base) : (BRH.cfg ? '🔴 ما جاوبش (' + (BRH.code || 'réseau') + ')' : '⚪ موش مربوط'))
                 + (BRH.time ? '<div style="font-size:11.5px;color:#888;">🕒 ساعة الجهاز: ' + esc(String(BRH.time).replace('T', ' ').slice(0, 19)) + '</div>' : '')
