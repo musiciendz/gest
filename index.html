@@ -97214,22 +97214,27 @@ function printAugustList() {
             var v = V.v, sc = Math.min(1, 1280 / Math.max(v.videoWidth || 1280, v.videoHeight || 720)), W = Math.round((v.videoWidth || 1280) * sc / 2) * 2, H = Math.round((v.videoHeight || 720) * sc / 2) * 2;
             var cv = document.createElement('canvas'); cv.width = W; cv.height = H; var c = cv.getContext('2d');
             if(!cv.captureStream || !window.MediaRecorder) return rej('المتصفّح هذا ما يعرفش يسجّل الفيديو');
-            var st = cv.captureStream(30), dn = null, sn = null, ms = null, mg = null;
+            var st = cv.captureStream(30), dn = null, sn = null, ms = null, mg = null, z = null;
             try{
                 dn = GA().createMediaStreamDestination();
-                if(mus){ ms = GA().createBufferSource(); ms.buffer = mus; ms.loop = true; mg = GA().createGain(); mg.gain.value = 1; ms.connect(mg); mg.connect(dn); }
+                if(mus){ ms = GA().createBufferSource(); ms.buffer = mus; ms.loop = true; mg = GA().createGain(); mg.gain.value = 1; ms.connect(mg); mg.connect(dn);
+                    /* 🍏 23/12: الآيفون — الفيديو المربوط بالصوت ما يمشيش كان كي الصوت متاعو مربوط لبلاصة ← نربطوه بصوت 0 */
+                    try{ sn = vSrc(v); if(sn){ z = GA().createGain(); z.gain.value = 0; sn.connect(z); z.connect(dn); } }catch(e){} }
                 else { sn = vSrc(v); sn.connect(dn); }
                 dn.stream.getAudioTracks().forEach(function(t){ st.addTrack(t); });
             }catch(e){}
             var mt = recType(), rec, ch = [], done = false, drop = false;
             try{ rec = new MediaRecorder(st, mt ? { mimeType:mt, videoBitsPerSecond:2500000 } : {}); }catch(e){ return rej('rec'); }
-            var off = function(){ done = true; v._rec = 0; v.onended = v.onpause = v.onplay = null; document.removeEventListener('visibilitychange', vis); try{ if(sn && dn) sn.disconnect(dn); }catch(e){} try{ if(ms){ ms.stop(); ms.disconnect(); mg.disconnect(); } }catch(e){} };
+            var off = function(){ done = true; v._rec = 0; v.onended = v.onpause = v.onplay = null; document.removeEventListener('visibilitychange', vis); try{ if(z){ sn.disconnect(z); z.disconnect(); } else if(sn && dn) sn.disconnect(dn); }catch(e){} try{ if(ms){ ms.stop(); ms.disconnect(); mg.disconnect(); } }catch(e){} };
             var kill = function(w){ if(done) return; off(); drop = true; try{ v.pause(); }catch(e){} try{ rec.stop(); }catch(e){} rej(w); };
             var go = function(){ var p = v.play(); if(p && p.catch) p.catch(function(){ kill('tap'); }); };
             var vis = function(){ if(!done && document.visibilityState === 'visible' && v.paused && !v.ended) go(); };
             rec.ondataavailable = function(e){ if(e.data && e.data.size) ch.push(e.data); };
             rec.onstop = function(){ st.getTracks().forEach(function(t){ t.stop(); }); cv.width = cv.height = 0; if(drop) return; var b = new Blob(ch, { type:String(rec.mimeType || mt || 'video/mp4').split(';')[0] }); if(b.size) res(b); else rej('rec'); };
-            var draw = function(){ if(done) return; if(live && !live()) return kill('x'); try{ c.drawImage(v, 0, 0, W, H); if(!noSt) stampOn(c, W, H, lg, lab, ds); }catch(e){}
+            var lastT = -1, lastAt = Date.now();
+            var draw = function(){ if(done) return; if(live && !live()) return kill('x');
+                /* ⏱️ 23/12: الفيديو واقف أكثر من 12 ثانية ← نوقفو و نقولو (قبل كان يقعد يستنّى ديما) */
+                if(v.currentTime !== lastT){ lastT = v.currentTime; lastAt = Date.now(); } else if(!v.paused && document.visibilityState === 'visible' && Date.now() - lastAt > 12000) return kill('stall'); try{ c.drawImage(v, 0, 0, W, H); if(!noSt) stampOn(c, W, H, lg, lab, ds); }catch(e){}
                 if(mg && v.duration && v.duration - v.currentTime < 0.6 && !mg._f){ mg._f = 1; try{ mg.gain.setTargetAtTime(0, GA().currentTime, 0.15); }catch(e){} } if(prog && v.duration) prog(Math.min(1, v.currentTime / v.duration)); requestAnimationFrame(draw); };
             v.onended = function(){ if(done) return; off(); setTimeout(function(){ try{ rec.stop(); }catch(e){ rej('stop'); } }, 250); };
             /* خرج من الشاشة: التسجيل يستنّى و يكمّل كي يرجع */
@@ -97313,7 +97318,7 @@ function printAugustList() {
         Promise.all([logoP(), o.mus ? musP().catch(function(){ throw 'mus'; }) : null]).then(function(a){
             if(FN !== f) return; var lg = a[0];
             return stampVid(x.V, lg, o.lab, o.ds, function(p){ if(FN === f) finP(p); }, function(){ return FN === f && !x.raw; }, a[1], noSt).then(function(b){ if(FN !== f || x.raw) return; x.sb = b; x.sdu = x.pv || ''; x.sl = o.lab; x.sm = !!o.mus; f.out.push({ k:'v', blob:b, du:x.pv || '' }); f.i++; finStep(); });
-        }).catch(function(e){ if(FN !== f || x.raw) return; x.V.v._ul = 0; f.p = null; f.st = 'vtap'; f.msg = e === 'tap' ? '🎬 iPhone يحبّ كبسة باش يبدا الفيديو' : e === 'mus' ? '⚠️ الموسيقى ما تحمّلتش — ثبّت الإنترنت و عاود' : '⚠️ الفيديو ما تختمش — عاود ولّا ابعثو بلا ختم'; finDraw(); });
+        }).catch(function(e){ if(FN !== f || x.raw) return; x.V.v._ul = 0; f.p = null; f.st = 'vtap'; f.msg = e === 'tap' ? '🎬 iPhone يحبّ كبسة باش يبدا الفيديو' : e === 'stall' ? '⚠️ الفيديو وقف و ما تقدّمش — اضغط «كمّل» مرّة أخرى، ولّا ابعثو كيف ما هو' : e === 'mus' ? '⚠️ الموسيقى ما تحمّلتش — ثبّت الإنترنت و عاود' : '⚠️ الفيديو ما تختمش — عاود ولّا ابعثو بلا ختم'; finDraw(); });
     }
     window.waFinTap = function(){ var f = FN; if(!f) return; unlock([f.o.m[f.i]]); finRec(); };
     window.waFinRaw = function(){ var f = FN; if(!f) return; var x = f.o.m[f.i]; if(x){ x.raw = 1; try{ x.V && x.V.v.pause(); }catch(e){} } finStep(); };
