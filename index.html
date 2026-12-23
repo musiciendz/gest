@@ -9402,7 +9402,7 @@ function adminLogout(){
           + '<div style="display:flex; align-items:center; gap:18px; padding:2.5vh 3vw;">'
           + '<img src="' + logo + '" style="width:9vh; height:9vh; border-radius:2vh; background:#fff; object-fit:cover; box-shadow:0 6px 22px rgba(0,0,0,.35);">'
           + '<div style="flex:1; min-width:0;">'
-          + '<div style="font-weight:900; font-size:3.4vh; line-height:1.2;">Les Petits Anges</div>'
+          + '<div style="font-weight:900; font-size:3.4vh; line-height:1.2;">Petit Ange</div>'
           + '<div style="font-size:1.7vh; opacity:.75;">روضة الملاك الصغير — ' + (window._tvInfo && window._tvInfo.name ? window._tvInfo.name : '') + '</div></div>'
           + '<div style="text-align:left;"><div id="tvClock" style="font-size:9vh; font-weight:900; line-height:1; letter-spacing:-2px;">--:--</div>'
           + '<div style="font-size:1.9vh; opacity:.85; text-align:center; margin-top:.5vh;">📅 ' + dateStr + '</div></div>'
@@ -94908,7 +94908,7 @@ function printAugustList() {
                 while((n = w.nextNode())) L.push(n);
                 L.forEach(function(x){ var p = x.parentNode; if(p && /^(SCRIPT|STYLE|TEXTAREA)$/.test(p.nodeName)) return; x.nodeValue = x.nodeValue.replace(/Les Petits Anges/g, NAME_LAT); });
             }catch(e){}
-        }, Math.max(250, (document.getElementById('tvApp') ? 60000 : 2000) - (Date.now() - nmLast)));   /* 📺 23/12: التلفاز — مرّة في الدقيقة برك (الساعة و الشريط يبدّلو النصّ كل ثانية) */
+        }, Math.max(250, 2000 - (Date.now() - nmLast)));
     }
 
     /* ══ الحلقة ══ */
