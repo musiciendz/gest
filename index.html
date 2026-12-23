@@ -28621,7 +28621,10 @@ function adminLogout(){
                         var p=String(monthKey).split('-');
                         var mY=+p[0], mM=+p[1];
                         var eY=e.getFullYear(), eM=e.getMonth()+1;
-                        if(mY>eY || (mY===eY && mM>eM)) return s.archived?'معلّق':'انتهى النشاط';
+                        /* 23/12: شهر التوقّف يتحسب كامل كان وقف نهار أجل الخلاص (يوم 10) ولا بعدو، و ما يتحسبش كان وقف قبلو. شهر فيه خلاص يقعد كيف ما هو */
+                        var pm=(typeof financePayments!=='undefined'&&financePayments[s.id]&&financePayments[s.id][monthKey])||null, paidM=pm&&(parseFloat(pm.amount)||0)>0;
+                        var payDay=parseInt(s.fin&&s.fin.payDay)||parseInt(S().payWindowTo)||10;
+                        if(!paidM && (mY>eY || (mY===eY && mM>eM) || (mY===eY && mM===eM && e.getDate()<payDay))) return s.archived?'معلّق':'انتهى النشاط';
                     }
                 }
             }catch(e){}
@@ -33108,7 +33111,7 @@ function renderFinance() {
         if(status === 'قبل الالتحاق') return;
         
         if(s.fin.sys === 'مجاني') { countFree++; return; }
-        let fee = parseFloat(s.fin.fee) || 0;
+        let fee = (typeof window.ptaFee === 'function') ? (parseFloat(window.ptaFee(s, monthKey)) || 0) : (parseFloat(s.fin.fee) || 0);   /* 23/12: معلوم الشهر المجمّد — نفس حساب قائمة المعاليم */
         
         // المتوقع = مجموع معاليم كل الأطفال النشطين للشهر (حتى الأشهر الجاية)
         totalExpected += fee;
@@ -60457,7 +60460,7 @@ function boot(){
     function curMk(){ var d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1); }
     function mAdd(mk, n){ var p = mk.split('-'), v = +p[0] * 12 + (+p[1] - 1) + n; return Math.floor(v / 12) + '-' + pad(v % 12 + 1); }
     function mLbl(mk){ var p = String(mk).split('-'); return (MN[parseInt(p[1], 10) - 1] || mk) + ' ' + p[0]; }
-    function stu(){ try{ return ((typeof students !== 'undefined' && students) || []).filter(function(s){ return s && !s.archived; }); }catch(e){ return []; } }
+    function stu(){ try{ return ((typeof students !== 'undefined' && students) || []).filter(function(s){ return !!s; }); }catch(e){ return []; } }
     function FP(){ try{ return (typeof financePayments !== 'undefined' && financePayments) || {}; }catch(e){ return {}; } }
     function feeOf(s, mk){ try{ if(typeof window.ptaFee === 'function') return num(window.ptaFee(s, mk)); }catch(e){} if(s.fin && s.fin.sys === 'مجاني') return 0; return num(s.fin && s.fin.fee); }
     function selM(){ var ms = E('financeMonth'), ys = E('financeYear'); if(ms && ys && ys.value) return ys.value + '-' + pad(parseInt(ms.value, 10) + 1); return curMk(); }
@@ -60543,7 +60546,7 @@ function boot(){
         stu().forEach(function(s){
             var st = ''; try{ st = getPaymentStatus(s, m); }catch(e){}
             if(st === 'لم يدفع' || st === 'متأخر' || st === 'تسبيق') R.m[s.id] = 1;
-            try{ if(calculateRegDebt(s) > 0.0005) R.x[s.id] = 1; }catch(e){}
+            try{ if(!s.archived && calculateRegDebt(s) > 0.0005) R.x[s.id] = 1; }catch(e){}
         });
         try{ Object.keys(mealOrders || {}).forEach(function(i){ if(String(i).slice(0, 7) !== m) return; var d = mealOrders[i] || {};
             Object.keys(d).forEach(function(cid){ var c = d[cid] || {}; Object.keys(c).forEach(function(k){ var o = c[k]; if(o && typeof o === 'object' && o.status === 'confirmed' && !o.settled && num(o.price) > 0) R.f[cid] = 1; }); }); }); }catch(e){}
@@ -60555,8 +60558,8 @@ function boot(){
             if(x.type === 'saturday'){ if(String(x.date || '').slice(0, 10) <= t) R.s[cid] = 1; return; }
             R.x[cid] = 1;
         }); }); });
-        var act = {}; stu().forEach(function(s){ act[s.id] = 1; });
-        var out = {}; Object.keys(R).forEach(function(k){ out[k] = Object.keys(R[k]).filter(function(id){ return act[id]; }).length; });
+        var act = {}; stu().forEach(function(s){ if(!s.archived) act[s.id] = 1; });   /* المعلّقين: ديونهم القديمة في «👋 منسحبين» */
+        var out = {}; Object.keys(R).forEach(function(k){ out[k] = Object.keys(R[k]).filter(function(id){ return k === 'm' || act[id]; }).length; });
         return out;
     }
     function badges(){
@@ -60570,7 +60573,7 @@ function boot(){
     /* ③ العدد على كل فلتر + «تسبيق» = خلّص جزء من المعلوم */
     function counts(){
         var m = selM(), C = { all:0 };
-        stu().forEach(function(s){ var st = ''; try{ st = getPaymentStatus(s, m); }catch(e){} if(st === 'قبل الالتحاق') return; C.all++; C[st] = (C[st] || 0) + 1; });
+        stu().forEach(function(s){ var st = ''; try{ st = getPaymentStatus(s, m); }catch(e){} if(st === 'قبل الالتحاق' || st === 'معلّق' || st === 'انتهى النشاط') return; C.all++; C[st] = (C[st] || 0) + 1; });
         Array.prototype.forEach.call(document.querySelectorAll('#finance .filter-btn'), function(b){
             var x = (b.getAttribute('onclick') || '').match(/filterFinance\('([^']+)'/); if(!x) return;
             var n = C[x[1]] || 0, sp = b.querySelector('.fhCnt');
@@ -60745,7 +60748,7 @@ function boot(){
         return L.filter(function(mk){
             if(mk > cm) return false;
             var st = ''; try{ st = getPaymentStatus(s, mk); }catch(e){}
-            if(st === 'مجاني' || st === 'قبل الالتحاق') return false;
+            if(st === 'مجاني' || st === 'قبل الالتحاق' || st === 'معلّق' || st === 'انتهى النشاط') return false;
             return feeOf(s, mk) - paidOf(s, mk) > 0.0005;
         });
     }
@@ -74375,7 +74378,7 @@ function printAugustList() {
         return L.filter(function(mk){
             if(mk > cm) return false;
             var st = ''; try{ st = getPaymentStatus(s, mk); }catch(e){}
-            if(st === 'مجاني' || st === 'قبل الالتحاق') return false;
+            if(st === 'مجاني' || st === 'قبل الالتحاق' || st === 'معلّق' || st === 'انتهى النشاط') return false;
             return feeOf(s, mk) - paidOf(s, mk) > 0.0005;
         }).map(function(mk){ return { mk:mk, rem:r3(feeOf(s, mk) - paidOf(s, mk)) }; });
     }
@@ -74620,6 +74623,7 @@ function printAugustList() {
             + '<div class="f3st"><span class="f3pill" style="background:' + g.bg + ';color:' + g.c + ';">' + g.ic + ' ' + esc(m.st) + '</span><b>' + f(m.fee) + ' د.ت</b></div></div>';
         var info = [];
         if(m.p && num(m.p.amount) > 0) info.push('<span class="f3ok">✅ دفع ' + f(m.p.amount) + (m.p.date ? ' — ' + esc(m.p.date) : '') + (m.st === 'تسبيق' ? ' • باقي ' + f(Math.max(0, m.fee - num(m.p.amount))) : '') + '</span>');
+        if(m.s.archived && m.s.archivedAt) info.unshift('<span class="f3chip" style="background:#eceff1;color:#546e7a;">⏸️ وقف ' + esc(String(m.s.archivedAt).slice(8, 10) + '/' + String(m.s.archivedAt).slice(5, 7)) + '</span>');
         m.D.list.forEach(function(x){ info.push('<span class="f3chip">' + x[0] + ' ' + x[1] + ' ' + f(x[2]) + '</span>'); });
         try{ var fpA = (financePayments || {})[m.s.id] || {}, nw = new Date(), cmk = nw.getFullYear() + '-' + String(nw.getMonth() + 1).padStart(2, '0'), MNa = ['جانفي','فيفري','مارس','أفريل','ماي','جوان','جويلية','أوت','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
             Object.keys(fpA).sort().forEach(function(k){ if(/^\d{4}-\d{2}$/.test(k) && k > cmk && k !== m.mk && num((fpA[k] || {}).amount) > 0) info.push('<span class="f3ok" style="background:#fff3e0;color:#e65100;">🟠 سبّق ' + MNa[parseInt(k.slice(5), 10) - 1] + ' ' + f(fpA[k].amount) + '</span>'); }); }catch(e){}   /* 23/12: التسبيق للأشهر الجاية يبان */
@@ -74686,12 +74690,13 @@ function printAugustList() {
             if(!s) return;
             var st = status(s, mk); if(st === 'قبل الالتحاق') return;
             var D = debts(s, mk, B), p = pay(s, mk), fee = feeOf(s, mk);
-            if(s.archived){ if(D.total > 0.0005) gone.push({ s:s, t:D.total }); }
-            else { if(p) k1 += num(p.amount); if(st === 'لم يدفع' || st === 'متأخر' || st === 'تسبيق') k2 += Math.max(0, fee - (p ? num(p.amount) : 0)); k3 += D.total; }
+            if(s.archived && D.total > 0.0005) gone.push({ s:s, t:D.total });   /* ديونو القديمة وحدها في «👋 منسحبين» */
+            if(st === 'معلّق' || st === 'انتهى النشاط') return;                  /* بعد التوقّف: ما يتحسبش و ما يظهرش */
+            if(p) k1 += num(p.amount); if(st === 'لم يدفع' || st === 'متأخر' || st === 'تسبيق') k2 += Math.max(0, fee - (p ? num(p.amount) : 0)); if(!s.archived) k3 += D.total;
             if(fl !== 'all' && (fl === 'مجاني' ? !(s.fin && s.fin.sys === 'مجاني') : st !== fl)) return;
             if(onlyOther && !(D.total > 0.0005)) return;
             if(qq && hay(s).indexOf(qq) === -1) return;
-            groups[grOf(st).k].push({ s:s, st:st, D:D, p:p, fee:fee, mk:mk });
+            groups[s.archived ? 'stop' : grOf(st).k].push({ s:s, st:st, D:D, p:p, fee:fee, mk:mk });   /* شهر التوقّف: الكارت في «⏸️ متوقّف» */
         });
         sT(E('f3K1'), f(k1) + ' د.ت'); sT(E('f3K2'), f(k2) + ' د.ت'); sT(E('f3K3'), f(k3) + ' د.ت');
         var gl = E('f3Gone'), gt = r3(gone.reduce(function(a, x){ return a + x.t; }, 0));
