@@ -97057,7 +97057,7 @@ function printAugustList() {
                 + '\n\n🍎 اللمجات:\n' + M.map(function(d){ return '▪️ ' + d.d + ': ' + (d.closed ? '🔒 مسكّرة' : 'الصباح ' + one(d, 'morning') + ' • العشية ' + one(d, 'evening')); }).join('\n')
                 + (o.body ? '\n\n' + o.body : '') + link;
         }
-        if(o.t === 'album') return '📸 ' + (o.lab || o.title || 'من أنشطتنا') + (o.ds ? ' • ' + o.ds : '') + (o.lab && o.title ? '\n' + o.title : '') + (o.dest === 'wa' ? '\n— روضة الملاك الصغير Petit Ange' : link);
+        if(o.t === 'album') return '📸 ' + (o.lab || o.title || 'من أنشطتنا') + (o.ds ? ' • ' + o.ds : '') + (o.lab && o.title ? '\n' + o.title : '') + (o.dest === 'wa' ? '\n— روضة الملاك الصغير Petit Ange' : link) + (noteDue(o.grp) ? '\n\n' + NOTE_TXT : '');
         return (TPL[o.t] || TPL.free).ic + ' ' + o.title + (o.chip ? '\n🗓️ ' + o.chip : '') + (o.body ? '\n\n' + o.body : '') + link;
     }
 
@@ -97092,8 +97092,15 @@ function printAugustList() {
         }
     }
     /* onDone كان كي المشاركة تكمل بالحقّ • bad('abort'|'tap'|'manual') كي لا */
+    /* 📵 23/12: مع أوّل ألبوم في كل قروب ← جملة «ممنوع النشر» (مرّة وحدة للقروب) • tah/_wa/note/{القروب} */
+    var NOTE_TXT = '📵 الصور و الفيديوهات خاصّة بأولياء القسم — ممنوع نشرها خارج القروب. شكراً على احترام خصوصية أطفالنا 🌸', NOTES = null;
+    function noteKey(g){ return String(g || '').replace(/[.#$\[\]\/]/g, '_') || '_'; }
+    function noteDue(g){ return !!g && g !== '@' && adm() && NOTES !== null && !NOTES[noteKey(g)]; }
+    function noteBind(){ if(NOTES !== null || !adm()) return; NOTES = {}; try{ db.ref(P + 'tah/_wa/note').on('value', function(s){ NOTES = s.val() || {}; }, function(){ NOTES = null; }); }catch(e){ NOTES = null; } }
+    function noteDone(g){ if(!g || g === '@') return; try{ NOTES[noteKey(g)] = Date.now(); db.ref(P + 'tah/_wa/note/' + noteKey(g)).set(Date.now()).catch(function(){}); }catch(e){} }
     function share(key, o, onDone, bad){
         var B = BLOB[key], txt = msgText(o), alb = o.t === 'album', files = [];
+        if(alb && noteDue(o.grp)){ try{ if(navigator.clipboard) navigator.clipboard.writeText(NOTE_TXT).catch(function(){}); }catch(e){} }
         var ext = function(b){ var t = (b && b.type) || ''; return /video\/webm/.test(t) ? '.webm' : /quicktime/.test(t) ? '.mov' : /video/.test(t) ? '.mp4' : /jpe?g/.test(t) ? '.jpg' : '.png'; };
         if(!alb){ try{ if(navigator.clipboard) navigator.clipboard.writeText(txt).catch(function(){}); }catch(e){} }
         try{ (B && B.blobs || []).forEach(function(b, i){ files.push(new File([b], 'petit-ange-' + (i + 1) + ext(b), { type:b.type || 'image/jpeg' })); }); }catch(e){ files = []; }
@@ -97145,6 +97152,12 @@ function printAugustList() {
         var s = Math.round(Math.min(W, H) * 0.2), m = Math.round(s * 0.14), cx = W - m - s / 2, cy = m + s / 2;
         c.save(); c.shadowColor = 'rgba(0,0,0,.28)'; c.shadowBlur = s * 0.08; c.beginPath(); c.arc(cx, cy, s / 2 + s * 0.045, 0, Math.PI * 2); c.fillStyle = '#fff'; c.fill(); c.restore();
         if(lg){ c.save(); c.beginPath(); c.arc(cx, cy, s / 2, 0, Math.PI * 2); c.clip(); c.drawImage(lg, cx - s / 2, cy - s / 2, s, s); c.restore(); }
+        /* 🛡️ 23/12 علامة الحماية: واضحة، في الركن اللوطاني على اليسار */
+        var wf = Math.max(13, Math.round(Math.min(W, H) * 0.042)), wt = '© Petit Ange — ممنوع النشر';
+        c.save(); c.font = '900 ' + wf + 'px ' + F; try{ c.direction = 'rtl'; }catch(e){}
+        var ww = c.measureText(wt).width + wf * 1.2, wh = wf * 1.7, wx = Math.round(Math.min(W, H) * 0.025), wy = H - wx - wh;
+        rr(c, wx, wy, ww, wh, wh / 2); c.fillStyle = 'rgba(0,0,0,.55)'; c.fill();
+        c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(wt, wx + ww / 2, wy + wh / 2 + wf * 0.06); c.restore();
         if(!lab && !ds) return;
         var f = Math.max(12, Math.round(s * 0.17)), f2 = Math.round(f * 0.72);
         c.font = '900 ' + f + 'px ' + F; var w1 = lab ? c.measureText(lab).width : 0; c.font = '800 ' + f2 + 'px ' + F; var w2 = ds ? c.measureText(ds).width : 0;
@@ -97392,10 +97405,11 @@ function printAugustList() {
         if(!s.done.length){ s.i = 0; return window.waSfX(); }
         var m = E('waTo'); if(m) m.remove(); SF = null; unpend(s); if(s.onAll) s.onAll(s.done);
     }
-    function sfOk(s){ if(SF !== s) SF = s; s.done.push(s.L[s.i].k); sfNext(); }
+    function sfOk(s){ if(SF !== s) SF = s; var g = s.L[s.i].k; if(s.o.t === 'album' && s.ask && noteDue(g)) noteDone(g); s.done.push(g); sfNext(); }
     window.waSfGo = function(){
         var s = SF; if(!s || s.busy) return; s.warn = ''; s.busy = 1;
-        share(s.key, s.o, function(){ s.busy = 0; sfOk(s); }, function(why){ s.busy = 0; if(SF !== s) return; s.ask = why === 'manual' ? 1 : 0; s.warn = why === 'manual' ? '📥 الصور تحمّلت. زيدهم في واتساب 📎 — تبعثو؟' : why === 'tap' ? 'اضغط مرّة أخرى 👇' : '⏳ ما تبعثش — عاود وقت تحبّ'; sfDraw(); });
+        noteBind(); var g = s.L[s.i] && s.L[s.i].k, nd = s.o.t === 'album' && noteDue(g);
+        share(s.key, Object.assign({}, s.o, { grp:g }), function(){ s.busy = 0; if(nd){ noteDone(g); toast('📵 تبعثت جملة «ممنوع النشر» مع الصور — كان ما طلعتش، راهي منسوخة: الصقها', '#455a64'); } sfOk(s); }, function(why){ s.busy = 0; if(SF !== s) return; s.ask = why === 'manual' ? 1 : 0; s.warn = why === 'manual' ? '📥 الصور تحمّلت. زيدهم في واتساب 📎 — تبعثو؟' : why === 'tap' ? 'اضغط مرّة أخرى 👇' : '⏳ ما تبعثش — عاود وقت تحبّ'; sfDraw(); });
     };
     window.waSfYes = function(){ if(SF) sfOk(SF); };
     window.waSfNo = function(){ if(SF){ SF.ask = 0; SF.warn = ''; sfDraw(); } };
