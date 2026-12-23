@@ -96824,14 +96824,17 @@ function printAugustList() {
 </script>
 <!-- ══ 📒 «إعدادي اليومي» (الإعداد البيداغوجي): الأنيسة تحضّر نهار ولا أسبوع • بنك نشاطات • A4 بتصميم كل قسم (حبر قليل) • سطر «اليوم تعلّمنا» في تقرير الوليّ • المسؤولة و الإدارة تشوف و تطبع برك ══ -->
 <!-- ✨ للفريق: 📒 «الإعداد اليومي»: كل أنيسة تعمّر قسمها برك، تنجّم تعمّر الأيّام القديمة، و «📅 من – إلى» تورّيك الفترة الكلّ و الناقص -->
+<!-- ✨ للفريق: 📒 ورقة «الإعداد اليومي» الجديدة: التوقيت، المرجع، ملاحظة قدّام كل نشاط (🌟 نجح / 🌱 يتعاود) + 🔁 نشاطات كل يوم تطلع وحدها -->
 <!-- ✨ للإدارة: 📒 الإعداد اليومي: إعلام كي يتعمّر نهار قديم، قدّاش ناقص كل قسم في فترة، و 🔑 تسليم قسم وقتياً لأنيسة أخرى -->
 <script>
 (function(){
     if(window._prepV1) return;
     window._prepV1 = 1;
-    /* tah/_prep/{D}/{ck}      { by, uid, at, a:{id:{t,n,m,r,g,s,w,j,p,pub,x,o}}, ob:{ok,ha,nx} }
+    /* tah/_prep/{D}/{ck}      { by, uid, at, a:{id:{t,n,h,m,r,g,s,w,j,p,pub,x,o,v,e,rt}}, ob:{ok,ha,nx} (قديم) }
          t نوع • n النشاط • m المدّة • r المرجع • g الأهداف • s التمشّي (سطر = مرحلة) • w الوسائل • j الجذاذة • p سطر الوليّ • pub يبان للوليّ • x ما تعملش • o الترتيب
-       tah/_prepW/{الإثنين}/{ck}  محور الأسبوع
+         h البداية (08:30) • v الملاحظة ok نجح / re يتعاود • e سطر الملاحظة • rt نشاط كل يوم (ما يتحسبش نهار معمّر) • r فارغ = عنوان المشروع
+       tah/_prepR/{ck}/{id}     نشاطات كل يوم • tah/_prepCfg/{ck}/tm = 1 البداية برك في الورقة
+       tah/_prepW/{الإثنين}/{ck}  عنوان المشروع
        tah/_prepB/{ck}/{id}     بنك النشاطات (متاع القسم)
        tah/_prepDel/{ck}        { c, u, n, a, b, by, at } قسم مسلّم وقتياً لأنيسة أخرى (الإدارة)
        tah/_prepPend/{uid}/{ck}/{D}  تعمير قديم مازال ما تعلمش → tah/_prepLog/{id} { u, n, c, at, D:{D:k}, seen } + adminNotifs
@@ -96839,7 +96842,7 @@ function printAugustList() {
        dailyReports/{D}/{cid}/learn   «اليوم تعلّمنا» (يتزاد وحدو كيف «club») */
     var P = 'GestionPetitAnge/', T = P + 'tah/';
     var DN = ['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'], MN = ['جانفي','فيفري','مارس','أفريل','ماي','جوان','جويلية','أوت','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
-    var TYPES = ['لغوي','رياضي منطقي','حسّي حركي','فنّي','علمي','اكتشاف','موسيقي','اجتماعي'];
+    var TYPES = ['الاستقبال','التواصل','تواصل أخلاقي','اللمجة','لغوي','رياضي منطقي','حسّي حركي','فنّي','علمي','اكتشاف','موسيقي','اجتماعي'];
     var K = {
         3:{ ch:'sunBaby', c1:'#E08600', c2:'#D6337F', ink:'#9A3412', cls:'قسم 3 سنوات', nm:'أشعّة النور' },
         4:{ ch:'star', c1:'#3949AB', c2:'#0097A7', ink:'#283593', cls:'القسم التمهيدي – 4 سنوات', nm:'النجوم اللامعة' },
@@ -96891,13 +96894,25 @@ function printAugustList() {
     function nextWork(i){ var n = 0; do{ i = addD(i, 1); }while(off(i) && n++ < 40); return i; }
 
     /* ── المعطيات ── */
-    var D = {}, W = {}, B = {}, ATT = {}, on = {}, who = '', ROS = {}, DEL = {}, PEND = {}, LOG = {}, RG = null;
+    var D = {}, W = {}, B = {}, ATT = {}, on = {}, who = '', ROS = {}, DEL = {}, PEND = {}, LOG = {}, RG = null, R0 = {}, CFG = {}, OLD3 = 0;
     function watch(p, f){ if(on[p]) return; on[p] = 1; db.ref(p).on('value', function(s){ f(s.val()); redraw(); }, function(){ delete on[p]; }); }
     function wDay(i){ watch(T + '_prep/' + i, function(v){ D[i] = v || {}; }); }
     function wWeek(mon){ for(var n = 0; n < 5; n++) wDay(addD(mon, n)); watch(T + '_prepW/' + mon, function(v){ W[mon] = v || {}; }); }
-    function wBank(c){ var k = ck(c); watch(T + '_prepB/' + k, function(v){ B[k] = v || {}; }); }
+    function wBank(c){ var k = ck(c); watch(T + '_prepB/' + k, function(v){ B[k] = v || {}; }); watch(T + '_prepR/' + k, function(v){ R0[k] = v || {}; }); watch(T + '_prepCfg/' + k, function(v){ CFG[k] = v || {}; }); }
+    /* الوقت: اللي عندو بداية يترتّب بيها، و البقيّة تتحسب وحدها من المدّة */
+    function mn(h){ var m = /^(\d{1,2}):(\d{2})$/.exec(h || ''); return m ? +m[1] * 60 + +m[2] : null; }
+    function hh(n){ return n == null ? '' : pad(Math.floor(n / 60) % 24) + ':' + pad(n % 60); }
+    function byT(x, y){ var a = mn(x.h), c = mn(y.h); if(a != null && c != null && a !== c) return a - c; if((a == null) !== (c == null)) return a == null ? 1 : -1; return (x.o || 0) - (y.o || 0); }
+    function times(L){ var cur = null; return L.map(function(x){ var p = cur, a = mn(x.h); if(a == null) a = cur; var e = a != null && +x.m ? a + +x.m : null; cur = e; return { a:hh(a), b:hh(e), bad:p != null && mn(x.h) != null && mn(x.h) < p }; }); }
+    /* أوّل بلاصة فارغة في النهار (ربع ساعة على الأقلّ) */
+    function gap(L){ var Z = L.filter(function(x){ return mn(x.h) != null; }), cur = null; for(var i = 0; i < Z.length; i++){ var a = mn(Z[i].h); if(cur != null && a - cur >= 15) break; cur = Math.max(cur || 0, a + (+Z[i].m || 0)); } return hh(cur); }
+    function rout(c){ var a = R0[ck(c)] || {}; return Object.keys(a).map(function(k){ return Object.assign({ id:k }, a[k]); }).filter(function(x){ return x.n; }).sort(byT); }
+    function real(i, c){ return acts(i, c).filter(function(x){ return !x.rt; }); }
+    var CPF = ['t','n','h','m','r','g','s','w','j','p'];
+    /* أوّل نشاط في النهار يجيب معاه «نشاطات كل يوم» (نسخة: كي تتبدّل من بعد، الأيّام القديمة ما تتمسّش) */
+    function seedR(i, c, u){ if(acts(i, c).length) return; rout(c).forEach(function(x, n){ var o = { rt:1, pub:false, o:Date.now() - 1000 + n }; CPF.forEach(function(k){ if(x[k]) o[k] = x[k]; }); u[T + '_prep/' + i + '/' + ck(c) + '/a/' + nid() + 'r' + n] = o; }); }
     function rec(i, c){ return (D[i] || {})[ck(c)] || {}; }
-    function acts(i, c){ var a = rec(i, c).a || {}; return Object.keys(a).map(function(k){ var x = Object.assign({ id:k }, a[k]); return x; }).filter(function(x){ return x.n; }).sort(function(x, y){ return (x.o || 0) - (y.o || 0); }); }
+    function acts(i, c){ var a = rec(i, c).a || {}; return Object.keys(a).map(function(k){ var x = Object.assign({ id:k }, a[k]); return x; }).filter(function(x){ return x.n; }).sort(byT); }
     function mah(i, c){ return (W[mondayOf(i)] || {})[ck(c)] || ''; }
     function inY(i){ var y = yB(); return i >= y.a && i <= y.b; }
     function canCls(c){ return role() === 'anissa' && (own().indexOf(c) !== -1 || myDel().indexOf(c) !== -1); }
@@ -96931,7 +96946,7 @@ function printAugustList() {
     function pend(i, c, k, u){ var p = ((PEND[ck(c)] || {})[i] || {}).k; u[T + '_prepPend/' + uid() + '/' + ck(c) + '/' + i] = { k:p === 'a' && k !== 'd' ? 'a' : k, at:Date.now(), c:c }; }
     function wr(i, u, k){
         var c = V.c, b = T + '_prep/' + i + '/' + ck(c) + '/', r = rec(i, c); touch(i, c, u);
-        if(i < today()){ if(k === 'a' && !r.lt && !acts(i, c).length) u[b + 'lt'] = Date.now(); else if(!r.lt) u[b + 'le'] = Date.now(); if(k === 'a' && acts(i, c).length && ((PEND[ck(c)] || {})[i] || {}).k !== 'a') k = 'e'; pend(i, c, k, u); }
+        if(i < today()){ if(k === 'a' && !r.lt && !real(i, c).length) u[b + 'lt'] = Date.now(); else if(!r.lt) u[b + 'le'] = Date.now(); if(k === 'a' && real(i, c).length && ((PEND[ck(c)] || {})[i] || {}).k !== 'a') k = 'e'; pend(i, c, k, u); }
         return db.ref().update(u);
     }
     function dS(i){ var d = dOf(i); return d.getDate() + ' ' + MN[d.getMonth()]; }
@@ -96941,7 +96956,7 @@ function printAugustList() {
     }
     function logTxt(x){
         var G = { a:[], e:[], d:[], m:[] }; Object.keys(x.D || {}).forEach(function(i){ (G[x.D[i]] || G.e).push(i); });
-        return [['a','عمّرت'],['e','بدّلت في'],['d','حذفت من']].map(function(k){ var L = G[k[0]]; return L.length ? k[1] + ' ' + (L.length === 1 ? 'نهار ' : L.length === 2 ? 'نهارين: ' : L.length + (L.length < 11 ? ' أيّام: ' : ' نهار: ')) + dLst(L) : ''; }).concat(G.m.length ? 'محور أسبوع ' + G.m.sort().map(dS).join('، ') : '').filter(Boolean).join(' — ');
+        return [['a','عمّرت'],['e','بدّلت في'],['d','حذفت من']].map(function(k){ var L = G[k[0]]; return L.length ? k[1] + ' ' + (L.length === 1 ? 'نهار ' : L.length === 2 ? 'نهارين: ' : L.length + (L.length < 11 ? ' أيّام: ' : ' نهار: ')) + dLst(L) : ''; }).concat(G.m.length ? 'عنوان المشروع، أسبوع ' + G.m.sort().map(dS).join('، ') : '').filter(Boolean).join(' — ');
     }
     /* إعلام واحد مجموع: كي تسكّر الشاشة ولا بعد دقيقة و نصف بلا كتيبة */
     var FLS = 0;
@@ -96978,9 +96993,12 @@ function printAugustList() {
         V = { c:L[0], d:d, mode:'d', v:r === 'anissa' ? 'day' : 'all', per:perGet() };
         load(); draw();
     };
-    function load(){ var t = today(); base(); if(V && V.mode === 'p'){ var pr = perAB(); wRange(pr.a, pr.b); mine().forEach(wBank); return; } wDay(t); wDay(nextWork(t)); if(V){ wWeek(mondayOf(V.d)); wDay(V.d); mine().forEach(wBank); if(V.d <= t) watch(P + 'attendance/' + V.d, (function(i){ return function(v){ ATT[i] = v || {}; }; })(V.d)); } }
+    /* الأسابيع الثلاثة اللي فاتت: باش نلقاو «🌱 يتعاود» */
+    function past3(){ if(OLD3 || role() !== 'anissa') return; OLD3 = 1; db.ref(T + '_prep').orderByKey().startAt(addD(today(), -21)).endAt(addD(today(), -1)).once('value').then(function(s){ var v = s.val() || {}; Object.keys(v).forEach(function(i){ if(!D[i]) D[i] = v[i]; }); redraw(); }, function(){ OLD3 = 0; }); }
+    function again(c, i){ var last = {}; Object.keys(D).sort().forEach(function(d){ acts(d, c).forEach(function(x){ if(!x.rt) last[norm(x.n)] = { d:d, x:x }; }); }); return Object.keys(last).map(function(k){ return last[k]; }).filter(function(z){ return z.x.v === 're' && z.d < i; }).slice(-4); }
+    function load(){ var t = today(); base(); past3(); if(V && V.mode === 'p'){ var pr = perAB(); wRange(pr.a, pr.b); mine().forEach(wBank); return; } wDay(t); wDay(nextWork(t)); if(V){ wWeek(mondayOf(V.d)); for(var q0 = 1; q0 < 5; q0++) (function(m){ watch(T + '_prepW/' + m, function(v){ W[m] = v || {}; }); })(addD(mondayOf(V.d), 7 * q0)); wDay(V.d); mine().forEach(wBank); if(V.d <= t) watch(P + 'attendance/' + V.d, (function(i){ return function(v){ ATT[i] = v || {}; }; })(V.d)); } }
     window.prepClose = function(){ if(V && V.v === 'edit' && dirty() && !confirm('ما سجّلتش النشاط. تخرج؟')) return; V = null; var x = E('prA'); if(x) x.remove(); try{ flush(1); }catch(e){} };
-    window.prepBack = function(){ if(!V) return; if(V.v === 'edit'){ if(dirty() && !confirm('ما سجّلتش النشاط. ترجع؟')) return; V.v = 'day'; V.f = null; if(V.pb && !acts(V.d, V.c).length){ V.mode = 'p'; V.pb = 0; load(); } return draw(); } if(V.pb && V.mode === 'd' && V.v === 'day'){ V.mode = 'p'; V.pb = 0; load(); return draw(); } if(V.v === 'day' && role() !== 'anissa'){ V.v = 'all'; if(V.mode === 'w') V.mode = 'd'; return draw(); } window.prepClose(); };
+    window.prepBack = function(){ if(!V) return; if(V.v === 'rt'){ V.v = 'day'; V.top = 1; return draw(); } if(V.v === 'edit'){ if(dirty() && !confirm('ما سجّلتش النشاط. ترجع؟')) return; if(V.rt){ V.rt = 0; V.f = null; V.v = 'rt'; return draw(); } V.v = 'day'; V.f = null; if(V.pb && !real(V.d, V.c).length){ V.mode = 'p'; V.pb = 0; load(); } return draw(); } if(V.pb && V.mode === 'd' && V.v === 'day'){ V.mode = 'p'; V.pb = 0; load(); return draw(); } if(V.v === 'day' && role() !== 'anissa'){ V.v = 'all'; if(V.mode === 'w') V.mode = 'd'; return draw(); } window.prepClose(); };
     function redraw(){
         if(!V || !E('prA') || V.v === 'edit') return; if(E('prSh')){ if(CP) cpDraw(); return; }
         if(typing()){ if(document.activeElement.type === 'date') perList(); return; } draw();
@@ -96994,37 +97012,56 @@ function printAugustList() {
         x.style.background = { 3:'#FFF8EC', 4:'#EEF0FA', 5:'#EEF6FE' }[age(V.c)];
         x.style.setProperty('--c1', k.c1); x.style.setProperty('--c2', k.c2); x.style.setProperty('--ink', k.ink);
         var ms = ''; try{ ms = window.thMascot ? window.thMascot(V.c, 'happy', 40) : ''; }catch(e){}
-        var ti = V.v === 'all' ? '📒 الإعداد اليومي' : V.v === 'edit' ? (V.f.id ? '✏️ نشاط' : '➕ نشاط جديد') : canCls(V.c) && own().indexOf(V.c) !== -1 ? '📒 إعدادي اليومي' : '📒 ' + esc(nick(V.c));
-        var su = V.mode === 'p' && V.v !== 'edit' ? perLb() : V.v === 'all' ? dL(V.d) : V.v === 'edit' ? dL(V.d) : (mah(V.d, V.c) ? 'محور الأسبوع: ' + esc(mah(V.d, V.c)) : esc(nick(V.c)));
+        var ti = V.v === 'all' ? '📒 الإعداد اليومي' : V.v === 'rt' || V.rt ? '🔁 نشاطات كل يوم' : V.v === 'edit' ? (V.f.id ? '✏️ نشاط' : '➕ نشاط جديد') : canCls(V.c) && own().indexOf(V.c) !== -1 ? '📒 إعدادي اليومي' : '📒 ' + esc(nick(V.c));
+        var su = V.mode === 'p' && V.v !== 'edit' ? perLb() : V.v === 'all' ? dL(V.d) : V.v === 'rt' || V.rt ? esc(nick(V.c)) : V.v === 'edit' ? dL(V.d) : (mah(V.d, V.c) ? 'عنوان المشروع: ' + esc(mah(V.d, V.c)) : esc(nick(V.c)));
         x.innerHTML = '<div class="hd" style="background:linear-gradient(120deg,' + k.c1 + ',' + k.c2 + ');"><div><span onclick="prepBack()" style="font-size:30px;line-height:1;cursor:pointer;padding:0 4px;">›</span><div style="flex:1;min-width:0;"><div style="font-size:22px;font-weight:800;line-height:1.3;">' + ti + '</div><div style="font-size:14px;">' + su + '</div></div>'
-            + (ms ? '<div style="background:#fff;border-radius:15px;padding:4px 7px;">' + ms + '</div>' : '') + '</div></div><div class="pw">' + (V.v === 'all' ? allHTML() : V.v === 'edit' ? editHTML() : V.mode === 'w' ? weekHTML() : V.mode === 'p' ? perHTML() : dayHTML()) + '</div>';
+            + (ms ? '<div style="background:#fff;border-radius:15px;padding:4px 7px;">' + ms + '</div>' : '') + '</div></div><div class="pw">' + (V.v === 'all' ? allHTML() : V.v === 'rt' ? rtHTML() : V.v === 'edit' ? editHTML() : V.mode === 'w' ? weekHTML() : V.mode === 'p' ? perHTML() : dayHTML()) + '</div>';
         x.scrollTop = V.top ? 0 : sc; V.top = 0;
     }
     function days(){
         var mon = mondayOf(V.d), h = '<div style="display:flex;gap:5px;align-items:center;margin-bottom:11px;"><span onclick="prepWk(-1)" style="font-size:26px;padding:0 5px;cursor:pointer;color:var(--c1);">›</span>';
-        for(var n = 0; n < 5; n++){ var i = addD(mon, n), o = off(i), a = acts(i, V.c).length, me1 = i === V.d; h += '<div onclick="prepDay(\'' + i + '\')" style="flex:1;text-align:center;border-radius:14px;padding:5px 0;background:' + (me1 ? 'var(--c1)' : '#fff') + ';color:' + (me1 ? '#fff' : o ? '#bbb' : '#555') + ';font-size:12.5px;line-height:1.35;cursor:pointer;' + (i === today() && !me1 ? 'box-shadow:0 0 0 2px var(--c2);' : '') + '">' + DN[dOf(i).getDay()] + '<br><b style="font-size:18px;">' + dOf(i).getDate() + '</b><br>' + (o ? '🏖️' : a ? '✅ ' + a : '➖') + '</div>'; }
+        for(var n = 0; n < 5; n++){ var i = addD(mon, n), o = off(i), a = real(i, V.c).length, me1 = i === V.d; h += '<div onclick="prepDay(\'' + i + '\')" style="flex:1;text-align:center;border-radius:14px;padding:5px 0;background:' + (me1 ? 'var(--c1)' : '#fff') + ';color:' + (me1 ? '#fff' : o ? '#bbb' : '#555') + ';font-size:12.5px;line-height:1.35;cursor:pointer;' + (i === today() && !me1 ? 'box-shadow:0 0 0 2px var(--c2);' : '') + '">' + DN[dOf(i).getDay()] + '<br><b style="font-size:18px;">' + dOf(i).getDate() + '</b><br>' + (o ? '🏖️' : a ? '✅ ' + a : '➖') + '</div>'; }
         return h + '<span onclick="prepWk(1)" style="font-size:26px;padding:0 5px;cursor:pointer;color:var(--c1);">‹</span></div>';
     }
     function clsBar(){ var L = mine(); return L.length < 2 ? '' : '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">' + L.map(function(c, n){ return '<span class="ch' + (c === V.c ? ' on' : '') + '" onclick="prepCls(' + n + ')">' + (role() === 'anissa' ? (own().indexOf(c) !== -1 ? '✍️ ' : myDel().indexOf(c) !== -1 ? '🔑 ' : '👁️ ') : '') + esc(nick(c)) + '</span>'; }).join('') + '</div>' + (role() !== 'anissa' || own().indexOf(V.c) !== -1 ? '' : '<div style="font-size:13.5px;border-radius:13px;padding:8px 12px;margin:-2px 0 11px;' + (dele(V.c) && dele(V.c).u === uid() ? 'background:#FFF8E1;color:#8d6e00;">🔑 الإدارة سلّمتك القسم هذا من ' + dS(dele(V.c).a) + ' لـ ' + dS(dele(V.c).b) + '.' : 'background:#fff;color:#666;">👁️ تشوف برك — كل أنيسة تعمّر قسمها.') + '</div>'); }
     function tabs(){ var b = function(m, t){ var o = V.mode === m; return btn(t, "prepMode('" + m + "')", o ? 'var(--c1)' : '#fff', o ? '#fff' : 'var(--c1)', 'flex:1;padding:8px;'); }; return '<div style="display:flex;gap:4px;background:#fff;border-radius:16px;padding:4px;margin-bottom:11px;">' + b('d', 'نهار') + (V.v === 'all' ? '' : b('w', 'الأسبوع')) + b('p', '📅 من – إلى') + '</div>'; }
-    function actCard(x, i, n){
-        var ed = canEdit(i, V.c), c = n % 2 ? 'var(--c2)' : 'var(--c1)';
-        return '<div class="cd" onclick="prepAct(\'' + i + '\',' + q(x.id) + ')" style="border-right:5px solid ' + c + ';display:flex;gap:12px;align-items:center;cursor:pointer;' + (x.x ? 'opacity:.55;' : '') + '"><div style="text-align:center;min-width:42px;"><b style="font-size:23px;font-weight:800;color:' + c + ';line-height:1.1;">' + esc(x.m || '—') + '</b><div style="font-size:11px;color:#888;">دقيقة</div></div>'
-            + '<div style="flex:1;min-width:0;"><span style="display:inline-block;font-size:12.5px;font-weight:700;color:' + c + ';border:1.3px solid ' + c + ';border-radius:20px;padding:0 9px;">' + esc(x.t || 'نشاط') + '</span>' + (x.x ? ' <span style="font-size:12px;color:#c62828;font-weight:700;">ما تعملش</span>' : '') + '<div style="font-size:16.5px;font-weight:700;margin-top:3px;' + (x.x ? 'text-decoration:line-through;' : '') + '">' + esc(x.n) + '</div>' + (x.g ? '<div style="font-size:13px;color:#777;line-height:1.5;">🎯 ' + esc(x.g) + '</div>' : '') + '</div>'
+    var NV = { ok:['🌟','نجح','#2e7d32'], re:['🌱','يتعاود','#e65100'] };
+    function actCard(x, i, n, tm, vr){
+        var ed = !vr && canEdit(i, V.c), c = n % 2 ? 'var(--c2)' : 'var(--c1)', nw = ed && V.mode === 'd' && i <= today(), t = tm || {};
+        var h = '<div class="cd" style="border-right:5px solid ' + c + ';' + (x.x || vr ? 'opacity:.6;' : '') + '"><div onclick="' + (vr ? 'prepRt()' : 'prepAct(\'' + i + '\',' + q(x.id) + ')') + '" style="display:flex;gap:11px;align-items:center;cursor:pointer;"><div style="text-align:center;min-width:48px;line-height:1.25;">' + (t.a ? '<b style="font-size:17px;font-weight:800;color:' + (t.bad ? '#c62828' : c) + ';">' + t.a + '</b><div style="font-size:12.5px;color:#888;">' + (t.b || '&nbsp;') + '</div>' : '<b style="font-size:21px;font-weight:800;color:' + c + ';">' + esc(x.m || '—') + '</b><div style="font-size:11px;color:#888;">دقيقة</div>') + '</div>'
+            + '<div style="flex:1;min-width:0;"><span style="display:inline-block;font-size:12.5px;font-weight:700;color:' + c + ';border:1.3px solid ' + c + ';border-radius:20px;padding:0 9px;">' + (x.rt || vr ? '🔁 ' : '') + esc(x.t || 'نشاط') + '</span>' + (x.x ? ' <span style="font-size:12px;color:#c62828;font-weight:700;">ما تعملش</span>' : '') + (x.n !== x.t ? '<div style="font-size:16.5px;font-weight:700;margin-top:3px;' + (x.x ? 'text-decoration:line-through;' : '') + '">' + esc(x.n) + '</div>' : '') + (x.g ? '<div style="font-size:13px;color:#777;line-height:1.5;">🎯 ' + esc(x.g) + '</div>' : '') + '</div>'
             + '<span style="font-size:20px;color:#999;padding:4px 6px;">' + (ed ? '⋮' : '‹') + '</span></div>';
+        if(nw && !x.x){
+            h += '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px;border-top:1px dashed #e3e5f0;padding-top:8px;">' + ['ok','re'].map(function(k){ var on1 = x.v === k; return '<span onclick="prepN(\'' + i + '\',' + q(x.id) + ',\'' + k + '\')" style="cursor:pointer;border-radius:20px;padding:3px 12px;font-size:13.5px;font-weight:700;border:1.4px solid ' + NV[k][2] + ';' + (on1 ? 'background:' + NV[k][2] + ';color:#fff;' : 'color:' + NV[k][2] + ';') + '">' + NV[k][0] + ' ' + NV[k][1] + '</span>'; }).join('')
+                + (x.v || x.e || V.ne === x.id ? '' : '<span onclick="prepNE(' + q(x.id) + ')" style="cursor:pointer;font-size:13.5px;color:#777;font-weight:700;padding:3px 6px;">✍️ ملاحظة</span>') + '</div>'
+                + (x.v || x.e || V.ne === x.id ? '<input maxlength="120" value="' + esc(x.e || '') + '" placeholder="ملاحظة (اختياري): التعثّر في سورة «الكافرون»" onchange="prepE(\'' + i + '\',' + q(x.id) + ',this.value)" style="margin-top:7px;padding:7px 11px;">' : '');
+        } else if(x.v || x.e) h += '<div style="margin-top:7px;border-top:1px dashed #e3e5f0;padding-top:6px;font-size:14px;color:#555;">' + (x.v ? '<b style="color:' + NV[x.v][2] + ';">' + NV[x.v][0] + ' ' + NV[x.v][1] + '</b> ' : '📝 ') + esc(x.e || '') + '</div>';
+        return h + '</div>';
     }
+    /* 🧭 عنوان المشروع: مرّة وحدة، و يدوم أسبوع حتى أربعة */
+    function span(mon, c){ var t = mah(mon, c), n = 1; if(!t) return 1; while(n < 4 && mah(addD(mon, 7 * n), c) === t) n++; return n; }
+    function prj(i){ var m = mondayOf(i), n = span(m, V.c), t = mah(i, V.c); return '<div class="lb">🧭 عنوان المشروع</div><input id="prMah" maxlength="60" value="' + esc(t) + '" placeholder="مثلاً: النظافة" onchange="prepMah(this.value)">' + (t ? '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:7px;font-size:14px;color:#666;">يدوم: ' + ['أسبوع','أسبوعين','3 أسابيع','4 أسابيع'].map(function(z, k){ return '<span class="ch' + (k + 1 === n ? ' on' : '') + '" onclick="prepMW(' + (k + 1) + ')" style="padding:3px 11px;font-size:13.5px;">' + z + '</span>'; }).join('') + '</div>' : ''); }
+    /* 🔁 نشاطات كل يوم */
+    function rtHTML(){
+        var L = rout(V.c), tm = times(L), can = canCls(V.c);
+        return '<div class="cd" style="font-size:14.5px;color:#555;line-height:1.8;">تكتبهم مرّة وحدة، و يطلعو وحدهم مع أوّل نشاط تزيدو في كل نهار. الأيّام اللي تعمّرت قبل ما تتبدّلش.</div>'
+            + L.map(function(x, n){ var c = n % 2 ? 'var(--c2)' : 'var(--c1)'; return '<div class="cd" onclick="' + (can ? 'prepRE(' + q(x.id) + ')' : '') + '" style="border-right:5px solid ' + c + ';display:flex;gap:11px;align-items:center;cursor:pointer;"><div style="text-align:center;min-width:48px;line-height:1.25;"><b style="font-size:17px;font-weight:800;color:' + c + ';">' + (tm[n].a || '—') + '</b><div style="font-size:12.5px;color:#888;">' + (tm[n].b || (x.m ? esc(x.m) + ' دق' : '')) + '</div></div><div style="flex:1;min-width:0;"><b style="font-weight:700;font-size:16.5px;">' + esc(x.n) + '</b>' + (x.g ? '<div style="font-size:13px;color:#777;">🎯 ' + esc(x.g) + '</div>' : '') + '</div><span style="font-size:18px;color:#999;">' + (can ? '✏️' : '') + '</span></div>'; }).join('')
+            + (can ? btn('➕ زيد نشاط يومي', 'prepRE(\'\')', '#fff', 'var(--c1)', 'width:100%;border:2px dashed var(--c1);') : '');
+    }
+    function wOb(ob){ return [['ok','ما نجح في الحصّة'],['ha','صعوبات وكيف نتجاوزها'],['nx','للحصّة القادمة']].filter(function(f){ return ob && ob[f[0]]; }).map(function(f){ return [f[1], ob[f[0]]]; }); }
     function dayHTML(){
         var i = V.d, L = acts(i, V.c), o = off(i), ed = canEdit(i, V.c), r = rec(i, V.c), A = ATT[i], c = cnt(V.c, i, A), h = clsBar() + tabs() + days();
         if(o) return h + '<div class="cd" style="text-align:center;padding:26px;font-weight:700;color:#b78103;">🏖️ ' + esc(o) + '</div>';
         h += '<div style="font-size:14px;color:#666;margin:0 4px 9px;">👦 ' + (c.any ? c.pb + ' / ' : '') + c.b + ' &nbsp; 👧 ' + (c.any ? c.pg + ' / ' : '') + c.g + ' <span style="color:#999;">' + (c.any ? '(الحاضرين / المسجّلين)' : '(المسجّلين — الحاضرين يجيو من الحضور)') + '</span></div>';
-        if(!L.length) h += '<div class="cd" style="text-align:center;padding:24px;color:#888;">' + (ed ? (i < today() ? 'النهار هذا فارغ — تنجّم تعمّرو توّا' : 'مازال ما حضّرتش النهار هذا') : i < today() ? 'ما تحضّرش' : 'مازال ما تحضّرش') + '</div>';
-        h += L.map(function(x, n){ return actCard(x, i, n); }).join('');
-        if(ed) h += btn('➕ زيد نشاط', "prepNew('" + i + "')", '#fff', 'var(--c1)', 'width:100%;border:2px dashed var(--c1);') + '<div style="height:10px;"></div>';
-        if(ed) h += '<div class="lb">🧭 محور الأسبوع</div><input id="prMah" maxlength="60" value="' + esc(mah(i, V.c)) + '" placeholder="مثلاً: الشتاء من حولي" onchange="prepMah(this.value)">';
-        if(L.length){
-            var ob = r.ob || {}, F = [['ok','🌟 ما نجح في الحصّة'],['ha','🧗 صعوبات وكيف نتجاوزها'],['nx','➡️ للحصّة القادمة']], can = ed && i <= today();
-            if(can || ob.ok || ob.ha || ob.nx) h += '<div class="cd" style="margin-top:12px;"><b style="color:var(--ink);font-weight:800;">📝 الملاحظات والتقييم</b>' + (can ? '<div style="font-size:12.5px;color:#888;">آخر النهار، بعد النشاطات</div>' : '') + F.map(function(f){ return '<div class="lb">' + f[1] + '</div>' + (can ? '<textarea rows="2" maxlength="220" onchange="prepOb(\'' + f[0] + '\',this.value)">' + esc(ob[f[0]] || '') + '</textarea>' : '<div style="white-space:pre-wrap;">' + (esc(ob[f[0]]) || '—') + '</div>'); }).join('') + '</div>';
-        }
+        if(!L.length && !(ed && rout(V.c).length)) h += '<div class="cd" style="text-align:center;padding:24px;color:#888;">' + (ed ? (i < today() ? 'النهار هذا فارغ — تنجّم تعمّرو توّا' : 'مازال ما حضّرتش النهار هذا') : i < today() ? 'ما تحضّرش' : 'مازال ما تحضّرش') + '</div>';
+        var tm = times(L), RT = rout(V.c); if(!L.length && ed && RT.length){ var t0 = times(RT); h += '<div style="font-size:13.5px;color:#777;margin:0 4px 7px;">🔁 هاذم يطلعو وحدهم مع أوّل نشاط:</div>' + RT.map(function(x, n){ return actCard(x, i, n, t0[n], 1); }).join(''); }
+        h += L.map(function(x, n){ return actCard(x, i, n, tm[n]); }).join('');
+        if(ed && tm.some(function(z){ return z.bad; })) h += '<div class="cd" style="background:#fff3e0;color:#e65100;font-weight:700;display:flex;align-items:center;gap:9px;"><span style="flex:1;">⚠️ فما أوقات داخلة في بعضها</span>' + btn('🕘 رتّبهم', "prepFix('" + i + "')", '#e65100', '#fff', 'padding:7px 13px;font-size:14.5px;') + '</div>';
+        if(ed){ var ag = again(V.c, i).filter(function(z){ return !L.some(function(x){ return norm(x.n) === norm(z.x.n); }); }); if(ag.length && i >= today()) h += '<div class="cd" style="background:#F1F8E9;"><b style="font-weight:800;color:#33691e;">🌱 يتعاودو</b>' + ag.map(function(z){ return '<div style="display:flex;align-items:center;gap:8px;margin-top:7px;"><div style="flex:1;min-width:0;font-size:14.5px;"><b style="font-weight:700;">' + esc(z.x.n) + '</b> <span style="color:#888;font-size:12.5px;">' + dS(z.d) + '</span>' + (z.x.e ? '<div style="font-size:13px;color:#777;">' + esc(z.x.e) + '</div>' : '') + '</div>' + btn('➕ حطّو هوني', "prepAg('" + z.d + "'," + q(z.x.id) + ",'" + i + "')", '#558b2f', '#fff', 'padding:7px 12px;font-size:14px;') + '</div>'; }).join('') + '</div>'; }
+        if(ed) h += btn('➕ زيد نشاط', "prepNew('" + i + "')", '#fff', 'var(--c1)', 'width:100%;border:2px dashed var(--c1);') + '<div style="display:flex;gap:8px;margin:9px 0 4px;">' + btn('🔁 نشاطات كل يوم' + (RT.length ? ' (' + RT.length + ')' : ''), 'prepRt()', '#fff', 'var(--ink)', 'flex:1;padding:9px;font-size:15px;') + (L.length && RT.length && !L.some(function(x){ return x.rt; }) ? btn('➕ حطّهم هوني', "prepRAdd('" + i + "')", '#fff', 'var(--c2)', 'flex:1;padding:9px;font-size:15px;') : '') + '</div>';
+        if(ed) h += prj(i);
+        var ob = wOb(r.ob); if(ob.length) h += '<div class="cd" style="margin-top:12px;"><b style="color:var(--ink);font-weight:800;">📝 ملاحظات النهار</b>' + ob.map(function(f){ return '<div style="font-size:14.5px;margin-top:4px;"><b style="font-weight:700;">' + f[0] + ':</b> <span style="white-space:pre-wrap;">' + esc(f[1]) + '</span></div>'; }).join('') + '</div>';
+        if(ed && L.length) h += '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:14px 2px 0;font-size:14px;color:#666;">🕘 في الورقة: ' + [[0, '08:30 – 08:50'], [1, '08:30 برك']].map(function(z){ return '<span class="ch' + (!!(CFG[ck(V.c)] || {}).tm === !!z[0] ? ' on' : '') + '" onclick="prepTm(' + z[0] + ')" style="padding:3px 11px;font-size:13.5px;">' + z[1] + '</span>'; }).join('') + '</div>';
         h += '<div style="display:flex;gap:8px;margin-top:12px;">' + (L.length ? btn('🖨️ اطبع A4', "prepPrint('" + i + "')", 'var(--c2)', '#fff', 'flex:1;') : btn('🖨️ ورقة فارغة', "prepPrint('')", '#fff', 'var(--c2)', 'flex:1;')) + (L.length && canCls(V.c) ? btn('📋 انسخ لأيّام أخرى', "prepCopy('" + i + "')", '#fff', 'var(--c2)', 'flex:1;') : '') + '</div>';
         if(role() !== 'anissa' && r.by) h += '<div style="text-align:center;font-size:13px;color:#888;margin-top:10px;">👩‍🏫 ' + esc(r.by) + (r.at ? ' • ' + new Date(r.at).toLocaleString('ar-TN', { day:'numeric', month:'numeric', hour:'2-digit', minute:'2-digit' }) : '') + '</div>';
         if(r.lt || r.le) h += '<div style="text-align:center;font-size:13px;color:#8d6e00;font-weight:700;margin-top:8px;">' + lateTx(r) + '</div>';
@@ -97037,11 +97074,11 @@ function printAugustList() {
     function weekHTML(){
         var mon = mondayOf(V.d), h = clsBar() + tabs() + days(), tot = 0, edW = false;
         for(var n = 0; n < 5; n++){
-            var i = addD(mon, n), o = off(i), L = acts(i, V.c), ed = canEdit(i, V.c); tot += L.length; if(ed) edW = true;
+            var i = addD(mon, n), o = off(i), L = acts(i, V.c), ed = canEdit(i, V.c), tw = times(L); tot += L.length; if(ed) edW = true;
             h += '<div style="display:flex;align-items:center;margin:14px 4px 7px;"><b style="flex:1;font-weight:800;color:var(--ink);font-size:17px;">' + dL(i) + '</b>' + (ed ? '<span onclick="prepNew(\'' + i + '\')" class="ch">➕ نشاط</span>' : '') + '</div>'
-                + (o ? '<div class="cd" style="color:#b78103;font-weight:700;">🏖️ ' + esc(o) + '</div>' : L.length ? L.map(function(x, m){ return actCard(x, i, m); }).join('') : ed ? '<div class="cd" onclick="prepNew(\'' + i + '\')" style="color:#999;text-align:center;border:1.6px dashed #c5cae9;box-shadow:none;cursor:pointer;">➕ فارغ — اضغط باش تعمّر</div>' : '<div class="cd" style="color:#aaa;">—</div>');
+                + (o ? '<div class="cd" style="color:#b78103;font-weight:700;">🏖️ ' + esc(o) + '</div>' : L.length ? L.map(function(x, m){ return actCard(x, i, m, tw[m]); }).join('') : ed ? '<div class="cd" onclick="prepNew(\'' + i + '\')" style="color:#999;text-align:center;border:1.6px dashed #c5cae9;box-shadow:none;cursor:pointer;">➕ فارغ — اضغط باش تعمّر</div>' : '<div class="cd" style="color:#aaa;">—</div>');
         }
-        if(edW) h = h.replace('<div style="display:flex;align-items:center;margin:14px 4px 7px;">', '<div class="lb">🧭 محور الأسبوع</div><input id="prMah" maxlength="60" value="' + esc(mah(V.d, V.c)) + '" placeholder="مثلاً: الشتاء من حولي" onchange="prepMah(this.value)"><div style="display:flex;align-items:center;margin:14px 4px 7px;">');
+        if(edW) h = h.replace('<div style="display:flex;align-items:center;margin:14px 4px 7px;">', prj(V.d) + '<div style="display:flex;align-items:center;margin:14px 4px 7px;">');
         return h + (tot ? btn('🖨️ اطبع الأسبوع', "prepPrint('" + mon + "',1)", 'var(--c2)', '#fff', 'width:100%;margin-top:10px;') : '');
     }
     /* المسؤولة و الإدارة: الأقسام الكلّ في نهار (تشوف و تطبع برك) */
@@ -97049,10 +97086,10 @@ function printAugustList() {
         if(V.mode === 'p') return logBox() + tabs() + perBar() + '<div id="prPL">' + perAll() + '</div>';
         var i = V.d, o = off(i);
         return logBox() + tabs() + days().replace(/✅ \d+|➖/g, function(){ return '&nbsp;'; }) + (o ? '<div class="cd" style="text-align:center;padding:24px;font-weight:700;color:#b78103;">🏖️ ' + esc(o) + '</div>' : mine().map(function(c, n){
-            var L = acts(i, c), k = K[age(c)], r = rec(i, c), ob = r.ob || {};
+            var L = real(i, c), k = K[age(c)], r = rec(i, c), ob = r.ob || {}, nt = L.filter(function(x){ return x.v || x.e; });
             return '<div class="cd" onclick="prepCls(' + n + ',1)" style="border-right:5px solid ' + k.c1 + ';cursor:pointer;"><div style="display:flex;align-items:center;gap:8px;"><b style="flex:1;font-weight:800;color:' + k.ink + ';font-size:17px;">' + esc(nick(c)) + '</b><span style="border-radius:20px;padding:3px 11px;font-size:13.5px;font-weight:700;background:' + (L.length ? '#e8f5e9;color:#2e7d32' : '#fff3e0;color:#e65100') + ';">' + (L.length ? '✅ ' + L.length + ' نشاط' : i < today() ? 'ما تحضّرش' : '⏳ مازال') + '</span></div>'
                 + (mah(i, c) ? '<div style="font-size:13.5px;color:' + k.c2 + ';font-weight:700;">🧭 ' + esc(mah(i, c)) + '</div>' : '') + (r.by ? '<div style="font-size:13px;color:#888;">👩‍🏫 ' + esc(r.by) + (r.lt || r.le ? ' • <span style="color:#8d6e00;">' + lateTx(r) + '</span>' : '') + '</div>' : '') + (dele(c) && dele(c).b >= today() ? '<div style="font-size:13px;color:#8d6e00;">🔑 مع ' + esc(dele(c).n) + ' من ' + dS(dele(c).a) + ' لـ ' + dS(dele(c).b) + '</div>' : '')
-                + L.map(function(x){ return '<div style="font-size:14.5px;' + (x.x ? 'text-decoration:line-through;color:#999;' : '') + '">• ' + esc(x.n) + ' <span style="color:#999;font-size:12.5px;">' + esc(x.t || '') + (x.m ? ' • ' + esc(x.m) + ' دق' : '') + '</span></div>'; }).join('') + (ob.ok || ob.ha || ob.nx ? '<div style="font-size:13px;color:#777;margin-top:3px;">📝 فيها ملاحظات</div>' : '') + '</div>';
+                + L.map(function(x){ return '<div style="font-size:14.5px;' + (x.x ? 'text-decoration:line-through;color:#999;' : '') + '">• ' + esc(x.n) + ' <span style="color:#999;font-size:12.5px;">' + [x.n !== x.t ? esc(x.t || '') : '', x.m ? esc(x.m) + ' دق' : ''].filter(Boolean).join(' • ') + '</span></div>'; }).join('') + (nt.length || ob.ok || ob.ha || ob.nx ? '<div style="font-size:13px;color:#777;margin-top:3px;">📝 ' + (nt.length ? 'ملاحظات: ' + nt.length + (nt.some(function(x){ return x.v === 're'; }) ? ' • 🌱 يتعاود ' + nt.filter(function(x){ return x.v === 're'; }).length : '') : 'فيها ملاحظات') + '</div>' : '') + '</div>';
         }).join('')) + (mine().some(function(c){ return acts(i, c).length; }) ? btn('🖨️ اطبع الأقسام الكلّ', "prepPrintAll('" + i + "')", 'var(--c2)', '#fff', 'width:100%;') : '');
     }
     /* ══ 📅 من – إلى: الأيّام الكلّ في صفحة وحدة ══ */
@@ -97067,7 +97104,7 @@ function printAugustList() {
     function perLb(){ var p = perAB(); return 'من ' + dS(p.a) + ' لـ ' + dS(p.b); }
     function perDays(){ var p = perAB(), L = [], n = 0; for(var i = p.a; i <= p.b && n++ < 400; i = addD(i, 1)) if(!off(i)) L.push(i); return L; }
     /* ناقص = نهار خدمة فارغ لحدّ اليوم (عطلة الأنيسة ما تتحسبش) */
-    function miss(i, c){ return i <= today() && !acts(i, c).length && !myOff(i); }
+    function miss(i, c){ return i <= today() && !real(i, c).length && !myOff(i); }
     function nextMiss(i){ var L = perDays().filter(function(d){ return d !== i && canEdit(d, V.c) && miss(d, V.c); }); return L.filter(function(d){ return d > i; })[0] || L[0] || ''; }
     function perBar(){
         var p = perAB(), y = yB(), f = function(k, v){ return '<input type="date" value="' + v + '" min="' + y.a + '" max="' + y.b + '" onchange="prepPD(\'' + k + '\',this.value)" style="flex:1;min-width:0;padding:8px 6px;font-size:15px;text-align:center;height:44px;-webkit-appearance:none;appearance:none;">'; };
@@ -97077,12 +97114,12 @@ function printAugustList() {
     function perHTML(){ return clsBar() + tabs() + perBar() + '<div id="prPL">' + perRows() + '</div>'; }
     function perList(){ var e = E('prPL'); if(e) e.innerHTML = V.v === 'all' ? perAll() : perRows(); }
     function perRows(){
-        var c = V.c, L = perDays(), M = L.filter(function(i){ return miss(i, c); }), full = L.filter(function(i){ return acts(i, c).length; }).length, can = canCls(c), h = '', wk = '', mi = V.per.mi;
+        var c = V.c, L = perDays(), M = L.filter(function(i){ return miss(i, c); }), full = L.filter(function(i){ return real(i, c).length; }).length, can = canCls(c), h = '', wk = '', mi = V.per.mi;
         if(!RG || !RG.ok) return h + '<div class="cd" style="text-align:center;padding:24px;color:#888;">⏳ لحظة…</div>';
         h += '<div style="display:flex;gap:7px;margin-bottom:6px;">' + [[0, 'الكلّ (' + L.length + ')'], [1, 'الناقص برك (' + M.length + ')']].map(function(x){ var o = !!mi === !!x[0]; return btn(x[1], 'prepPM(' + x[0] + ')', o ? 'var(--c2)' : '#fff', o ? '#fff' : 'var(--c2)', 'flex:1;padding:9px;font-size:15px;'); }).join('') + '</div>';
         (mi ? M : L).forEach(function(i){
-            var m = mondayOf(i), A = acts(i, c), ed = canEdit(i, c), r = rec(i, c), t = today();
-            if(m !== wk){ wk = m; var e1 = can && [0, 1, 2, 3, 4].some(function(n){ return canEdit(addD(m, n), c); }), mv = mah(m, c); h += '<div style="display:flex;align-items:center;gap:8px;margin:15px 3px 7px;"><b style="font-weight:800;color:var(--ink);font-size:15.5px;white-space:nowrap;">' + dOf(m).getDate() + (m.slice(5, 7) !== addD(m, 4).slice(5, 7) ? ' ' + MN[dOf(m).getMonth()] : '') + ' – ' + dS(addD(m, 4)) + '</b>' + (e1 ? '<input maxlength="60" value="' + esc(mv) + '" placeholder="🧭 محور الأسبوع" onchange="prepMah(this.value,\'' + m + '\')" style="flex:1;min-width:0;padding:5px 10px;font-size:16px;">' : mv ? '<span style="font-size:14px;color:var(--c2);font-weight:700;">🧭 ' + esc(mv) + '</span>' : '') + '</div>'; }
+            var m = mondayOf(i), A = real(i, c), ed = canEdit(i, c), r = rec(i, c), t = today();
+            if(m !== wk){ wk = m; var e1 = can && [0, 1, 2, 3, 4].some(function(n){ return canEdit(addD(m, n), c); }), mv = mah(m, c); h += '<div style="display:flex;align-items:center;gap:8px;margin:15px 3px 7px;"><b style="font-weight:800;color:var(--ink);font-size:15.5px;white-space:nowrap;">' + dOf(m).getDate() + (m.slice(5, 7) !== addD(m, 4).slice(5, 7) ? ' ' + MN[dOf(m).getMonth()] : '') + ' – ' + dS(addD(m, 4)) + '</b>' + (e1 ? '<input maxlength="60" value="' + esc(mv) + '" placeholder="🧭 عنوان المشروع" onchange="prepMah(this.value,\'' + m + '\')" style="flex:1;min-width:0;padding:5px 10px;font-size:16px;">' : mv ? '<span style="font-size:14px;color:var(--c2);font-weight:700;">🧭 ' + esc(mv) + '</span>' : '') + '</div>'; }
             var st = A.length ? '✅' : i > t ? '⏳' : myOff(i) ? '🏖️' : '❗';
             h += '<div class="cd" onclick="' + (A.length || !ed ? "prepPDay('" + i + "')" : "prepNew('" + i + "')") + '" style="display:flex;align-items:center;gap:11px;padding:9px 13px;margin-bottom:7px;cursor:pointer;' + (A.length ? '' : 'background:#fff;border:1.6px dashed ' + (st === '❗' ? '#ffab91' : '#cfd4ea') + ';box-shadow:none;') + '"><div style="text-align:center;min-width:56px;line-height:1.2;"><div style="font-size:12.5px;color:#888;">' + DN[dOf(i).getDay()] + '</div><b style="font-size:20px;font-weight:800;color:var(--c1);">' + dOf(i).getDate() + '</b></div><div style="flex:1;min-width:0;font-size:14.5px;line-height:1.5;">'
                 + (A.length ? A.map(function(x){ return '<span style="' + (x.x ? 'text-decoration:line-through;color:#999;' : '') + '">' + esc(x.n) + '</span>'; }).join(' <span style="color:#bbb;">•</span> ') + (r.lt || r.le ? '<div style="font-size:12.5px;color:#8d6e00;">' + lateTx(r) + '</div>' : '') : '<span style="color:#999;">' + (st === '🏖️' ? 'عطلتك' : i > t ? 'مازال' : 'فارغ') + (ed ? ' — اضغط باش تعمّر' : '') + '</span>') + '</div><span style="font-size:19px;">' + (ed && !A.length ? '➕' : st) + '</span></div>';
@@ -97094,7 +97131,7 @@ function printAugustList() {
     function perAll(){
         if(!RG || !RG.ok) return '<div class="cd" style="text-align:center;padding:24px;color:#888;">⏳ لحظة…</div>';
         var L = perDays().filter(function(i){ return i <= today(); });
-        return mine().map(function(c, n){ var k = K[age(c)], f = L.filter(function(i){ return acts(i, c).length; }).length, lt = L.filter(function(i){ return rec(i, c).lt; }).length, pc = L.length ? Math.round(f * 100 / L.length) : 0;
+        return mine().map(function(c, n){ var k = K[age(c)], f = L.filter(function(i){ return real(i, c).length; }).length, lt = L.filter(function(i){ return rec(i, c).lt; }).length, pc = L.length ? Math.round(f * 100 / L.length) : 0;
             return '<div class="cd" onclick="prepPCls(' + n + ')" style="border-right:5px solid ' + k.c1 + ';cursor:pointer;"><div style="display:flex;align-items:center;"><b style="flex:1;font-weight:800;color:' + k.ink + ';font-size:17px;">' + esc(nick(c)) + '</b><b style="font-weight:800;">' + f + ' / ' + L.length + '</b></div><div style="height:9px;border-radius:6px;background:#eceff5;margin:7px 0 5px;overflow:hidden;"><div style="height:100%;width:' + pc + '%;background:' + k.c2 + ';border-radius:6px;"></div></div><div style="font-size:13.5px;color:#777;">' + (L.length - f ? '❗ ناقص ' + (L.length - f) : '🎉 كاملة') + (lt ? ' • ✍️ متأخّر ' + lt : '') + '</div></div>'; }).join('') || '<div class="cd">ما فماش أقسام</div>';
     }
     window.prepPK = function(k){ V.per = { k:k, mi:V.per.mi }; perPut(); load(); draw(); };
@@ -97132,103 +97169,125 @@ function printAugustList() {
     window.prepWk = function(n){ if(!V) return; var d = addD(V.d, n * 7); V.d = d; load(); draw(); };
     window.prepMode = function(m){ V.mode = m; V.pb = 0; V.top = 1; load(); draw(); };
     window.prepCls = function(n, go){ var c = mine()[n]; if(!c) return; V.c = c; if(go) V.v = 'day'; V.top = 1; V.pb = 0; load(); draw(); };
-    window.prepMah = function(v, mon){
-        mon = mon || mondayOf(V.d); var c = V.c, k = 0; for(var n = 0; n < 5; n++) if(canEdit(addD(mon, n), c)) k = 1; if(!k) return toast('🔒 ما تنجّمش تبدّل هوني', '#c62828');
-        v = String(v || '').trim(); if(v === mah(mon, c)) return; var u = {}; u[T + '_prepW/' + mon + '/' + ck(c)] = v || null; if(addD(mon, 4) < today() && !(PEND[ck(c)] || {})[mon]) pend(mon, c, 'm', u);
-        db.ref().update(u).then(function(){ toast('🧭 المحور تسجّل'); }).catch(err);
-    };
-    window.prepOb = function(f, v){ if(!canEdit(V.d, V.c) || V.d > today()) return; var u = {}; u[T + '_prep/' + V.d + '/' + ck(V.c) + '/ob/' + f] = String(v || '').trim() || null; wr(V.d, u, 'e').then(function(){ toast('💾 تسجّلت'); }).catch(err); };
+    function wPrj(mon, L){
+        var c = V.c, k = 0, u = {}; for(var n = 0; n < 5; n++) if(canEdit(addD(mon, n), c)) k = 1; if(!k) return toast('🔒 ما تنجّمش تبدّل هوني', '#c62828');
+        L.forEach(function(v, q0){ var m = addD(mon, 7 * q0); if(!inY(m) && !inY(addD(m, 4))) return; if(v === mah(m, c)) return; u[T + '_prepW/' + m + '/' + ck(c)] = v || null; if(addD(m, 4) < today() && !(PEND[ck(c)] || {})[m]) pend(m, c, 'm', u); });
+        if(!Object.keys(u).length) return; db.ref().update(u).then(function(){ toast('🧭 عنوان المشروع تسجّل'); if(!typing()) draw(); }).catch(err);
+    }
+    window.prepMah = function(v, mon){ mon = mon || mondayOf(V.d); v = String(v || '').trim(); var L = []; for(var n = span(mon, V.c); n > 0; n--) L.push(v); wPrj(mon, L); };
+    window.prepMW = function(n){ var mon = mondayOf(V.d), v = mah(mon, V.c), L = []; for(var k = 0, s0 = span(mon, V.c); k < Math.max(n, s0); k++) L.push(k < n ? v : ''); wPrj(mon, L); };
+    window.prepTm = function(v){ if(canCls(V.c)) db.ref(T + '_prepCfg/' + ck(V.c) + '/tm').set(v ? 1 : null).then(draw).catch(err); };
+    /* الملاحظة قدّام كل نشاط */
+    window.prepN = function(i, id, k){ var x = acts(i, V.c).filter(function(z){ return z.id === id; })[0]; if(!x || !canEdit(i, V.c) || i > today()) return; var u = {}; u[T + '_prep/' + i + '/' + ck(V.c) + '/a/' + id + '/v'] = x.v === k ? null : k; wr(i, u, 'e').then(function(){ if(document.activeElement) document.activeElement.blur(); draw(); }).catch(err); };
+    window.prepNE = function(id){ V.ne = id; draw(); };
+    window.prepE = function(i, id, t){ if(!canEdit(i, V.c) || i > today()) return; var u = {}; u[T + '_prep/' + i + '/' + ck(V.c) + '/a/' + id + '/e'] = String(t || '').trim() || null; wr(i, u, 'e').then(function(){ toast('💾 تسجّلت'); }).catch(err); };
+    window.prepFix = function(i){ if(!canEdit(i, V.c)) return; var u = {}, cur = null; acts(i, V.c).forEach(function(x){ var a = mn(x.h); if(a == null) return; if(cur != null && a < cur){ a = cur; u[T + '_prep/' + i + '/' + ck(V.c) + '/a/' + x.id + '/h'] = hh(a); } cur = a + (+x.m || 0); }); if(Object.keys(u).length) wr(i, u, 'e').then(function(){ toast('🕘 تترتّبو'); draw(); }).catch(err); };
+    window.prepAg = function(d, id, i){ var x = acts(d, V.c).filter(function(z){ return z.id === id; })[0]; if(!x || !canEdit(i, V.c)) return; window.prepNew(i); ['t','n','m','r','g','s','w','j','p'].forEach(function(k){ if(x[k]) V.f[k] = x[k]; }); V.f.pub = x.pub !== false; draw(); };
+    /* 🔁 */
+    window.prepRt = function(){ V.v = 'rt'; V.top = 1; draw(); };
+    window.prepRE = function(id){ if(!canCls(V.c)) return; var x = rout(V.c).filter(function(z){ return z.id === id; })[0]; V.rt = 1; V.v = 'edit'; V.top = 1; V.f = x ? JSON.parse(JSON.stringify(x)) : { pub:false, h:gap(rout(V.c)) }; V.f0 = JSON.stringify(V.f); draw(); };
+    window.prepRDel = function(id){ if(!confirm('تنحّيه من نشاطات كل يوم؟ الأيّام اللي تعمّرت ما تتبدّلش.')) return; db.ref(T + '_prepR/' + ck(V.c) + '/' + id).remove().then(function(){ V.rt = 0; V.f = null; V.v = 'rt'; draw(); }).catch(err); };
+    window.prepRAdd = function(i){ if(!canEdit(i, V.c)) return; var u = {}, H = acts(i, V.c).map(function(x){ return norm(x.n); }); rout(V.c).forEach(function(x, n){ if(H.indexOf(norm(x.n)) !== -1) return; var o = { rt:1, pub:false, o:Date.now() + n }; CPF.forEach(function(k){ if(x[k]) o[k] = x[k]; }); u[T + '_prep/' + i + '/' + ck(V.c) + '/a/' + nid() + 'r' + n] = o; }); if(!Object.keys(u).length) return toast('موجودين ديجا', '#e65100'); wr(i, u, 'e').then(function(){ toast('🔁 تزادو'); draw(); }).catch(err); };
 
     /* ══ ② نشاط: زيد / بدّل / احذف / انسخ ══ */
-    var FL = ['n','m','r','g','s','w','j','p'];
+    var SELF = ['الاستقبال','التواصل','تواصل أخلاقي','اللمجة'];   /* النوع يكفي، الاسم اختياري */
+    var FL = ['n','h','m','r','g','s','w','j','p'];
     function sheet(h){ var o = E('prSh'); if(o) o.remove(); o = document.createElement('div'); o.id = 'prSh'; o.onclick = function(e){ if(e.target === o){ window.prepShX(); redraw(); } }; o.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;z-index:5;'; o.innerHTML = '<div style="background:#fff;border-radius:22px 22px 0 0;width:620px;max-width:100%;max-height:82vh;overflow:auto;padding:16px 16px calc(18px + env(safe-area-inset-bottom));">' + h + '</div>'; E('prA').appendChild(o); }
     window.prepShX = function(){ CP = null; var o = E('prSh'); if(o) o.remove(); };
     window.prepAct = function(i, id){
         var x = acts(i, V.c).filter(function(z){ return z.id === id; })[0]; if(!x) return;
         var ed = canEdit(i, V.c), row = function(t, v){ return v ? '<div style="margin-top:7px;"><b style="font-weight:700;color:var(--ink);">' + t + ':</b> <span style="white-space:pre-wrap;">' + esc(v) + '</span></div>' : ''; };
-        sheet('<div style="font-size:19px;font-weight:800;color:var(--ink);">' + esc(x.n) + '</div><div style="font-size:14px;color:#777;">' + esc(x.t || '') + (x.m ? ' • ' + esc(x.m) + ' دقيقة' : '') + ' • ' + dL(i) + '</div>'
-            + row('المرجع', x.r) + row('الأهداف', x.g) + (x.s ? row('التمشّي', '\n' + x.s) : '') + row('الوسائل', x.w) + row('الجذاذة', x.j) + (x.pub !== false && x.p ? row('💛 للوليّ', x.p) : '')
+        sheet('<div style="font-size:19px;font-weight:800;color:var(--ink);">' + esc(x.n) + '</div><div style="font-size:14px;color:#777;">' + esc(x.t || '') + (x.h ? ' • 🕘 ' + esc(x.h) : '') + (x.m ? ' • ' + esc(x.m) + ' دقيقة' : '') + ' • ' + dL(i) + '</div>'
+            + (x.v || x.e ? row('الملاحظة', (x.v ? NV[x.v][0] + ' ' + NV[x.v][1] + ' ' : '') + (x.e || '')) : '') + row('المرجع', x.r) + row('الهدف', x.g) + (x.s ? row('التمشّي', '\n' + x.s) : '') + row('الوسائل', x.w) + row('الجذاذة', x.j) + (x.pub !== false && x.p ? row('💛 للوليّ', x.p) : '')
             + (ed ? '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px;">' + btn('✏️ بدّل', "prepEd('" + i + "'," + q(id) + ")", 'var(--c1)', '#fff') + btn('🗑️ احذف', "prepDel('" + i + "'," + q(id) + ")", '#FFEBEE', '#C62828') + btn(x.x ? '✅ تعملت' : '🚫 ما تعملش', "prepX('" + i + "'," + q(id) + ',' + (x.x ? 0 : 1) + ')', '#f5f5f5', '#555') + btn('⬆️ طلّعها الفوق', "prepUp('" + i + "'," + q(id) + ')', '#f5f5f5', '#555') + '</div>' : '') + (canCls(V.c) ? btn('📆 حطّو في برشا أيّام', "prepCopy('" + i + "'," + q(id) + ')', '#fff', 'var(--c2)', 'width:100%;margin-top:8px;border:1.6px solid var(--c2);') : ''));
     };
-    window.prepNew = function(i){ if(!canEdit(i, V.c)) return toast('🔒 النهار هذا ما يتبدّلش', '#c62828'); if(V.mode === 'p'){ V.mode = 'd'; V.pb = 1; } V.d = i; V.v = 'edit'; V.top = 1; V.f = { pub:true, r:(acts(i, V.c)[0] || {}).r || '' }; V.f0 = JSON.stringify(V.f); draw(); };
-    window.prepEd = function(i, id){ var x = acts(i, V.c).filter(function(z){ return z.id === id; })[0]; if(!x) return; V.d = i; V.v = 'edit'; V.top = 1; V.f = JSON.parse(JSON.stringify(x)); V.f0 = JSON.stringify(V.f); draw(); };
+    window.prepNew = function(i){ if(!canEdit(i, V.c)) return toast('🔒 النهار هذا ما يتبدّلش', '#c62828'); if(V.mode === 'p'){ V.mode = 'd'; V.pb = 1; } V.d = i; V.v = 'edit'; V.top = 1; V.rt = 0; V.f = { pub:true, h:gap(acts(i, V.c).length ? acts(i, V.c) : rout(V.c)) }; V.f0 = JSON.stringify(V.f); draw(); };
+    window.prepEd = function(i, id){ var x = acts(i, V.c).filter(function(z){ return z.id === id; })[0]; if(!x) return; V.rt = 0; V.d = i; V.v = 'edit'; V.top = 1; V.f = JSON.parse(JSON.stringify(x)); V.f0 = JSON.stringify(V.f); draw(); };
     function sync(){ if(!V || !V.f) return; FL.forEach(function(k){ var e = E('prF_' + k); if(e) V.f[k] = e.value.trim(); }); var c = E('prF_pub'); if(c) V.f.pub = c.checked; }
     function dirty(){ sync(); var c = function(o){ return FL.concat(['t']).map(function(k){ return o[k] || ''; }).join('|') + (o.pub !== false); }; return !!(V && V.f) && c(V.f) !== c(JSON.parse(V.f0 || '{}')); }
     function editHTML(){
         var f = V.f, inp = function(k, t, ph, mx, x){ return '<div class="lb">' + t + '</div><input id="prF_' + k + '" maxlength="' + mx + '" value="' + esc(f[k] || '') + '" placeholder="' + ph + '" ' + (x || '') + '>'; }, ta = function(k, t, ph, mx, r){ return '<div class="lb">' + t + '</div><textarea id="prF_' + k + '" rows="' + r + '" maxlength="' + mx + '" placeholder="' + ph + '">' + esc(f[k] || '') + '</textarea>'; };
         return btn('📚 اختار من نشاطاتي', 'prepBank()', '#fff', 'var(--c1)', 'width:100%;border:1.8px solid var(--c1);padding:10px;')
             + '<div class="lb">النوع</div><div style="display:flex;gap:6px;flex-wrap:wrap;">' + TYPES.concat(f.t && TYPES.indexOf(f.t) === -1 ? [f.t] : []).map(function(t){ return '<span class="ch' + (f.t === t ? ' on' : '') + '" onclick="prepT(' + q(t) + ')">' + esc(t) + '</span>'; }).join('') + '<span class="ch" onclick="prepT(\'\')" style="border-style:dashed;">➕ آخر</span></div>'
-            + inp('n', 'النشاط', 'مثلاً: حكاية الدجاجة الحمراء', 60)
+            + inp('n', 'اسم النشاط' + (SELF.indexOf(f.t) !== -1 ? ' (اختياري)' : ''), 'مثلاً: حكاية الدجاجة الحمراء', 60)
+            + '<div class="lb">🕘 يبدا مع <span style="font-weight:500;color:#888;font-size:13px;">(اختياري — تكتب الأوّل برك، و البقيّة تتحسب)</span></div><input id="prF_h" type="time" value="' + esc(f.h || '') + '" style="height:46px;text-align:center;-webkit-appearance:none;appearance:none;">'
             + '<div class="lb">المدّة (دقيقة)</div><div style="display:flex;gap:6px;align-items:center;">' + [10, 15, 20, 25, 30].map(function(m){ return '<span class="ch' + (String(f.m) === String(m) ? ' on' : '') + '" onclick="prepM(' + m + ')" style="padding:6px 11px;">' + m + '</span>'; }).join('') + '<input id="prF_m" type="number" inputmode="numeric" min="1" max="180" value="' + esc(f.m || '') + '" style="flex:1;min-width:0;text-align:center;"></div>'
-            + ta('g', 'الأهداف', 'شنوّة ينجّم يعمل الطفل في آخر النشاط؟', 170, 2) + ta('s', 'التمشّي البيداغوجي (كل مرحلة في سطر)', 'أروي الحكاية بالصور.\nأسأل: ماذا حدث أوّلًا؟', 420, 5)
-            + ta('w', 'الوسائل والمحامل', 'صور، سبّورة…', 90, 1) + '<div style="display:flex;gap:10px;"><div style="flex:1;min-width:0;">' + inp('r', 'المرجع', 'مشروع «…»', 45) + '</div><div style="flex:1;min-width:0;">' + inp('j', 'الجذاذة التقنية', 'جذاذة 12', 40) + '</div></div>'
-            + '<div style="margin-top:14px;background:#FFFDE7;border:1.6px solid #FFE082;border-radius:16px;padding:10px 12px;"><label style="display:flex;align-items:center;gap:9px;font-weight:700;color:#795548;cursor:pointer;margin:0;"><input id="prF_pub" type="checkbox" ' + (f.pub !== false ? 'checked' : '') + ' style="width:20px;height:20px;flex:none;padding:0;"> 💛 يبان للوليّ في التقرير</label><input id="prF_p" maxlength="110" value="' + esc(f.p || '') + '" placeholder="اختياري: رتّبنا أحداث حكاية الدجاجة" style="margin-top:7px;"><div style="font-size:12.5px;color:#8d6e63;">كان تخلّيها فارغة، يتكتب اسم النشاط.</div></div>'
-            + '<div style="display:flex;gap:8px;margin-top:14px;">' + btn('💾 سجّل', 'prepSave()', 'var(--c1)', '#fff', 'flex:2;') + (f.id ? btn('🗑️ احذف', "prepDel('" + V.d + "'," + q(f.id) + ')', '#FFEBEE', '#C62828', 'flex:1;') : btn('💾 ➕ سجّل و زيد', 'prepSave(1)', '#fff', 'var(--c1)', 'flex:1.4;border:1.8px solid var(--c1);')) + '</div>';
+            + ta('g', 'هدف النشاط', 'شنوّة ينجّم يعمل الطفل في آخر النشاط؟', 170, 2) + ta('s', 'التمشّي البيداغوجي (كل مرحلة في سطر)', 'أروي الحكاية بالصور.\nأسأل: ماذا حدث أوّلًا؟', 420, 5)
+            + ta('w', 'الوسائل والمحامل', 'صور، سبّورة…', 90, 1) + '<div style="display:flex;gap:10px;"><div style="flex:1;min-width:0;">' + inp('r', 'المرجع', esc(mah(V.d, V.c) || 'عنوان المشروع') + ' (وحدو)', 45) + '</div><div style="flex:1;min-width:0;">' + inp('j', 'جذاذة فنية عدد', '12', 40) + '</div></div>'
+            + (V.rt ? '' : '<div style="margin-top:14px;background:#FFFDE7;border:1.6px solid #FFE082;border-radius:16px;padding:10px 12px;"><label style="display:flex;align-items:center;gap:9px;font-weight:700;color:#795548;cursor:pointer;margin:0;"><input id="prF_pub" type="checkbox" ' + (f.pub !== false ? 'checked' : '') + ' style="width:20px;height:20px;flex:none;padding:0;"> 💛 يبان للوليّ في التقرير</label><input id="prF_p" maxlength="110" value="' + esc(f.p || '') + '" placeholder="اختياري: رتّبنا أحداث حكاية الدجاجة" style="margin-top:7px;"><div style="font-size:12.5px;color:#8d6e63;">كان تخلّيها فارغة، يتكتب اسم النشاط.</div></div>')
+            + '<div style="display:flex;gap:8px;margin-top:14px;">' + btn('💾 سجّل', 'prepSave()', 'var(--c1)', '#fff', 'flex:2;') + (V.rt ? (f.id ? btn('🗑️ نحّيه', 'prepRDel(' + q(f.id) + ')', '#FFEBEE', '#C62828', 'flex:1;') : '') : f.id ? btn('🗑️ احذف', "prepDel('" + V.d + "'," + q(f.id) + ')', '#FFEBEE', '#C62828', 'flex:1;') : btn('💾 ➕ سجّل و زيد', 'prepSave(1)', '#fff', 'var(--c1)', 'flex:1.4;border:1.8px solid var(--c1);')) + '</div>';
     }
-    window.prepT = function(t){ sync(); if(!t){ t = String(prompt('نوع النشاط؟') || '').trim().slice(0, 22); if(!t) return; } V.f.t = t; draw(); };
+    window.prepT = function(t){ sync(); if(!t){ t = String(prompt('نوع النشاط؟') || '').trim().slice(0, 22); if(!t) return; } V.f.t = t; if(!V.f.id && /^(الاستقبال|اللمجة)$/.test(t)) V.f.pub = false; draw(); };
     window.prepM = function(m){ sync(); V.f.m = String(m); draw(); };
     window.prepSave = function(more){
-        sync(); var f = V.f, i = V.d; if(!f.n) return toast('⚠️ اكتب اسم النشاط', '#c62828'); if(!f.t) return toast('⚠️ اختار نوع النشاط', '#c62828');
+        sync(); var f = V.f, i = V.d; if(!f.n && SELF.indexOf(f.t) !== -1) f.n = f.t; if(!f.n) return toast('⚠️ اكتب اسم النشاط', '#c62828'); if(!f.t) return toast('⚠️ اختار نوع النشاط', '#c62828');
+        if(V.rt){ if(!canCls(V.c)) return; var ro = { o:f.o || Date.now() }; CPF.forEach(function(k){ if(f[k]) ro[k] = f[k]; }); return db.ref(T + '_prepR/' + ck(V.c) + '/' + (f.id || nid())).set(ro).then(function(){ toast('🔁 تسجّل لكل يوم'); V.rt = 0; V.f = null; V.v = 'rt'; V.top = 1; draw(); }).catch(err); }
         if(!canEdit(i, V.c)) return toast('🔒 النهار هذا ما يتبدّلش', '#c62828');
-        var id = f.id || nid(), o = { t:f.t, n:f.n, o:f.o || Date.now(), pub:f.pub !== false }; ['m','r','g','s','w','j','p'].forEach(function(k){ if(f[k]) o[k] = f[k]; }); if(f.x) o.x = 1;
-        var u = {}, k = ck(V.c); u[T + '_prep/' + i + '/' + k + '/a/' + id] = o;
+        var id = f.id || nid(), o = { t:f.t, n:f.n, o:f.o || Date.now(), pub:f.pub !== false }; ['h','m','r','g','s','w','j','p','v','e','rt'].forEach(function(k){ if(f[k]) o[k] = f[k]; }); if(f.x) o.x = 1;
+        var u = {}, k = ck(V.c); u[T + '_prep/' + i + '/' + k + '/a/' + id] = o; if(!f.id) seedR(i, V.c, u);
         /* البنك: نفس الاسم → يتحيّن، موش يتكرّر */
         var bk = B[k] || {}, bid = Object.keys(bk).filter(function(z){ return norm((bk[z] || {}).n) === norm(f.n); })[0] || id, bo = {}; ['t','n','m','r','g','s','w','j','p'].forEach(function(z){ if(o[z]) bo[z] = o[z]; }); bo.at = Date.now(); u[T + '_prepB/' + k + '/' + bid] = bo;
-        wr(i, u, f.id ? 'e' : 'a').then(function(){ toast('💾 تسجّل'); if(!V) return; V.f = null; if(more){ var pb = V.pb; window.prepNew(i); V.pb = pb; return; } V.v = 'day'; V.top = 1; draw(); }).catch(err);
+        wr(i, u, f.id ? 'e' : 'a').then(function(){ toast('💾 تسجّل'); if(!V) return; V.f = null; if(more){ var pb = V.pb; V.v = 'day'; return setTimeout(function(){ if(!V) return; window.prepNew(i); V.pb = pb; }, 80); } V.v = 'day'; V.top = 1; draw(); }).catch(err);
     };
     window.prepDel = function(i, id){ var x = acts(i, V.c).filter(function(z){ return z.id === id; })[0]; if(!x || !confirm('تحذف «' + x.n + '» من ' + dL(i) + '؟ (يقعد في «نشاطاتي»)')) return; var u = {}; u[T + '_prep/' + i + '/' + ck(V.c) + '/a/' + id] = null; wr(i, u, 'd').then(function(){ toast('🗑️ تحذف'); if(V){ V.v = 'day'; V.f = null; draw(); } }).catch(err); };
     window.prepX = function(i, id, v){ if(!canEdit(i, V.c)) return; var u = {}; u[T + '_prep/' + i + '/' + ck(V.c) + '/a/' + id + '/x'] = v ? 1 : null; wr(i, u, 'e').then(function(){ window.prepShX(); draw(); }).catch(err); };
-    window.prepUp = function(i, id){ var L = acts(i, V.c), n = L.map(function(z){ return z.id; }).indexOf(id); if(n < 1) return window.prepShX(); var u = {}, b = T + '_prep/' + i + '/' + ck(V.c) + '/a/', a = L[n].o || 0, c = L[n - 1].o || 0; if(a === c) c = a - 1; u[b + L[n].id + '/o'] = c; u[b + L[n - 1].id + '/o'] = a; db.ref().update(u).then(function(){ window.prepShX(); draw(); }).catch(err); };
+    window.prepUp = function(i, id){
+        var L = acts(i, V.c), n = L.map(function(z){ return z.id; }).indexOf(id); if(n < 1 || !canEdit(i, V.c)) return window.prepShX();
+        var u = {}, b = T + '_prep/' + i + '/' + ck(V.c) + '/a/', X = L[n - 1], Y = L[n], a = Y.o || 0, c = X.o || 0, hx = mn(X.h), hy = mn(Y.h); if(a === c) c = a - 1;
+        u[b + Y.id + '/o'] = c; u[b + X.id + '/o'] = a; if(hx != null){ u[b + Y.id + '/h'] = X.h; u[b + X.id + '/h'] = hh(hx + (+Y.m || (hy != null ? hy - hx : 0) || 15)); }
+        wr(i, u, 'e').then(function(){ window.prepShX(); draw(); }).catch(err);
+    };
     /* 📋 نسخ (نهار كامل ولا نشاط واحد) لبرشا أيّام — رزنامة شهر */
     var CP = null;
     window.prepCopy = function(i, id){ window.prepShX(); CP = { i:i, id:id || '', m:(i < today() ? today() : i).slice(0, 7), sel:{} }; if(!inY(CP.m + '-15')) CP.m = i.slice(0, 7); cpDraw(); };
     function cpDraw(){
         var L = acts(CP.i, V.c).filter(function(x){ return !CP.id || x.id === CP.id; }), a = CP.m + '-01', y = yB(), z = iso(new Date(+CP.m.slice(0, 4), +CP.m.slice(5), 0)), h = '', n = Object.keys(CP.sel).length;
         wRange(a, z); var pre = (dOf(a).getDay() + 6) % 7; if(pre < 5) for(var p = 0; p < pre; p++) h += '<span></span>';
-        for(var d = a; d <= z; d = addD(d, 1)){ var g = dOf(d).getDay(); if(g === 0 || g === 6) continue; var ok = d !== CP.i && canEdit(d, V.c), c = acts(d, V.c).length, s = CP.sel[d]; h += '<div ' + (ok ? 'onclick="prepCpT(\'' + d + '\')"' : '') + ' style="text-align:center;border-radius:12px;padding:6px 0;line-height:1.25;background:' + (s ? 'var(--c1);color:#fff' : ok ? '#f3f4fb;color:#333' : '#fafafa;color:#ccc') + ';' + (d === today() && !s ? 'box-shadow:inset 0 0 0 2px var(--c2);' : '') + (ok ? 'cursor:pointer;' : '') + '"><b style="font-size:17px;">' + dOf(d).getDate() + '</b><div style="font-size:11px;">' + (d === CP.i ? 'هذا' : off(d) ? '🏖️' : s ? '✓' : c ? '✅ ' + c : '&nbsp;') + '</div></div>'; }
+        for(var d = a; d <= z; d = addD(d, 1)){ var g = dOf(d).getDay(); if(g === 0 || g === 6) continue; var ok = d !== CP.i && canEdit(d, V.c), c = real(d, V.c).length, s = CP.sel[d]; h += '<div ' + (ok ? 'onclick="prepCpT(\'' + d + '\')"' : '') + ' style="text-align:center;border-radius:12px;padding:6px 0;line-height:1.25;background:' + (s ? 'var(--c1);color:#fff' : ok ? '#f3f4fb;color:#333' : '#fafafa;color:#ccc') + ';' + (d === today() && !s ? 'box-shadow:inset 0 0 0 2px var(--c2);' : '') + (ok ? 'cursor:pointer;' : '') + '"><b style="font-size:17px;">' + dOf(d).getDate() + '</b><div style="font-size:11px;">' + (d === CP.i ? 'هذا' : off(d) ? '🏖️' : s ? '✓' : c ? '✅ ' + c : '&nbsp;') + '</div></div>'; }
         var ar = function(k, t, ok){ return '<span ' + (ok ? 'onclick="prepCpM(' + k + ')"' : '') + ' style="font-size:28px;padding:0 14px;cursor:pointer;color:' + (ok ? 'var(--c1)' : '#ddd') + ';">' + t + '</span>'; };
-        sheet('<div style="font-size:18px;font-weight:800;color:var(--ink);">📆 ' + (CP.id ? 'حطّ «' + esc((L[0] || {}).n) + '» في:' : 'انسخ ' + L.length + ' نشاطات من ' + dS(CP.i) + ' لـ:') + '</div><div style="font-size:13px;color:#888;">اختار نهار ولا أكثر. النشاط اللي موجود ديجا ما يتكرّرش.</div>'
+        sheet('<div style="font-size:18px;font-weight:800;color:var(--ink);">📆 ' + (CP.id ? 'حطّ «' + esc((L[0] || {}).n) + '» في:' : 'انسخ نشاطات ' + dS(CP.i) + ' لـ:') + '</div><div style="font-size:13px;color:#888;">اختار نهار ولا أكثر. النشاط اللي موجود ديجا ما يتكرّرش.</div>'
             + '<div style="display:flex;align-items:center;justify-content:space-between;margin:6px 0;">' + ar(-1, '›', a > y.a) + '<b style="font-weight:800;font-size:17px;">' + MN[+CP.m.slice(5) - 1] + ' ' + CP.m.slice(0, 4) + '</b>' + ar(1, '‹', z < y.b) + '</div>'
             + '<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;">' + [1, 2, 3, 4, 5].map(function(k){ return '<div style="text-align:center;font-size:12.5px;color:#777;font-weight:700;">' + DN[k] + '</div>'; }).join('') + h + '</div>'
             + '<div style="display:flex;gap:8px;margin-top:14px;">' + btn(n ? '💾 سجّل في ' + (n === 1 ? 'نهار' : n === 2 ? 'نهارين' : n + (n < 11 ? ' أيّام' : ' نهار')) : 'اختار الأيّام', 'prepCpGo()', n ? 'var(--c1)' : '#ddd', '#fff', 'flex:2;') + btn('الناقص الكلّ', 'prepCpA()', '#fff', 'var(--c2)', 'flex:1;border:1.6px solid var(--c2);') + '</div>');
     }
     window.prepCpT = function(d){ if(CP.sel[d]) delete CP.sel[d]; else CP.sel[d] = 1; cpDraw(); };
     window.prepCpM = function(k){ var d = dOf(CP.m + '-15'); d.setMonth(d.getMonth() + k); CP.m = iso(d).slice(0, 7); cpDraw(); };
-    window.prepCpA = function(){ var a = CP.m + '-01'; for(var d = a; d.slice(0, 7) === CP.m; d = addD(d, 1)) if(d !== CP.i && canEdit(d, V.c) && !acts(d, V.c).length && !myOff(d)) CP.sel[d] = 1; cpDraw(); };
+    window.prepCpA = function(){ var a = CP.m + '-01'; for(var d = a; d.slice(0, 7) === CP.m; d = addD(d, 1)) if(d !== CP.i && canEdit(d, V.c) && !real(d, V.c).length && !myOff(d)) CP.sel[d] = 1; cpDraw(); };
     window.prepCpGo = function(){
         var c = V.c, ds = Object.keys(CP.sel).filter(function(d){ return canEdit(d, c); }).sort(), L = acts(CP.i, c).filter(function(x){ return !CP.id || x.id === CP.id; }); if(!ds.length || !L.length) return;
         var old = ds.filter(function(d){ return d < today(); }).length; if(old && !confirm('فيهم ' + old + ' نهار قديم — الإدارة باش تعلم. تكمّل؟')) return;
         Promise.all(ds.map(function(d){ return db.ref(T + '_prep/' + d + '/' + ck(c)).once('value').then(function(s){ D[d] = Object.assign({}, D[d]); D[d][ck(c)] = s.val() || {}; }); })).then(function(){
             var u = {}, t = Date.now(), nb = 0;
             ds.forEach(function(d, j){
-                var H = acts(d, c).map(function(x){ return norm(x.n); }), was = H.length, k = 0;
-                L.forEach(function(x, n){ if(H.indexOf(norm(x.n)) !== -1) return; var o = {}; ['t','n','m','r','g','s','w','j','p'].forEach(function(z){ if(x[z]) o[z] = x[z]; }); o.pub = x.pub !== false; o.o = t + n; u[T + '_prep/' + d + '/' + ck(c) + '/a/' + nid() + j + '_' + n] = o; k++; });
+                var H = acts(d, c).map(function(x){ return norm(x.n); }), was = real(d, c).length, k = 0; if(!L.some(function(x){ return x.rt; })) seedR(d, c, u);
+                L.forEach(function(x, n){ if(H.indexOf(norm(x.n)) !== -1) return; var o = {}; CPF.concat(['rt']).forEach(function(z){ if(x[z]) o[z] = x[z]; }); o.pub = x.pub !== false; o.o = t + n; u[T + '_prep/' + d + '/' + ck(c) + '/a/' + nid() + j + '_' + n] = o; k++; });
                 if(!k) return; nb++; touch(d, c, u); if(d < today()){ var r = rec(d, c); if(!was && !r.lt) u[T + '_prep/' + d + '/' + ck(c) + '/lt'] = t; else if(!r.lt) u[T + '_prep/' + d + '/' + ck(c) + '/le'] = t; pend(d, c, was ? 'e' : 'a', u); }
             });
             if(!nb) return toast('موجود ديجا في الأيّام هاذم', '#e65100');
-            return db.ref().update(u).then(function(){ toast('📋 تسجّل في ' + nb + (nb > 2 && nb < 11 ? ' أيّام' : ' نهار')); CP = null; window.prepShX(); draw(); });
+            return db.ref().update(u).then(function(){ toast('📋 تسجّل في ' + (nb === 1 ? 'نهار' : nb === 2 ? 'نهارين' : nb + (nb < 11 ? ' أيّام' : ' نهار'))); CP = null; window.prepShX(); draw(); });
         }).catch(err);
     };
     /* 📚 نشاطاتي */
     var EX = {
-        3:[['لغوي','ماذا نلبس في الشتاء؟','20','يسمّي الطفل ثلاث قطع من الملابس الشتوية.','أعرض صندوق الملابس وأسأل: ماذا نلبس حين نبرد؟\nيختار كلّ طفل قطعة ويسمّيها.\nنُلبس الدمية معًا ونعيد الأسماء.','صندوق ملابس، دمية'],['حسّي حركي','رقصة حبّات المطر','15','يتحرّك الطفل على إيقاع سريع وإيقاع بطيء.','نستمع إلى صوت المطر.\nنمشي ببطء ثمّ بسرعة حسب الدفّ.\nنتنفّس ونهدأ.','دفّ، تسجيل صوتي'],['فنّي','سحابة من القطن','25','يلصق الطفل القطن داخل شكل السحابة.','نلمس القطن ونصفه.\nيضع الطفل الغراء ثمّ يلصق.\nنعلّق السحابات في القسم.','قطن، غراء، ورق'],['رياضي منطقي','كبير وصغير','15','يميّز الطفل بين الكبير والصغير.','أعرض قبّعتين مختلفتين في الحجم.\nيضع الطفل كلّ قبّعة في سلّتها.','قبّعات، سلّتان']],
-        4:[['لغوي','حكاية الدجاجة الحمراء','20','يعيد الطفل ترتيب ثلاثة أحداث من الحكاية.','أروي الحكاية بالصور.\nأسأل: ماذا حدث أوّلًا؟ ثمّ ماذا؟\nيرتّب كلّ فريق الصور ويروي.','صور الحكاية، سبّورة'],['رياضي منطقي','كم بيضة في السلّة؟','25','يعدّ الطفل الأشياء من 1 إلى 5.','نعدّ معًا بالأصابع.\nيضع الطفل في السلّة العدد المطلوب.\nيقارن بين سلّتين: أكثر، أقلّ.','بيض بلاستيكي، سلال'],['حسّي حركي','نقفز كالأرنب','15','يقفز الطفل بالقدمين معًا داخل الأطواق.','نسخّن أجسامنا بالحركات.\nأعرض المسار ثمّ يجرّب كلّ طفل.\nنختم بلعبة هدوء.','أطواق، أقماع'],['اكتشاف','ماذا يأكل الحيوان؟','25','يربط الطفل كلّ حيوان بغذائه.','نشاهد الصور ونتحاور.\nنلعب لعبة المطابقة في فرق.','بطاقات مطابقة']],
-        5:[['لغوي','أسمع صوت الميم','25','يميّز الطفل صوت «م» في أوّل الكلمة.','أنطق كلمات: ماء، موز، شجرة.\nيصفّق الطفل حين يسمع «م».\nيبحث عن صور تبدأ بصوت «م».','صور، بطاقات حروف'],['علمي','هل يذوب أم لا يذوب؟','30','يتوقّع الطفل نتيجة التجربة ثمّ يتحقّق منها.','نتوقّع: سكّر، رمل، ملح.\nنجرّب ونلاحظ.\nنسجّل النتيجة بالرسم.','كؤوس، سكّر، رمل، ملح'],['رياضي منطقي','أملأ وأقارن','25','يقارن الطفل بين الكميّات: أكثر، أقلّ، يساوي.','نملأ القوارير بالكأس ونعدّ.\nنرتّب من الأقلّ إلى الأكثر.','قوارير، كأس، ماء'],['فنّي','لوحة البحر','25','يمزج الطفل لونين ليحصل على لون جديد.','نمزج الأزرق والأصفر.\nيرسم كلّ طفل موجته.\nنجمع الأعمال في لوحة واحدة.','ألوان مائية، فرش']]
+        3:[['التواصل','التواصل','20','يسمّي الطفل حالة الطقس ويحيّي أصدقاءه.','ننظر من النافذة: شمس أم مطر؟\nيعلّق طفل الصورة المناسبة.','صور الطقس، سبّورة'],['تواصل أخلاقي','تواصل أخلاقي','15','يردّد الطفل البسملة ودعاء الأكل.','أردّد الدعاء ببطء.\nيردّد الأطفال معًا ثمّ في مجموعات.','مطبوعة'],['لغوي','ماذا نلبس في الشتاء؟','20','يسمّي الطفل ثلاث قطع من الملابس الشتوية.','أعرض صندوق الملابس وأسأل: ماذا نلبس حين نبرد؟\nيختار كلّ طفل قطعة ويسمّيها.\nنُلبس الدمية معًا ونعيد الأسماء.','صندوق ملابس، دمية'],['حسّي حركي','رقصة حبّات المطر','15','يتحرّك الطفل على إيقاع سريع وإيقاع بطيء.','نستمع إلى صوت المطر.\nنمشي ببطء ثمّ بسرعة حسب الدفّ.\nنتنفّس ونهدأ.','دفّ، تسجيل صوتي'],['فنّي','سحابة من القطن','25','يلصق الطفل القطن داخل شكل السحابة.','نلمس القطن ونصفه.\nيضع الطفل الغراء ثمّ يلصق.\nنعلّق السحابات في القسم.','قطن، غراء، ورق'],['رياضي منطقي','كبير وصغير','15','يميّز الطفل بين الكبير والصغير.','أعرض قبّعتين مختلفتين في الحجم.\nيضع الطفل كلّ قبّعة في سلّتها.','قبّعات، سلّتان']],
+        4:[['التواصل','التواصل','25','يعبّر الطفل شفويًّا عن حالة الطقس ويذكر اليوم.','تحيين جدول الأيّام والطقس.\nالتعبير شفويًّا عن حالة الطقس.','جداول إيقاظية، مطبوعات'],['تواصل أخلاقي','تواصل أخلاقي','20','يحفظ الطفل أسماء من أسماء الله الحسنى.','ترديد الأسماء المحفوظة.\nإضافة اسم جديد للحفظ.','مطبوعة'],['لغوي','حكاية الدجاجة الحمراء','20','يعيد الطفل ترتيب ثلاثة أحداث من الحكاية.','أروي الحكاية بالصور.\nأسأل: ماذا حدث أوّلًا؟ ثمّ ماذا؟\nيرتّب كلّ فريق الصور ويروي.','صور الحكاية، سبّورة'],['رياضي منطقي','كم بيضة في السلّة؟','25','يعدّ الطفل الأشياء من 1 إلى 5.','نعدّ معًا بالأصابع.\nيضع الطفل في السلّة العدد المطلوب.\nيقارن بين سلّتين: أكثر، أقلّ.','بيض بلاستيكي، سلال'],['حسّي حركي','نقفز كالأرنب','15','يقفز الطفل بالقدمين معًا داخل الأطواق.','نسخّن أجسامنا بالحركات.\nأعرض المسار ثمّ يجرّب كلّ طفل.\nنختم بلعبة هدوء.','أطواق، أقماع'],['اكتشاف','ماذا يأكل الحيوان؟','25','يربط الطفل كلّ حيوان بغذائه.','نشاهد الصور ونتحاور.\nنلعب لعبة المطابقة في فرق.','بطاقات مطابقة']],
+        5:[['التواصل','التواصل','25','يحيّن الطفل الجداول الإيقاظية ويتحدّث بجملة تامّة.','تحيين اليوم والتاريخ والطقس.\nيروي طفلان خبرًا لأصدقائهما.','جداول إيقاظية'],['تواصل أخلاقي','تواصل أخلاقي','25','يستظهر الطفل سورة قصيرة.','التذكير بالسور المحفوظة.\nترديد السورة الجديدة آية آية.\nيستظهر من يرغب.','مطبوعة، تسجيل صوتي'],['لغوي','أسمع صوت الميم','25','يميّز الطفل صوت «م» في أوّل الكلمة.','أنطق كلمات: ماء، موز، شجرة.\nيصفّق الطفل حين يسمع «م».\nيبحث عن صور تبدأ بصوت «م».','صور، بطاقات حروف'],['علمي','هل يذوب أم لا يذوب؟','30','يتوقّع الطفل نتيجة التجربة ثمّ يتحقّق منها.','نتوقّع: سكّر، رمل، ملح.\nنجرّب ونلاحظ.\nنسجّل النتيجة بالرسم.','كؤوس، سكّر، رمل، ملح'],['رياضي منطقي','أملأ وأقارن','25','يقارن الطفل بين الكميّات: أكثر، أقلّ، يساوي.','نملأ القوارير بالكأس ونعدّ.\nنرتّب من الأقلّ إلى الأكثر.','قوارير، كأس، ماء'],['فنّي','لوحة البحر','25','يمزج الطفل لونين ليحصل على لون جديد.','نمزج الأزرق والأصفر.\nيرسم كلّ طفل موجته.\nنجمع الأعمال في لوحة واحدة.','ألوان مائية، فرش']]
     };
+    var EXD = [['الاستقبال','الاستقبال','20','تحفيز الطفل على حبّ الروضة وإيقاظ الحسّ الوطني.','أستقبل الأطفال بكلّ حبّ.\nنقوم بتحيّة العلم.','آلة تسجيل، علم تونس'],['اللمجة','اللمجة','20','يحترم الطفل آداب الأكل والنظافة.','غسل اليدين.\nالدعاء قبل الأكل.','ماء، صابون']];
     var BL = [];
     function bankRows(s){
         var k = ck(V.c), b = B[k] || {}, L = Object.keys(b).map(function(z){ return Object.assign({ bid:z }, b[z]); }).filter(function(x){ return x.n; }).sort(function(x, y){ return (y.at || 0) - (x.at || 0); });
-        var ex = EX[age(V.c)].map(function(e){ return { t:e[0], n:e[1], m:e[2], g:e[3], s:e[4], w:e[5], ex:1 }; }).filter(function(e){ return !L.some(function(x){ return norm(x.n) === norm(e.n); }); });
+        var ex = (V.rt ? EXD.concat(EX[age(V.c)]) : EX[age(V.c)].concat(EXD)).map(function(e){ return { t:e[0], n:e[1], m:e[2], g:e[3], s:e[4], w:e[5], ex:1 }; }).filter(function(e){ return !L.some(function(x){ return norm(x.n) === norm(e.n); }); });
         BL = L.concat(ex); s = norm(s);
         return BL.map(function(x, n){ if(s && norm(x.n + ' ' + x.t + ' ' + (x.g || '')).indexOf(s) === -1) return ''; return '<div style="display:flex;align-items:center;gap:8px;border-bottom:1px solid #eee;padding:9px 0;"><div onclick="prepUse(' + n + ')" style="flex:1;min-width:0;cursor:pointer;"><b style="font-weight:700;">' + esc(x.n) + '</b>' + (x.ex ? ' <span style="font-size:12px;color:#fff;background:var(--c2);border-radius:10px;padding:1px 8px;">✨ مثال</span>' : '') + '<div style="font-size:13px;color:#777;">' + esc(x.t || '') + (x.m ? ' • ' + esc(x.m) + ' دق' : '') + (x.g ? ' • ' + esc(x.g) : '') + '</div></div>' + (x.ex ? '' : '<span onclick="prepBDel(' + n + ')" style="color:#c62828;font-size:18px;padding:6px;cursor:pointer;">🗑️</span>') + '</div>'; }).join('') || '<div style="text-align:center;color:#999;padding:18px;">ما لقيت شي</div>';
     }
     window.prepBank = function(){ sync(); sheet('<div style="font-size:18px;font-weight:800;color:var(--ink);margin-bottom:8px;">📚 نشاطاتي</div><input placeholder="🔍 لوّج" oninput="prepBQ(this.value)"><div id="prBk" style="margin-top:6px;">' + bankRows('') + '</div>'); };
     window.prepBQ = function(v){ var e = E('prBk'); if(e) e.innerHTML = bankRows(v); };
-    window.prepUse = function(n){ var x = BL[n]; if(!x || !V.f) return; var id = V.f.id, o = V.f.o, r = V.f.r; V.f = { id:id, o:o, pub:V.f.pub }; ['t','n','m','r','g','s','w','j','p'].forEach(function(k){ if(x[k]) V.f[k] = x[k]; }); if(!V.f.r && r) V.f.r = r; window.prepShX(); draw(); };
+    window.prepUse = function(n){ var x = BL[n]; if(!x || !V.f) return; var F0 = V.f, r = F0.r; V.f = { id:F0.id, o:F0.o, h:F0.h, v:F0.v, e:F0.e, rt:F0.rt, x:F0.x, pub:/^(الاستقبال|اللمجة)$/.test(x.t) ? false : F0.pub }; ['id','o','h','v','e','rt','x'].forEach(function(k){ if(V.f[k] == null) delete V.f[k]; }); ['t','n','m','r','g','s','w','j','p'].forEach(function(k){ if(x[k]) V.f[k] = x[k]; }); if(!V.f.r && r) V.f.r = r; window.prepShX(); draw(); };
     window.prepBDel = function(n){ var x = BL[n]; if(!x || !x.bid || !confirm('تنحّي «' + x.n + '» من نشاطاتي؟')) return; db.ref(T + '_prepB/' + ck(V.c) + '/' + x.bid).remove().then(function(){ window.prepBank(); }).catch(err); };
 
     /* ══ ③ الطباعة A4 (بالعرض) — تصميم لكل قسم، خطوط برك بلا خلفيات ملوّنة = حبر قليل ══ */
-    var H = ['المدّة','النشاط','المرجع','الأهداف','التمشّي البيداغوجي','الوسائل والمحامل','الجذاذات التقنية'], WD = [72, 152, 112, 168, 292, 136, 120], CT = [1, 1, 1, 0, 0, 1, 1], TOP = 138, HH = 34, RH = 111;
+    var H = ['التوقيت','النشاط','المرجع','هدف النشاط','التمشّي البيداغوجي','الوسائل والمحامل','جذاذة فنية','الملاحظات والتقييم'], WD = [80, 122, 46, 176, 264, 124, 70, 172], CT = [1, 1, 1, 0, 0, 1, 1, 0], TOP = 132, HH = 32, BH0 = 596;
     function star(cx, cy, R, r){ var p = []; for(var k = 0; k < 10; k++){ var a = -Math.PI / 2 + k * Math.PI / 5, z = k % 2 ? r : R; p.push((cx + z * Math.cos(a)).toFixed(1) + ' ' + (cy + z * Math.sin(a)).toFixed(1)); } return 'M' + p.join(' L') + 'Z'; }
     function rays(n, r1, r2, cx, cy){ var h = ''; for(var k = 0; k < n; k++){ var a = k * 2 * Math.PI / n, w = Math.PI / n * .55, L = (k % 2 && n > 12) ? r2 - 5 : r2, pt = function(r, b){ return (cx + r * Math.cos(b)).toFixed(1) + ' ' + (cy + r * Math.sin(b)).toFixed(1); }; h += '<path d="M' + pt(r1, a - w) + ' L' + pt(L, a) + ' L' + pt(r1, a + w) + 'Z"/>'; } return h; }
     function masc(ag){
@@ -97240,52 +97299,63 @@ function printAugustList() {
         return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -8 120 156" width="82" height="107" style="display:block"><g fill="#fff" stroke="' + k.c2 + '" stroke-width="2.6" stroke-linejoin="round"><path d="M42 ' + A + ' h36 l9 42 q1 6 -5 6 h-44 q-6 0 -5 -6z"/><circle cx="31" cy="' + (A + 15) + '" r="6"/><circle cx="89" cy="' + (A + 15) + '" r="6"/></g><text x="60" y="' + (A + 35) + '" font-family="PrB,Cairo,sans-serif" font-weight="800" font-size="25" fill="' + k.c2 + '" text-anchor="middle">' + ag + '</text>' + hd + f + '</svg>';
     }
     function dots(n){ return '<span style="display:inline-block;min-width:' + n + 'px;border-bottom:1.6px dotted #9aa0a6;height:.95em"></span>'; }
-    function cells(x){
-        if(!x) return ['', '', '', '', '', '', ''];
-        var st = String(x.s || '').split('\n').map(function(z){ return z.replace(/^\s*\d+\s*[.\-)–]\s*/, '').trim(); }).filter(Boolean);
-        return [0, '<span class="tg">نشاط ' + esc(x.t || '') + '</span><div style="font-weight:700;margin-top:4px' + (x.x ? ';text-decoration:line-through' : '') + '">' + esc(x.n) + '</div>' + (x.x ? '<div style="font-size:12px">(لم يُنجز)</div>' : ''), esc(x.r || ''), esc(x.g || '').replace(/(\d) (إلى|و) (\d)/g, '$1\u00a0$2\u00a0$3'), st.length > 1 ? '<ol>' + st.map(function(z){ return '<li>' + esc(z) + '</li>'; }).join('') + '</ol>' : esc(st[0] || ''), esc(x.w || ''), esc(x.j || '')];
+    function steps(x){ return String(x.s || '').split('\n').map(function(z){ return z.replace(/^\s*\d+\s*[.\-)–]\s*/, '').trim(); }).filter(Boolean); }
+    function cells(x, k, U){
+        if(!x) return ['', '', '', '', '', '', '', ''];
+        var st = steps(x), nt = { ok:'★ نجح', re:'↻ يتعاود' }[x.v];
+        return [0, '<span class="tg">' + esc(x.t || 'نشاط') + '</span>' + (x.n !== x.t ? '<div style="font-weight:700;margin-top:4px' + (x.x ? ';text-decoration:line-through' : '') + '">' + esc(x.n) + '</div>' : '') + (x.x ? '<div style="font-size:12px">(لم يُنجز)</div>' : ''), '', esc(x.g || '').replace(/(\d) (إلى|و) (\d)/g, '$1\u00a0$2\u00a0$3'),
+            st.length > 1 ? '<ol>' + st.map(function(z){ return '<li>' + esc(z) + '</li>'; }).join('') + '</ol>' : esc(st[0] || ''), esc(x.w || ''), x.j ? '<b class="t" style="font-size:' + (String(x.j).length > 4 ? 13 : 18) + 'px;color:' + k.c2 + '">' + esc(x.j) + '</b>' : '', (nt ? '<span class="nt">' + nt + '</span>' + (U > 4 ? ' ' : '<br>') : '') + esc(x.e || '')];
     }
-    /* النشاط اللي تمشّيه طويل ياخذ بلاصة زوز في الورقة */
-    function wOf(x){ if(!x) return 1; var L = String(x.s || '').split('\n').filter(function(z){ return z.trim(); }), n = L.reduce(function(a, z){ return a + Math.ceil((z.length + 2) / 50); }, 0); return n > 6 || String(x.g || '').length > 130 ? 2 : 1; }
-    /* o = { ag, cn, nm, by, d, mh, c:{b,g,pb,pg,any}, L:[نشاطات الورقة], ob, pg:'1/2' } */
+    /* قدّاش من سطر ياخذ النشاط • الطويل ياخذ بلاصة زوز */
+    function lin(x){ var n = function(t, w){ return Math.ceil(String(t || '').length / w); }; return Math.max(steps(x).reduce(function(a, z){ return a + n(z, 40); }, 0), n(x.g, 27), n(x.e, 27) + (x.v ? 1 : 0), n(x.w, 17), 1 + n(x.n, 16)); }
+    function wOf(x){ return x && lin(x) > 4 ? 2 : 1; }
+    /* o = { ag, cn, nm, by, d, mh, c:{b,g,pb,pg,any}, L:[نشاطات الورقة], tm:البداية برك, ob, pg:'1/2' } */
     function page(o){
-        var k = K[o.ag], rows = o.L.slice(), body = '', yy = [], wt = [], tw = 0; rows.forEach(function(r){ tw += wOf(r); }); while(tw < 4){ rows.push(null); tw++; }
-        rows.forEach(function(r, j){ wt[j] = wOf(r); yy[j] = j ? yy[j - 1] + wt[j - 1] : 0; });
-        var sc = 1055 / WD.reduce(function(a, b){ return a + b; }), g = WD.map(function(x){ return (x * sc).toFixed(2) + 'px'; }).join(' ');
-        var v = function(x, n){ return x === '' || x == null ? dots(n) : '<span>' + esc(x) + '</span>'; }, in1 = function(c, i){ return '<div class="ce" style="display:flex;flex-direction:column;justify-content:center;' + (CT[i] ? 'text-align:center;align-items:center;' : '') + '"><div class="fi">' + c + '</div></div>'; };
-        var bl = !o.d, c = o.c || {};
-        var hd = '<div class="hd"><div>' + masc(o.ag) + '</div><div style="flex:1;min-width:0"><div style="display:flex;align-items:baseline;gap:14px;white-space:nowrap"><span class="t" style="font-size:37px;color:' + k.ink + '">الإعداد اليومي</span><span class="t" style="font-size:19px;color:' + k.c2 + '">' + esc(o.cn) + ' · ' + esc(o.nm) + '</span></div>'
-            + '<div class="inf" style="margin-top:7px"><span><b>المنشّطة:</b> ' + v(o.by, 150) + '</span><span><b>التاريخ:</b> ' + (bl ? dots(130) : esc(dL(o.d) + ' ' + o.d.slice(0, 4))) + '</span><span><b>محور الأسبوع:</b> ' + v(o.mh, 180) + '</span></div>'
-            + '<div class="inf" style="margin-top:3px"><span><b>المسجّلون:</b> أولاد ' + v(bl ? '' : c.b, 34) + ' · بنات ' + v(bl ? '' : c.g, 34) + '</span><span><b>الحاضرون:</b> أولاد ' + v(!bl && c.any ? c.pb : '', 34) + ' · بنات ' + v(!bl && c.any ? c.pg : '', 34) + '</span></div></div><img src="' + location.origin + '/logo.png" style="width:92px;height:92px"></div>';
+        var k = K[o.ag], bl = !o.d, rows = o.L.slice(), one = rows.length <= 4 && rows.every(function(x){ return lin(x) <= 6; }), W1 = function(x){ return one ? 1 : wOf(x); }, tw = rows.reduce(function(a, x){ return a + W1(x); }, 0), U = Math.max(bl ? 6 : 4, tw), ob = wOb(o.ob), BH = BH0 - (ob.length ? 62 : 0), RH = BH / U, yy = [], wt = [], cy = 0;
+        while(tw < U){ rows.push(null); tw++; } rows.forEach(function(r, j){ wt[j] = r ? W1(r) : 1; yy[j] = cy; cy += wt[j]; });
+        var tm = o.tms || [], fs = U <= 4 ? 16.4 : U === 5 ? 15.4 : 14.6, v = function(x, n){ return x === '' || x == null ? dots(n) : '<span>' + esc(x) + '</span>'; }, c = o.c || {}, b = '';
+        var ce = function(h, i){ if(bl) return i === 2 ? '' : '<div style="position:absolute;inset:0 6px">' + [30, 58, 86].map(function(p){ return '<i style="position:absolute;left:0;right:0;top:' + p + '%;border-top:1.5px dotted #b5bac6"></i>'; }).join('') + '</div>'; return '<div class="ce" style="display:flex;flex-direction:column;justify-content:center;' + (CT[i] ? 'text-align:center;align-items:center;' : '') + '"><div class="fi" style="font-size:' + fs + 'px">' + h + '</div></div>'; };
+        var time = function(j, co){ var t = tm[j] || {}, x = rows[j]; return t.a ? '<b class="t" style="font-size:19px;color:' + co + '">' + t.a + '</b>' + (t.b && !o.tm ? '<div style="font-size:14px;line-height:1.25;color:#555">' + t.b + '</div>' : '') : x && x.m ? '<b class="t" style="font-size:19px;color:' + co + '">' + esc(x.m) + '</b><div style="font-size:12px;line-height:1.2">دقيقة</div>' : ''; };
+        /* المرجع: كلمة وحدة بالطول على النشاطات اللي عندهم نفس المرجع */
+        var ref = function(R, Y, W, gp, st){
+            var G = [], h = ''; rows.forEach(function(r, j){ var t = bl ? '' : r ? (r.r || o.mh || '') : null, l = G[G.length - 1]; if(l && (t === null || l.t === t)) l.n += wt[j]; else G.push({ t:t || '', y:yy[j], n:wt[j] }); });
+            G.forEach(function(g){ var H0 = RH * g.n - gp, f = Math.max(10, Math.min(24, H0 / Math.max(1, g.t.length) * 1.75)); h += '<div style="position:absolute;right:' + R + 'px;top:' + (Y + RH * g.y + gp / 2) + 'px;width:' + W + 'px;height:' + H0 + 'px;' + st + '"><div class="t" style="position:absolute;left:50%;top:50%;width:' + H0 + 'px;height:40px;margin-left:-' + H0 / 2 + 'px;margin-top:-20px;transform:rotate(-90deg);display:flex;align-items:center;justify-content:center;text-align:center;font-size:' + f.toFixed(1) + 'px;color:' + k.ink + '"><span>' + esc(g.t) + '</span></div></div>'; });
+            return h;
+        };
+        var hd = '<div class="hd"><div>' + masc(o.ag) + '</div><div style="flex:1;min-width:0"><div style="display:flex;align-items:baseline;gap:14px;white-space:nowrap"><span class="t" style="font-size:36px;color:' + k.ink + '">الإعداد اليومي</span><span class="t" style="font-size:18.5px;color:' + k.c2 + '">' + esc(o.cn) + ' · ' + esc(o.nm) + '</span></div>'
+            + '<div class="inf" style="margin-top:6px"><span><b>عنوان المشروع:</b> ' + (o.mh ? '<b class="t" style="font-size:19px;color:' + k.c2 + '">' + esc(o.mh) + '</b>' : dots(230)) + '</span><span><b>التاريخ:</b> ' + (bl ? dots(170) : esc(dL(o.d) + ' ' + o.d.slice(0, 4))) + '</span><span><b>المنشّطة:</b> ' + v(o.by, 150) + '</span></div>'
+            + '<div class="inf" style="margin-top:3px"><span><b>عدد الأطفال المسجّلين:</b> أولاد ' + v(bl ? '' : c.b, 34) + ' · بنات ' + v(bl ? '' : c.g, 34) + '</span><span><b>الحاضرين:</b> أولاد ' + v(!bl && c.any ? c.pb : '', 34) + ' · بنات ' + v(!bl && c.any ? c.pg : '', 34) + '</span></div></div><img src="' + location.origin + '/logo.png" style="width:90px;height:90px"></div>';
+        var hs = function(i){ return i === 2 ? (o.ag === 3 ? 12.5 : 13) : i === 6 ? (o.ag === 3 ? 11.8 : 13.5) : i === 5 || i === 7 ? 14 : 16; }, sum = WD.reduce(function(a, z){ return a + z; }, 0);
         if(o.ag === 3){
-            var G = 7, s3 = (1055 - 6 * G) / WD.reduce(function(a, b){ return a + b; }), x0 = 0;
-            body = WD.map(function(w, i){ w = w * s3; var co = i % 2 ? k.c2 : k.c1, R = 34 + x0; x0 += w + G;
-                return '<div style="position:absolute;right:' + R + 'px;top:' + TOP + 'px;width:' + w + 'px;height:' + (HH + RH * 4 + 8) + 'px;border:2px solid ' + co + ';border-radius:20px"></div><div class="t" style="position:absolute;right:' + R + 'px;top:' + (TOP + 6) + 'px;width:' + w + 'px;text-align:center;font-size:' + (i > 4 ? 14 : 16.5) + 'px;white-space:nowrap;color:' + co + '">' + H[i] + '</div>'
-                    + rows.map(function(r, j){ var z = cells(r)[i]; if(i === 0) z = r ? '<b class="t" style="font-size:23px;color:' + k.c1 + '">' + esc(r.m || '') + '</b><div style="font-size:12px">' + (r.m ? 'دقيقة' : '') + '</div>' : ''; return '<div style="position:absolute;right:' + (R + 10) + 'px;top:' + (TOP + HH + RH * yy[j]) + 'px;width:' + (w - 20) + 'px;height:' + RH * wt[j] + 'px;border-top:1.6px dotted ' + co + ';display:grid">' + in1(z, i) + '</div>'; }).join(''); }).join('');
-        } else if(o.ag === 5){
-            var m0 = 34 + WD[0] * sc;
-            body = '<div style="position:absolute;right:' + (m0 - 3) + 'px;top:' + (TOP - 2) + 'px;width:5px;height:' + (HH + RH * 4 + 4) + 'px;border-right:1.4px solid ' + k.c1 + ';border-left:1.4px solid ' + k.c1 + '"></div><div class="t" style="position:absolute;right:34px;top:' + TOP + 'px;width:1055px;height:' + (HH - 2) + 'px;display:grid;grid-template-columns:' + g + ';text-align:center;font-size:16.5px;color:' + k.c2 + ';border-bottom:3px solid ' + k.c2 + '">' + H.map(function(h, i){ return '<span style="' + (i > 4 ? 'font-size:14.5px;padding-top:2px' : '') + '">' + h + '</span>'; }).join('') + '</div>'
-                + rows.map(function(r, j){ return '<div style="position:absolute;right:34px;top:' + (TOP + HH + RH * yy[j]) + 'px;width:1055px;height:' + RH * wt[j] + 'px;display:grid;grid-template-columns:' + g + ';grid-template-rows:100%;border-bottom:1.5px solid #bcd7f1">' + cells(r).map(function(x, i){
-                    if(i) return '<div style="padding:4px 10px;display:grid;min-width:0;height:100%">' + in1(x, i) + '</div>';
-                    var ry = ''; for(var q0 = 0; q0 < 7; q0++){ var a = Math.PI * q0 / 6; ry += '<path d="M' + (40 - 27 * Math.cos(a)).toFixed(1) + ' ' + (47 - 27 * Math.sin(a)).toFixed(1) + 'L' + (40 - 35 * Math.cos(a)).toFixed(1) + ' ' + (47 - 35 * Math.sin(a)).toFixed(1) + '"/>'; }
-                    return '<div style="position:relative;display:flex;align-items:flex-end;justify-content:center;padding-bottom:14px"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 50" width="72" height="45" style="position:absolute;display:block;top:' + (RH * wt[j] - 86.5) + 'px;left:' + ((WD[0] * sc - 72) / 2).toFixed(1) + 'px"><g fill="none" stroke="' + k.c1 + '" stroke-width="2.2" stroke-linecap="round"><path d="M18 48a22 22 0 0 1 44 0"/>' + ry + '</g></svg><div style="text-align:center;line-height:1.05;position:relative"><b class="t" style="font-size:20px;color:' + k.c1 + '">' + (r && r.m ? esc(r.m) : '&nbsp;') + '</b><div style="font-size:12px;margin-top:5px">دقيقة</div></div></div>'; }).join('') + '</div>'; }).join('');
+            var G3 = 6, s3 = (1054 - 7 * G3) / sum, x0 = 0;
+            WD.forEach(function(w, i){
+                w = w * s3; var co = i % 2 ? k.c2 : k.c1, R = 34 + x0; x0 += w + G3;
+                b += '<div style="position:absolute;right:' + R + 'px;top:' + TOP + 'px;width:' + w + 'px;height:' + (HH + BH + 4) + 'px;border:2px solid ' + co + ';border-radius:18px"></div><div class="t" style="position:absolute;right:' + R + 'px;top:' + (TOP + 7) + 'px;width:' + w + 'px;text-align:center;font-size:' + hs(i) + 'px;white-space:nowrap;color:' + co + '">' + H[i] + '</div>';
+                if(i === 2){ b += ref(R, TOP + HH, w, 0, ''); return; }
+                rows.forEach(function(r, j){ b += '<div style="position:absolute;right:' + (R + 8) + 'px;top:' + (TOP + HH + RH * yy[j]) + 'px;width:' + (w - 16) + 'px;height:' + RH * wt[j] + 'px;border-top:1.6px dotted ' + co + ';display:grid">' + ce(i ? cells(r, k, U)[i] : time(j, k.c1), i) + '</div>'; });
+            });
         } else {
-            body = '<div class="t" style="position:absolute;right:34px;top:' + TOP + 'px;display:grid;grid-template-columns:' + g + ';width:1055px;text-align:center;font-size:16px;color:' + k.ink + '">' + H.map(function(h, i){ return '<span style="' + (i > 4 ? 'font-size:14.5px' : '') + '">' + h + '</span>'; }).join('') + '</div>'
-                + rows.map(function(r, j){ var co = j % 2 ? k.c2 : k.c1; return '<div style="position:absolute;right:34px;top:' + (TOP + 30 + (RH + 2) * yy[j]) + 'px;width:1055px;height:' + ((RH + 2) * wt[j] - 8) + 'px;border:1.8px solid ' + co + ';border-radius:16px;display:grid;grid-template-columns:' + g + ';grid-template-rows:100%">' + cells(r).map(function(x, i){
-                    if(i) return '<div style="padding:7px 9px;display:grid;min-width:0;height:100%;position:relative"><i style="position:absolute;right:0;top:8px;bottom:8px;border-right:1.4px dashed #cfd4ea"></i>' + in1(x, i) + '</div>';
-                    var h0 = (RH + 2) * wt[j] - 11.6, w0 = WD[0] * sc; return '<div style="position:relative;display:flex;align-items:center;justify-content:center"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" width="70" height="70" style="position:absolute;display:block;left:' + ((w0 - 70) / 2).toFixed(1) + 'px;top:' + ((h0 - 70) / 2).toFixed(1) + 'px"><path d="' + star(40, 42, 37, 21) + '" fill="#fff" stroke="' + co + '" stroke-width="2" stroke-linejoin="round"/></svg><div style="position:relative;text-align:center;line-height:1.05;margin-top:4px"><b class="t" style="font-size:19px;color:' + co + '">' + (r && r.m ? esc(r.m) : '&nbsp;') + '</b><div style="font-size:10.5px">دقيقة</div></div></div>'; }).join('') + '</div>'; }).join('');
+            var sc = 1054 / sum, WW = WD.map(function(z){ return z * sc; }), g = WW.map(function(z){ return z.toFixed(2) + 'px'; }).join(' '), r2 = 34 + WW[0] + WW[1], four = o.ag === 4;
+            b += '<div class="t" style="position:absolute;right:34px;top:' + (TOP + 3) + 'px;width:1054px;height:' + (HH - 3) + 'px;display:grid;grid-template-columns:' + g + ';text-align:center;color:' + (four ? k.ink : k.c2 + ';border-bottom:3px solid ' + k.c2) + '">' + H.map(function(h, i){ return '<span style="font-size:' + hs(i) + 'px;white-space:nowrap">' + h + '</span>'; }).join('') + '</div>';
+            rows.forEach(function(r, j){
+                var co = j % 2 ? k.c2 : k.c1, h = RH * wt[j] - (four ? 7 : 0);
+                b += '<div style="position:absolute;right:34px;top:' + (TOP + HH + 3 + RH * yy[j]) + 'px;width:1054px;height:' + h + 'px;display:grid;grid-template-columns:' + g + ';grid-template-rows:100%;' + (four ? 'border:1.8px solid ' + co + ';border-radius:15px' : 'border-bottom:1.5px solid #bcd7f1') + '">' + cells(r, k, U).map(function(z, i){
+                    if(i) return '<div style="padding:4px 8px;display:grid;min-width:0;height:100%;position:relative">' + (four && i > 1 ? '<i style="position:absolute;right:0;top:8px;bottom:8px;border-right:1.4px dashed #cfd4ea"></i>' : '') + ce(z, i) + '</div>';
+                    var ic, ry = ''; if(four) ic = '<div style="width:30px;height:30px;margin:0 auto 2px"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" width="30" height="30" style="display:block"><path d="' + star(40, 42, 36, 18) + '" fill="#fff" stroke="' + co + '" stroke-width="4" stroke-linejoin="round"/></svg></div>';
+                    else { for(var q0 = 0; q0 < 7; q0++){ var a = Math.PI * q0 / 6; ry += '<path d="M' + (40 - 24 * Math.cos(a)).toFixed(1) + ' ' + (46 - 24 * Math.sin(a)).toFixed(1) + 'L' + (40 - 33 * Math.cos(a)).toFixed(1) + ' ' + (46 - 33 * Math.sin(a)).toFixed(1) + '"/>'; } ic = '<div style="width:46px;height:29px;margin:0 auto 1px"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 50" width="46" height="29" style="display:block"><g fill="none" stroke="' + k.c1 + '" stroke-width="3" stroke-linecap="round"><path d="M22 47a18 18 0 0 1 36 0"/>' + ry + '</g></svg></div>'; }
+                    return '<div style="display:flex;align-items:' + (bl ? 'flex-start;padding-top:7px' : 'center') + ';justify-content:center;text-align:center"><div>' + ic + time(j, four ? co : k.c1) + '</div></div>'; }).join('') + '</div>';
+            });
+            if(four) b += ref(r2 + 3, TOP + HH, WW[2] - 6, 20, 'background:#fff;border:1.8px solid ' + k.c2 + ';border-radius:14px;');
+            else b += ref(r2, TOP + HH + 3, WW[2], 2, 'background:#fff;border-right:1.4px solid ' + k.c1 + ';border-left:1.4px solid ' + k.c1 + ';') + '<div style="position:absolute;right:' + (34 + WW[0] - 3) + 'px;top:' + TOP + 'px;width:5px;height:' + (HH + BH + 2) + 'px;border-right:1.4px solid ' + k.c1 + ';border-left:1.4px solid ' + k.c1 + '"></div>';
         }
-        var ob = o.ob || {}, IC = { 3:'☼', 4:'☆', 5:'✎' }[o.ag];
-        body += '<div class="t" style="position:absolute;right:38px;bottom:135px;font-size:17px;color:' + k.ink + '">الملاحظات والتقييم</div><div class="obs">' + [['ok','ما نجح في الحصّة'],['ha','صعوبات وكيف نتجاوزها'],['nx','للحصّة القادمة']].map(function(f, i){
-            var co = i % 2 ? k.c2 : k.c1, bd = o.ag === 5 ? 'border-top:3px solid ' + (i % 2 ? k.c1 : k.c2) : 'border:' + (o.ag === 3 ? 2 : 1.8) + 'px solid ' + co + ';border-radius:14px';
-            return '<div style="' + bd + '"><b class="t" style="font-size:16px;color:' + k.ink + '">' + IC + ' ' + f[1] + '</b>' + (ob[f[0]] ? '<div class="ce" style="height:62px"><div class="fi" style="font-size:14px">' + esc(ob[f[0]]) + '</div></div>' : '<i></i><i></i><i></i>') + '</div>'; }).join('') + '</div>';
-        return '<div class="pg">' + hd + body + '<div class="ft"><span>روضة ومحضنة الملاك الصغير · Petit Ange</span>' + (o.pg ? '<span>' + o.pg + '</span>' : '') + '<span>السنة التنشيطية ' + o.yr + '</span></div></div>';
+        if(ob.length) b += '<div style="position:absolute;right:34px;left:34px;bottom:28px;height:54px;border:1.6px solid ' + k.c1 + ';border-radius:13px;padding:4px 12px;display:grid"><div class="ce"><div class="fi" style="font-size:13.5px">' + ob.map(function(f){ return '<b style="font-weight:700;color:' + k.ink + '">' + f[0] + ':</b> ' + esc(f[1]); }).join(' &nbsp; ') + '</div></div></div>';
+        return '<div class="pg">' + hd + b + '<div class="ft"><span>روضة ومحضنة الملاك الصغير · Petit Ange</span>' + (o.pg ? '<span>' + o.pg + '</span>' : '') + '<span>السنة التنشيطية ' + o.yr + '</span></div></div>';
     }
     function yr(i){ var d = i ? dOf(i) : new Date(), y = d.getMonth() >= 7 ? d.getFullYear() : d.getFullYear() - 1; return y + ' – ' + (y + 1); }
     function pagesOf(i, c, A){
         var b = { ag:age(c), cn:K[age(c)].cls, nm:nick(c), yr:yr(i) }; if(!i) return [page(Object.assign({ L:[] }, b))];
-        var r = rec(i, c), G = [[]], sum = 0; acts(i, c).forEach(function(x){ var w = wOf(x); if(sum + w > 4){ G.push([]); sum = 0; } G[G.length - 1].push(x); sum += w; });
-        return G.map(function(L, z){ return page(Object.assign({ by:r.by || '', d:i, mh:mah(i, c), c:cnt(c, i, A), L:L, ob:r.ob, pg:G.length > 1 ? (z + 1) + ' / ' + G.length : '' }, b)); });
+        var r = rec(i, c), G = [[]], sum = 0, A0 = acts(i, c), TM = times(A0), q0 = 0; A0.forEach(function(x){ var w = wOf(x); if(sum + w > 6){ G.push([]); sum = 0; } G[G.length - 1].push(x); sum += w; });
+        return G.map(function(L, z){ var t1 = TM.slice(q0, q0 += L.length); return page(Object.assign({ tms:t1, tm:(CFG[ck(c)] || {}).tm, by:r.by || '', d:i, mh:mah(i, c), c:cnt(c, i, A), L:L, ob:z === G.length - 1 ? r.ob : null, pg:G.length > 1 ? (z + 1) + ' / ' + G.length : '' }, b)); });
     }
     /* تتنفّذ في نافذة الطباعة: النصّ الطويل يصغار وحدو • «اطبع» يستنّى الخطّ • «📷 صورة» للـiPhone و الواتساب */
     function prPage(){
@@ -97307,17 +97377,17 @@ function printAugustList() {
         var O = location.origin + '/fonts/baloo-bhaijaan-2-', ff = [500, 700, 800].map(function(x){ return '@font-face{font-family:PrB;font-weight:' + x + ';src:url(' + O + 'arabic-' + x + '-normal.woff2) format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+200C-200E,U+FB50-FDFF,U+FE70-FEFC}@font-face{font-family:PrB;font-weight:' + x + ';src:url(' + O + 'latin-' + x + '-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+2013-2026}'; }).join('');
         var h = '<!DOCTYPE html><html dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=1160"><title>الإعداد اليومي</title><style>' + ff
             + '@page{size:A4 landscape;margin:0}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}html,body{margin:0;padding:0;background:#e8e8e8}'
-            + '.pg{width:1122px;height:793px;margin:14px auto;padding:22px 34px 16px;background:#fff;font-family:PrB,Cairo,sans-serif;color:#2b2f36;direction:rtl;position:relative;overflow:hidden;font-size:14.8px;line-height:1.38;font-weight:500;box-shadow:0 2px 10px rgba(0,0,0,.15);page-break-after:always;break-after:page}.pg:last-child{page-break-after:auto;break-after:auto}'
-            + '.t{font-weight:800;line-height:1.15}.hd{display:flex;align-items:center;gap:16px;height:112px}.inf{display:flex;flex-wrap:wrap;gap:4px 22px;font-size:15px}.inf b{font-weight:700}.ce{min-width:0;min-height:0;height:100%;overflow:hidden}.fi{max-width:100%;overflow-wrap:break-word}'
-            + '.obs{display:flex;gap:12px;position:absolute;left:34px;right:34px;bottom:30px;height:100px}.obs>div{flex:1;min-width:0;padding:6px 12px;overflow:hidden}.obs i{display:block;height:21px;border-bottom:1px solid #c9cdd3;margin:0 6px}.ft{position:absolute;left:34px;right:34px;bottom:9px;display:flex;justify-content:space-between;font-size:11.5px;color:#7a7f87}'
-            + 'ol{margin:0;padding:0;list-style:none;counter-reset:i}li{counter-increment:i;padding-right:19px;position:relative}li:before{content:counter(i);position:absolute;right:0;font-weight:700;color:#777}.tg{display:inline-block;border:1.3px solid #777;color:#555;border-radius:20px;padding:2px 10px 0;line-height:1.5;font-size:12.5px;font-weight:700;white-space:nowrap}'
+            + '.pg{width:1122px;height:793px;margin:14px auto;padding:18px 34px 14px;background:#fff;font-family:PrB,Cairo,sans-serif;color:#2b2f36;direction:rtl;position:relative;overflow:hidden;font-size:14.8px;line-height:1.4;font-weight:500;box-shadow:0 2px 10px rgba(0,0,0,.15);page-break-after:always;break-after:page}.pg:last-child{page-break-after:auto;break-after:auto}'
+            + '.t{font-weight:800;line-height:1.15}.hd{display:flex;align-items:center;gap:16px;height:110px}.inf{display:flex;flex-wrap:wrap;gap:4px 22px;font-size:15px}.inf b{font-weight:700}.ce{min-width:0;min-height:0;height:100%;overflow:hidden}.fi{max-width:100%;overflow-wrap:break-word}'
+            + '.nt{display:inline-block;border:1.2px solid #777;border-radius:20px;padding:0 8px;font-size:12px;font-weight:700;line-height:1.6}.ft{position:absolute;left:34px;right:34px;bottom:7px;display:flex;justify-content:space-between;font-size:11.5px;color:#7a7f87}'
+            + 'ol{margin:0;padding:0;list-style:none;counter-reset:i}li{counter-increment:i;padding-right:19px;position:relative}li:before{content:counter(i);position:absolute;right:0;font-weight:700;color:#777}.tg{display:inline-block;border:1.4px solid #777;color:#555;border-radius:20px;padding:2px 10px 0;line-height:1.5;font-size:14px;font-weight:700;white-space:nowrap}'
             + '.bar{position:sticky;top:0;z-index:5;background:#283593;color:#fff;padding:12px;display:flex;gap:12px;justify-content:center;align-items:center;flex-wrap:wrap;font-family:PrB,Cairo,sans-serif;font-size:24px}.bar button{font-family:inherit;font-weight:700;font-size:26px;padding:10px 28px;border:none;border-radius:14px;background:#fff;color:#283593}#prBad{display:none;width:100%;text-align:center;color:#ffeb3b;font-size:20px}'
             + '@media print{html,body{background:#fff}.bar{display:none}.pg{margin:0;box-shadow:none}}</style></head><body><div class="bar"><button id="prGo" onclick="window.print()">🖨️ اطبع</button><button id="prImg">📷 صورة</button><span>A4 بالعرض (Paysage)' + (P.length > 1 ? ' • ' + P.length + ' أوراق' : '') + '</span><div id="prBad">⚠️ فما خانة نصّها طويل برشا — قصّرها شويّة</div></div>' + P.join('')
             + '<scr' + 'ipt src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" async></scr' + 'ipt><scr' + 'ipt>(' + prPage.toString() + ')();</scr' + 'ipt></body></html>';
         try{ w.document.open(); w.document.write(h); w.document.close(); }catch(e){}
     }
     /* لون القسم في «النشاط» و الأرقام */
-    function tint(P, c){ var k = K[age(c)]; return P.map(function(h){ return h.replace('<div class="pg">', '<div class="pg p' + age(c) + '"><style>.p' + age(c) + ' .tg{border-color:' + k.c2 + ';color:' + k.c2 + '}.p' + age(c) + ' li:before{color:' + k.c2 + '}</style>'); }); }
+    function tint(P, c){ var k = K[age(c)]; return P.map(function(h){ return h.replace('<div class="pg">', '<div class="pg p' + age(c) + '"><style>.p' + age(c) + ' .tg,.p' + age(c) + ' .nt{border-color:' + k.c2 + ';color:' + k.c2 + '}.p' + age(c) + ' li:before{color:' + k.c2 + '}</style>'); }); }
     function withAtt(ds, cb){ var A = {}, n = ds.length; if(!n) return cb(A); ds.forEach(function(i){ var f = function(v){ A[i] = v || {}; if(--n === 0) cb(A); }; if(i > today()) return f({}); if(ATT[i]) return f(ATT[i]); db.ref(P + 'attendance/' + i).once('value').then(function(s){ f(s.val()); }, function(){ f({}); }); }); }
     function win(){ var w = window.open('', '_blank'); if(!w){ toast('❌ المتصفّح منع النافذة — اسمح بالنوافذ', '#c62828'); return null; } try{ w.document.write('<p style="font-family:sans-serif;text-align:center;margin-top:60px;font-size:30px;">⏳ الورقة تتحضّر…</p>'); }catch(e){} return w; }
     window.prepPrint = function(i, wk){
@@ -97333,8 +97403,8 @@ function printAugustList() {
         if((r !== 'anissa' && r !== 'sup') || !g){ if(t) t.remove(); return; }
         var td = today(), nx = nextWork(td), sub, col = '#aaa', dot = '';
         base(); wDay(td); wDay(nx);
-        if(r === 'sup'){ sub = mine().filter(function(c){ return acts(off(td) ? nx : td, c).length; }).length + '/' + mine().length + ' حضّرو'; var nw = logNew().length; if(nw){ sub = '✍️ ' + nw + ' تعمير قديم'; col = '#8d6e00'; dot = '<span style="position:absolute;top:5px;left:7px;min-width:18px;border-radius:9px;background:#e53935;color:#fff;font-size:11px;font-weight:900;line-height:18px;">' + nw + '</span>'; } }
-        else { var c = own()[0], n = c ? acts(nx, c).length : 0, w1 = nx === addD(td, 1) ? 'غدوة' : DN[dOf(nx).getDay()], dl = myDel().filter(function(z){ return dele(z).b >= td; }); if(!c && !dl.length) sub = 'شوف'; else if(!c || (dl.length && n)) sub = '🔑 ' + nick(dl[0]); else if(myOff(nx)) sub = '🏖️ عطلتك'; else { sub = n ? '✅ ' + w1 + ' حاضر' : '⏳ ' + w1 + ' ناقص'; if(!n && new Date().getHours() >= 12 && !off(td)){ col = '#e65100'; dot = '<span style="position:absolute;top:6px;left:8px;width:10px;height:10px;border-radius:50%;background:#e65100;"></span>'; } } }
+        if(r === 'sup'){ sub = mine().filter(function(c){ return real(off(td) ? nx : td, c).length; }).length + '/' + mine().length + ' حضّرو'; var nw = logNew().length; if(nw){ sub = '✍️ ' + nw + ' تعمير قديم'; col = '#8d6e00'; dot = '<span style="position:absolute;top:5px;left:7px;min-width:18px;border-radius:9px;background:#e53935;color:#fff;font-size:11px;font-weight:900;line-height:18px;">' + nw + '</span>'; } }
+        else { var c = own()[0], n = c ? real(nx, c).length : 0, w1 = nx === addD(td, 1) ? 'غدوة' : DN[dOf(nx).getDay()], dl = myDel().filter(function(z){ return dele(z).b >= td; }); if(!c && !dl.length) sub = 'شوف'; else if(!c || (dl.length && n)) sub = '🔑 ' + nick(dl[0]); else if(myOff(nx)) sub = '🏖️ عطلتك'; else { sub = n ? '✅ ' + w1 + ' حاضر' : '⏳ ' + w1 + ' ناقص'; if(!n && new Date().getHours() >= 12 && !off(td)){ col = '#e65100'; dot = '<span style="position:absolute;top:6px;left:8px;width:10px;height:10px;border-radius:50%;background:#e65100;"></span>'; } } }
         var h = '<div style="font-size:22px;line-height:1;">📒</div><div style="font-weight:900;color:#3949AB;font-size:12px;margin-top:5px;">الإعداد اليومي</div><div style="font-size:10px;color:' + col + ';margin-top:2px;white-space:nowrap;">' + sub + '</div>' + dot;
         if(!t){ t = document.createElement('div'); t.id = 'prTile'; t.setAttribute('onclick', 'prepOpen()'); t.style.cssText = 'position:relative;background:#fff;border-radius:15px;padding:10px 4px 9px;text-align:center;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.06);border-top:3px solid #3949AB;'; }
         if(t.parentNode !== g) g.appendChild(t); if(t._h !== h){ t._h = h; t.innerHTML = h; }
@@ -97348,7 +97418,7 @@ function printAugustList() {
     try{ new MutationObserver(function(){ if(E('navGroupModal')) setTimeout(nav, 30); }).observe(document.body, { childList:true }); }catch(e){}
 
     /* ══ ⑤ «📚 اليوم تعلّمنا» في التقرير اليومي ══ */
-    function learn(c){ var L = acts(today(), c).filter(function(x){ return !x.x && x.pub !== false; }).map(function(x){ return String(x.p || x.n).replace(/[.\s]+$/, ''); }); return L.length ? L.join(' • ') : null; }
+    function learn(c){ var L = real(today(), c).filter(function(x){ return !x.x && x.pub !== false; }).map(function(x){ return String(x.p || x.n).replace(/[.\s]+$/, ''); }); return L.length ? L.join(' • ') : null; }
     var RW = {};
     function repTick(){
         var r = role(), t = today(); if((r !== 'anissa' && r !== 'sup') || !D[t] || (window._repDate || t) !== t) return;
@@ -97374,7 +97444,7 @@ function printAugustList() {
     }
     setInterval(function(){
         try{
-            var u = uid(); if(who && who !== u){ D = {}; W = {}; B = {}; ATT = {}; on = {}; ROS = {}; DEL = {}; PEND = {}; LOG = {}; RG = null; var x = E('prA'); if(x) x.remove(); V = null; } who = u; if(!u) return;
+            var u = uid(); if(who && who !== u){ D = {}; W = {}; B = {}; ATT = {}; on = {}; ROS = {}; DEL = {}; PEND = {}; LOG = {}; RG = null; R0 = {}; CFG = {}; OLD3 = 0; var x = E('prA'); if(x) x.remove(); V = null; } who = u; if(!u) return;
             if(E('parentApp') && !window._isAdmin) return wrapRep();
             tile(); repTick(); flush();
         }catch(e){}
