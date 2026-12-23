@@ -79976,10 +79976,10 @@ function printAugustList() {
     /* ══ ① الأنواع: الأيقونة، الإسم، القسم (1 قرار • 2 متابعة اليوم • 3 للعلم) ══ */
     var TY = {
         meal:['🍽️','حجوزات الوجبات',1], sat:['🗓️','حجز السبت',1], appt:['📅','طلبات المواعيد',1], tool:['🧰','طلبات الأدوات',1], pod:['📸','صورة اليوم',1],
-        'g:adv':['💵','طلبات التسبقة',1], 'g:badDebt':['⚠️','ديون مشكوك فيها',1], 'g:payLate':['💰','معاليم متأخرة',1], 'g:docPhone':['📞','رقم الطبيبة',1],
+        'g:adv':['💵','طلبات التسبقة',1], 'g:badDebt':['⚠️','ديون مشكوك فيها',1], 'g:payLate':['💰','معاليم متأخرة',1], 'g:docPhone':['📞','رقم الطبيبة',1], 'g:projC':['🏆','تتويج المشاريع',1], 'g:proj':['🗓️','روزنامة المشاريع',1],
         med:['💊','أدوية اليوم',2], abs:['🤒','الغيابات',2], trans:['🚌','النقل',2],
         'g:attLate':['⏰','الحضور',2], 'g:absHalf':['🌓','غياب نصّ نهار',2], 'g:attFix':['🗑️','تبديلات الحضور',2], 'g:med':['💊','الدواء اللي تعطى',2],
-        'g:stock':['📦','المخزون',2], 'g:urgent':['🚨','عاجل',2], 'g:mahf':['📚','المحفوظات',2],
+        'g:stock':['📦','المخزون',2], 'g:urgent':['🚨','عاجل',2], 'g:mahf':['📚','المحفوظات',2], 'g:projW':['📦','وسائل المشاريع',2],
         absX:['❌','غيابات تلغات',3], bday:['🎂','أعياد الميلاد',3], 'g:prep':['🍳','المطبخ',3], 'g:parentPass':['🔑','الأولياء',3], 'g:party':['🎉','الحفل',3], 'g:club':['🎪','النوادي',3], 'g:other':['📢','إشعارات',3]
     };
     var COVERED = { sat:1, appt:1, tool:1, pod:1 };
@@ -80093,7 +80093,7 @@ function printAugustList() {
                 var x = N[id]; if(!x || x.seen || x.resolved || COVERED[x.type]) return;
                 var k = 'gen_' + id + (x.type === 'absHalf' ? '_' + (x.ts || 0) : ''); if(acked(k)) return;
                 var ty = TY['g:' + x.type] ? 'g:' + x.type : 'g:other';
-                add({ k:k, ty:ty, ack:1, gid:id, noIc:1, acts:x.type === 'badDebt' ? [['📂 افتح', 'bdOpen()', '#fff3e0', '#e65100']] : x.type === 'proj' ? [['🗓️ افتح الروزنامة', 'projOpen()', '#e8eaf6', '#26327A']] : x.type === 'prepLate' ? [['📒 شوف', 'prepLog()', '#fff8e1', '#8d6e00']] : x.type === 'menuRem' ? [['📋 كمّل البرنامج', "openMenuPro(menuNextMon())", '#fff3e0', '#e65100']] : x.type === 'payLate' ? [['📂 افتح', 'payDash()', '#fff3e0', '#e65100']] : null, who:plain(x.title || ''), title:esc(x.title || 'إشعار'), body:esc(x.body || ''), ts:x.ts || 0 });
+                add({ k:k, ty:ty, ack:1, gid:id, noIc:1, acts:x.type === 'badDebt' ? [['📂 افتح', 'bdOpen()', '#fff3e0', '#e65100']] : /^proj[CW]?$/.test(x.type) ? [x.go && /^\d{4}(\|[^|'\x22\\<>]+){1,2}$/.test(x.go) ? [x.go.split('|')[2] ? '🏆 شوف و قرّر' : '📦 شوف الوسائل', 'projGo(\'' + x.go.split('|').join('\',\'') + '\')', '#e8eaf6', '#26327A'] : ['🗓️ افتح الروزنامة', 'projOpen()', '#e8eaf6', '#26327A']] : x.type === 'prepLate' ? [['📒 شوف', 'prepLog()', '#fff8e1', '#8d6e00']] : x.type === 'menuRem' ? [['📋 كمّل البرنامج', "openMenuPro(menuNextMon())", '#fff3e0', '#e65100']] : x.type === 'payLate' ? [['📂 افتح', 'payDash()', '#fff3e0', '#e65100']] : null, who:plain(x.title || ''), title:esc(x.title || 'إشعار'), body:esc(x.body || ''), ts:x.ts || 0 });
             });
         }catch(e){}
 
@@ -96902,7 +96902,7 @@ function printAugustList() {
     }
 
     /* ══ ① المعتمدة: شنوّة المشروع نهار i ══ */
-    function pub(){ var p = S().projPub || {}, L = p.P || {}; return Object.keys(L).map(function(k){ return L[k]; }).filter(function(x){ return x && x.n && x.a && x.b; }).sort(function(x, y){ return x.a < y.a ? -1 : x.a > y.a ? 1 : x.b < y.b ? -1 : 1; }); }
+    function pub(){ var p = S().projPub || {}, L = p.P || {}; return Object.keys(L).map(function(k){ return Object.assign({ id:k }, L[k]); }).filter(function(x){ return x.n && x.a && x.b; }).sort(function(x, y){ return x.a < y.a ? -1 : x.a > y.a ? 1 : x.b < y.b ? -1 : 1; }); }
     window.projAt = function(i){ return pub().filter(function(x){ return x.a <= i && i <= x.b; }); };
     window.projAll = pub;
     window.projOkAt = function(){ return +(S().projPub || {}).at0 || 0; };
@@ -96941,22 +96941,22 @@ function printAugustList() {
         document.head.appendChild(s);
     }
     function btn(t, js, bg, col, x){ return '<button type="button" onclick="' + js + '" style="background:' + bg + ';color:' + col + ';' + (x || '') + '">' + t + '</button>'; }
-    window.projOpen = function(y){ if(!role()) return; css(); V = { y:String(y || curY()), v:'list' }; watch(V.y); watch(String(+V.y - 1)); CNT = null; draw(); count(); };
-    window.projClose = function(){ V = null; var x = E('pjA'); if(x) x.remove(); };
-    window.projBack = function(){ if(!V) return; if(V.v !== 'list'){ V.v = 'list'; V.f = null; V.top = 1; return draw(); } window.projClose(); };
-    window.projY = function(n){ var y = +V.y + n; if(y < FIRST || y > curY()) return; V.y = String(y); V.v = 'list'; watch(V.y); CNT = null; draw(); count(); };
-    function redraw(){ if(!V || !E('pjA') || V.v === 'edit' || E('pjSh')) return; var a = document.activeElement; if(a && E('pjA').contains(a) && /^(INPUT|TEXTAREA)$/.test(a.tagName)) return; draw(); }
+    window.projOpen = function(y){ if(!role()) return; css(); V = { y:String(y || curY()), v:'list' }; watch(V.y); watch(String(+V.y - 1)); watchF(V.y); pA().base(); CNT = null; draw(); count(); };
+    window.projClose = function(){ if(V && V.v === 'fe' && dirtyF() && !confirm('ما سجّلتش. تخرج؟')) return; V = null; var x = E('pjA'); if(x) x.remove(); };
+    window.projBack = function(){ if(!V) return; if(V.v === 'fe' && dirtyF() && !confirm('ما سجّلتش. ترجع؟')) return; if(V.v === 'fe' || V.v === 'fv' || (V.v === 'edit' && V.f.id && V.p === V.f.id)){ V.v = 'pr'; V.f = null; V.cm = 0; V.top = 1; return draw(); } if(V.v !== 'list'){ V.p = ''; V.v = 'list'; V.f = null; V.top = 1; return draw(); } window.projClose(); };
+    window.projY = function(n){ var y = +V.y + n; if(y < FIRST || y > curY()) return; V.y = String(y); V.v = 'list'; watch(V.y); watchF(V.y); CNT = null; draw(); count(); };
+    function redraw(){ if(!V || !E('pjA') || V.v === 'edit' || E('pjSh')) return; if(V.v === 'fe'){ if(SN || V.cp || nF(V.f) || !prevF() || (document.activeElement && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName))) return; V.cp = 1; syF(); return draw(); } var a = document.activeElement; if(a && E('pjA').contains(a) && /^(INPUT|TEXTAREA)$/.test(a.tagName)) return; draw(); }
     function draw(){
         if(!V) return; var x = E('pjA'), sc = 0; if(!x){ x = document.createElement('div'); x.id = 'pjA'; document.body.appendChild(x); } else sc = x.scrollTop;
         var ar = function(n, t, ok){ return '<span ' + (ok ? 'onclick="projY(' + n + ')"' : '') + ' style="font-size:24px;line-height:1;padding:0 9px;cursor:pointer;opacity:' + (ok ? 1 : .25) + ';">' + t + '</span>'; };
-        x.innerHTML = '<div class="hd"><div><span onclick="projBack()" style="font-size:30px;line-height:1;cursor:pointer;padding:0 4px;">›</span><div style="flex:1;min-width:0;"><div style="font-size:22px;font-weight:800;line-height:1.3;">' + (V.v === 'edit' ? (V.f.id ? '✏️ مشروع' : '➕ مشروع جديد') : V.v === 'log' ? '📜 السجلّ' : '🗓️ روزنامة المشاريع') + '</div><div style="display:flex;align-items:center;font-size:15px;margin-right:-8px;">' + (V.v === 'list' ? ar(-1, '›', +V.y > FIRST) : '<span style="width:8px;"></span>') + '<span>السنة التنشيطية ' + yLb(V.y) + '</span>' + (V.v === 'list' ? ar(1, '‹', +V.y < curY()) : '') + '</div></div></div></div><div class="pw">' + (V.v === 'edit' ? editH() : V.v === 'log' ? logH() : listH()) + '</div>';
+        x.innerHTML = '<div class="hd"><div><span onclick="projBack()" style="font-size:30px;line-height:1;cursor:pointer;padding:0 4px;">›</span><div style="flex:1;min-width:0;"><div style="font-size:22px;font-weight:800;line-height:1.3;">' + (V.v === 'edit' ? (V.f.id ? '✏️ مشروع' : '➕ مشروع جديد') : V.v === 'pr' ? '📄 المشروع و جذاذاتو' : V.v === 'fv' || V.v === 'fe' ? '📄 جذاذة «' + esc((X() || {}).n || '') + '»' : V.v === 'log' ? '📜 السجلّ' : '🗓️ روزنامة المشاريع') + '</div><div style="display:flex;align-items:center;font-size:15px;margin-right:-8px;">' + (V.v === 'list' ? ar(-1, '›', +V.y > FIRST) : '<span style="width:8px;"></span>') + '<span>' + (V.v === 'fe' || V.v === 'fv' ? esc(pA().nick(clsK(V.k)) || '') + ' • ' : '') + 'السنة التنشيطية ' + yLb(V.y) + '</span>' + (V.v === 'list' ? ar(1, '‹', +V.y < curY()) : '') + '</div></div></div></div><div class="pw">' + (V.v === 'edit' ? editH() : V.v === 'pr' ? prH() : V.v === 'fv' ? fvH() : V.v === 'fe' ? feH() : V.v === 'log' ? logH() : listH()) + '</div>';
         x.scrollTop = V.top ? 0 : sc; V.top = 0;
     }
     function box(bg, col, h){ return '<div class="cd" style="background:' + bg + ';color:' + col + ';">' + h + '</div>'; }
     function statusH(){
         var y = V.y, R = rec(y), r = role(), st = R.st || '', L = list(y), h = '', two = function(a, b){ return '<div style="display:flex;gap:8px;margin-top:10px;">' + a + b + '</div>'; };
         if(st === 'ok'){
-            h = box('#E8F5E9', '#1b5e20', '<b style="font-weight:800;font-size:17px;">✅ معتمدة — نسخة ' + (R.v || 1) + '</b><div style="font-size:13.5px;">' + esc((R.ok || {}).n || '') + (R.ok ? ' • ' + when(R.ok.at) : '') + '</div>' + (r === 'admin' ? '<div style="font-size:13.5px;margin-top:3px;">الإدارة برك تنجّم تبدّل ولا تحذف.</div>' : ''));
+            h = box('#E8F5E9', '#1b5e20', '<b style="font-weight:800;font-size:17px;">✅ معتمدة — نسخة ' + (R.v || 1) + '</b><div style="font-size:13.5px;">' + esc((R.ok || {}).n || '') + (R.ok ? ' • ' + when(R.ok.at) : '') + '</div>' + '<div style="font-size:13.5px;margin-top:3px;">📄 اضغط على مشروع باش تشوف جذاذات الأقسام.' + (r === 'admin' ? ' الإدارة برك تنجّم تبدّل ولا تحذف.' : '') + '</div>');
             if(r === 'admin' && L.length && (R.prV || 0) < (R.v || 1)) h += box('#FFF8E1', '#8d6e00', '<b style="font-weight:700;">🖨️ ' + (R.prV ? 'الروزنامة تبدّلت (نسخة ' + R.v + ') — عاود اطبعها للأقسام و البهو' : 'مازلت ما طبعتهاش للأقسام و البهو') + '</b>');
         } else if(st === 'sent'){
             h = box('#E3F2FD', '#0d47a1', '<b style="font-weight:800;font-size:17px;">📤 عند الإدارة</b><div style="font-size:14px;">من عند ' + esc((R.sent || {}).n || '') + (R.sent ? ' • ' + when(R.sent.at) : '') + '</div><div style="font-size:14px;">' + (R.sup ? '👍 المسؤولة موافقة: ' + esc(R.sup.n) : '⏳ المسؤولة مازالت ما وافقتش') + '</div>'
@@ -96978,7 +96978,7 @@ function printAugustList() {
         if(L.length) h += '<div style="display:flex;gap:3px;margin:4px 14px 6px;font-size:10.5px;color:#777;font-weight:700;">' + MN.map(function(m){ return '<div style="flex:1;text-align:center;overflow:hidden;white-space:nowrap;">' + m.slice(0, 4) + '</div>'; }).join('') + '</div>';
         h += L.map(function(x){
             var a = dA(y, x.s), b = dB(y, x.e), now = a <= t && t <= b, past = b < t;
-            return '<div class="cd" ' + (ed ? 'onclick="projEd(' + q(x.id) + ')"' : '') + ' style="border-right:6px solid ' + x.c + ';' + (ed ? 'cursor:pointer;' : '') + (now ? 'box-shadow:0 0 0 2.5px ' + x.c + ';' : past ? 'opacity:.72;' : '') + '"><div style="display:flex;align-items:center;gap:12px;"><div style="background:' + x.c + ';border-radius:14px;padding:8px;">' + ico(x.ic, '#fff', 30, 3) + '</div><div style="flex:1;min-width:0;"><b style="font-weight:800;font-size:18px;color:' + x.c + ';">' + esc(x.n) + '</b><div style="font-size:14px;color:#666;">' + perTx(x.s, x.e) + (CNT && CNT[x.id] ? ' • 📒 ' + CNT[x.id] + ' نشاط' : '') + '</div></div>' + (now ? '<span style="background:' + x.c + ';color:#fff;border-radius:20px;padding:2px 11px;font-size:13px;font-weight:700;">توّا</span>' : past ? '<span style="color:#2e7d32;font-size:18px;">✓</span>' : '') + (ed ? '<span style="font-size:17px;color:#999;">✏️</span>' : '') + '</div>' + strip(x) + '</div>'; }).join('');
+            return '<div class="cd" ' + (ed || R.st === 'ok' ? 'onclick="projCard(' + q(x.id) + ')"' : '') + ' style="border-right:6px solid ' + x.c + ';' + (ed || R.st === 'ok' ? 'cursor:pointer;' : '') + (now ? 'box-shadow:0 0 0 2.5px ' + x.c + ';' : past ? 'opacity:.72;' : '') + '"><div style="display:flex;align-items:center;gap:12px;"><div style="background:' + x.c + ';border-radius:14px;padding:8px;">' + ico(x.ic, '#fff', 30, 3) + '</div><div style="flex:1;min-width:0;"><b style="font-weight:800;font-size:18px;color:' + x.c + ';">' + esc(x.n) + '</b><div style="font-size:14px;color:#666;">' + perTx(x.s, x.e) + (CNT && CNT[x.id] ? ' • 📒 ' + CNT[x.id] + ' نشاط' : '') + (R.st === 'ok' ? dotsH(y, x) : '') + '</div></div>' + (now ? '<span style="background:' + x.c + ';color:#fff;border-radius:20px;padding:2px 11px;font-size:13px;font-weight:700;">توّا</span>' : past ? '<span style="color:#2e7d32;font-size:18px;">✓</span>' : '') + (R.st === 'ok' ? '<span style="font-size:20px;color:#bbb;">‹</span>' : ed ? '<span style="font-size:17px;color:#999;">✏️</span>' : '') + '</div>' + strip(x) + '</div>'; }).join('');
         if(!L.length) h += '<div class="cd" style="text-align:center;padding:26px;color:#888;">مازال ما فما حتى مشروع</div>';
         var gp = []; if(L.length) for(var m = 0; m < 10; m++) if(!L.some(function(x){ return x.s < m * 2 + 2 && x.e > m * 2; })) gp.push(MN[m]);
         if(ed && gp.length) h += box('#FFF3E0', '#e65100', '⚠️ بلا مشروع: <b style="font-weight:700;">' + gp.join('، ') + '</b>');
@@ -97029,9 +97029,9 @@ function printAugustList() {
                 A.forEach(function(z){ var s = Math.min(19, z.s + d), e = Math.min(20, z.e + d); ch[z.id] = { n:z.n, ic:z.ic, c:z.c, s:s, e:Math.max(s + 1, e) }; }); tx += ' + أخّر ' + A.length;
             }
         }
-        commit(ch, tx).then(function(){ toast('💾 تسجّل'); if(!V) return; V.v = 'list'; V.f = null; draw(); }).catch(err);
+        commit(ch, tx).then(function(){ toast('💾 تسجّل'); if(!V) return; V.v = V.p === id && f.id ? 'pr' : 'list'; V.f = null; draw(); }).catch(err);
     };
-    window.projDel = function(){ var f = V.f; if(!f.id || !confirm('تحذف مشروع «' + f.n + '»؟')) return; var ch = {}; ch[f.id] = null; commit(ch, 'حذف «' + f.n + '»').then(function(){ toast('🗑️ تحذف'); if(!V) return; V.v = 'list'; V.f = null; draw(); }).catch(err); };
+    window.projDel = function(){ var f = V.f; if(!f.id || !confirm('تحذف مشروع «' + f.n + '»؟' + (cls().some(function(c){ return nF(fi(V.y, f.id, pA().ck(c))); }) ? '\n⚠️ فما جذاذات معمّرة للمشروع هذا، ما عادش يبانو.' : ''))) return; var ch = {}; ch[f.id] = null; commit(ch, 'حذف «' + f.n + '»').then(function(){ toast('🗑️ تحذف'); if(!V) return; V.p = ''; V.v = 'list'; V.f = null; draw(); }).catch(err); };
     window.projCopy = function(){ var ch = {}; list(String(+V.y - 1)).forEach(function(x, n){ ch['c' + Date.now().toString(36) + n] = { n:x.n, ic:x.ic, c:x.c, s:x.s, e:x.e }; }); commit(ch, 'نسخ مشاريع ' + yLb(+V.y - 1)).then(function(){ toast('📋 تنسخو — بدّل فيهم'); draw(); }).catch(err); };
 
     /* ── المراحل ── */
@@ -97088,7 +97088,7 @@ function printAugustList() {
     /* تتنفّذ في نافذة الورقة: 🖨️ اطبع (خطوط صافية) • 📥 PDF ~300 نقطة (A3: 4800 بكسل، حدّ الـiPhone) */
     function pjPage(A3, NAME){
         var bs = document.querySelectorAll('.bar button'), pb = document.getElementById('pjP'), F = null, rd = 0, dis = function(v){ [].forEach.call(bs, function(b){ b.disabled = v; b.style.opacity = v ? .5 : 1; }); };
-        dis(true); var im = [].slice.call(document.images).map(function(i){ return i.complete ? 0 : new Promise(function(r){ i.onload = i.onerror = r; }); }), fl = document.fonts && document.fonts.load ? Promise.all(['500','700','800'].map(function(w){ return document.fonts.load(w + ' 20px PrB', 'اب 12'); })).catch(function(){}) : 0, go = function(){ if(rd) return; rd = 1; dis(false); };
+        dis(true); var im = [].slice.call(document.images).map(function(i){ return i.complete ? 0 : new Promise(function(r){ i.onload = i.onerror = r; }); }), fl = document.fonts && document.fonts.load ? Promise.all(['500','700','800'].map(function(w){ return document.fonts.load(w + ' 20px PrB', 'اب 12'); })).catch(function(){}) : 0, go = function(){ if(rd) return; rd = 1; [].forEach.call(document.querySelectorAll('.fit'), function(e){ var z = parseFloat(e.style.fontSize); while(z > 9 && (e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1)){ z -= .5; e.style.fontSize = z + 'px'; } }); dis(false); };
         Promise.all(im.concat([fl])).then(function(){ setTimeout(go, 150); }); setTimeout(go, 8000);
         /* PDF بسيط: كل ورقة = تصويرة JPEG */
         function mk(J){
@@ -97110,23 +97110,241 @@ function printAugustList() {
         };
     }
     window.projPrint = function(kd, sz){
-        var y = V.y, R = rec(y), L = list(y), w = window.open('', '_blank'), A3 = sz === 3; if(!w) return toast('❌ المتصفّح منع النافذة — اسمح بالنوافذ', '#c62828');
-        var pg = kd === 'hall' ? [{ hall:1 }] : kd === 'blank' ? [{ blank:1, ag:4 }] : kd === 'all' ? [{ ag:3 }, { ag:4 }, { ag:5 }] : [{ ag:+kd }], O = location.origin + '/fonts/baloo-bhaijaan-2-', nm = 'rouznama_' + y + '_' + ({ hall:'bahw', blank:'fargha', all:'aqsam' }[kd] || 'qism' + kd) + (A3 ? '_A3' : '_A4');
-        var H = pg.map(function(o){ return sheet(Object.assign({ y:y, L:L, st:R.st, v:R.v }, o)); }).join(''), ff = [500, 700, 800].map(function(x){ return ['arabic','latin'].map(function(l){ return '@font-face{font-family:PrB;font-weight:' + x + ';src:url(' + O + l + '-' + x + '-normal.woff2) format("woff2");unicode-range:' + (l === 'arabic' ? 'U+0600-06FF,U+0750-077F,U+200C-200E,U+FB50-FDFF,U+FE70-FEFC' : 'U+0000-00FF,U+2013-2026') + '}'; }).join(''); }).join('');
+        var y = V.y, R = rec(y), L = list(y), A3 = sz === 3, pg = kd === 'hall' ? [{ hall:1 }] : kd === 'blank' ? [{ blank:1, ag:4 }] : kd === 'all' ? [{ ag:3 }, { ag:4 }, { ag:5 }] : [{ ag:+kd }], nm = 'rouznama_' + y + '_' + ({ hall:'bahw', blank:'fargha', all:'aqsam' }[kd] || 'qism' + kd) + (A3 ? '_A3' : '_A4');
+        if(!pjDoc(nm, pg.map(function(o){ return sheet(Object.assign({ y:y, L:L, st:R.st, v:R.v }, o)); }).join(''), A3)) return;
+        if(role() === 'admin' && R.st === 'ok' && kd !== 'blank' && (R.prV || 0) < (R.v || 1)) db.ref(T + y + '/prV').set(R.v || 1).catch(function(){});
+    };
+    function pjDoc(nm, H, A3){
+        var w = window.open('', '_blank'); if(!w){ toast('❌ المتصفّح منع النافذة — اسمح بالنوافذ', '#c62828'); return 0; }
+        var O = location.origin + '/fonts/baloo-bhaijaan-2-', ff = [500, 700, 800].map(function(x){ return ['arabic','latin'].map(function(l){ return '@font-face{font-family:PrB;font-weight:' + x + ';src:url(' + O + l + '-' + x + '-normal.woff2) format("woff2");unicode-range:' + (l === 'arabic' ? 'U+0600-06FF,U+0750-077F,U+200C-200E,U+FB50-FDFF,U+FE70-FEFC' : 'U+0000-00FF,U+2013-2026') + '}'; }).join(''); }).join('');
         var h = '<!DOCTYPE html><html dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=1160"><title>' + nm + '</title><style>' + ff + '@page{size:' + (A3 ? 'A3' : 'A4') + ' landscape;margin:0}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}html,body{margin:0;padding:0;background:#e8e8e8}'
             + '.pg{position:relative;overflow:hidden;width:1122px;height:793px;margin:14px auto;background:#fff;font-family:PrB,Cairo,sans-serif;font-weight:500;color:#2b2f36;direction:rtl;box-shadow:0 2px 10px rgba(0,0,0,.15);page-break-after:always;break-after:page}.pg:last-of-type{page-break-after:auto;break-after:auto}.t{font-weight:800;line-height:1.15}'
             + '.bar{position:sticky;top:0;z-index:5;background:#26327A;color:#fff;padding:12px;display:flex;gap:12px;justify-content:center;align-items:center;flex-wrap:wrap;font-family:PrB,Cairo,sans-serif;font-size:22px}.bar button{font-family:inherit;font-weight:700;font-size:25px;padding:10px 26px;border:none;border-radius:14px;background:#fff;color:#26327A}'
             + '@media print{html,body{background:#fff}.bar{display:none}.pg{margin:0;box-shadow:none' + (A3 ? ';zoom:1.4142' : '') + '}}</style></head><body><div class="bar"><button onclick="window.print()">🖨️ اطبع</button><button id="pjP">📥 حمّل PDF (جودة المطبعة)</button><span>' + (A3 ? 'A3' : 'A4') + ' بالعرض (Paysage)</span></div>' + H
             + '<scr' + 'ipt src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></scr' + 'ipt><scr' + 'ipt>(' + pjPage.toString() + ')(' + (A3 ? 'true' : 'false') + ',' + JSON.stringify(nm) + ');</scr' + 'ipt></body></html>';
         try{ w.document.open(); w.document.write(h); w.document.close(); }catch(e){}
-        if(role() === 'admin' && R.st === 'ok' && kd !== 'blank' && (R.prV || 0) < (R.v || 1)) db.ref(T + y + '/prV').set(R.v || 1).catch(function(){});
+        return 1;
+    }
+
+    /* ══ ⑥ 📄 جذاذة المشروع (وحدة لكل قسم) ══
+       tah/_projF/{Y}/{مشروع}/{ck القسم} = { a, b الأيّام (داخل مدّة الروزنامة) • m المبرّرات • r المراجع[] • p الشركاء[] • f الفضاءات[] • g1..g4 الأهداف[]
+         w:{id:{n,h}} الوسائل (h = حاضر) • c التتويج • cd نهارو • cS:{k:'sent'|'no',n,at,c} قرار الإدارة في إعلام الأولياء • e التقييم • v 'ok'|'re'
+         by, uid, at • sn:{t,n,at} ملاحظة المسؤولة • wN تعلمت الإدارة بالوسائل الناقصة } */
+    var TF = P + 'tah/_projF/', FI = {}, PR = {}, SN = 0;
+    var XI = { brain:'<path d="M20 8a7 7 0 0 0-7 6 7 7 0 0 0-5 9 7 7 0 0 0 3 10 7 7 0 0 0 9 7c3 0 4-2 4-5V12c0-3-1-4-4-4zM28 8a7 7 0 0 1 7 6 7 7 0 0 1 5 9 7 7 0 0 1-3 10 7 7 0 0 1-9 7c-3 0-4-2-4-5"/><path d="M13 14c0 4 3 5 5 5M35 14c0 4-3 5-5 5M11 33c1-4 4-5 7-4M37 33c-1-4-4-5-7-4"/>', run:'<circle cx="29" cy="8" r="4.5"/><path d="M12 20l8-5 8 3-6 11 8 5v10M22 29l-4 8H8M28 18l4 6h7"/>', cup:'<path d="M14 7h20v12a10 10 0 0 1-20 0zM14 11H7c0 7 3 10 8 11M34 11h7c0 7-3 10-8 11M24 29v7M15 41h18M18 36h12v5H18z"/>', chk:'<rect x="9" y="8" width="30" height="34" rx="4"/><path d="M18 5h12v6H18zM15 20l3 3 5-6M15 32l3 3 5-6M28 21h6M28 33h6"/>', bulb:'<path d="M17 32c-5-4-7-8-7-13a14 14 0 0 1 28 0c0 5-2 9-7 13v4H17zM18 41h12"/><path d="M24 34V23l-5-4M24 23l5-4"/>', box:'<path d="M7 16l17-9 17 9v18l-17 9-17-9zM7 16l17 9 17-9M24 25v18"/>' };
+    function xic(n, c, s){ return ico(n, c, s, 2.8).replace(I.star, XI[n] || I[n] || I.star); }
+    var GN = { g1:['brain','المعرفية','لغوية · منطقية · رياضية · علمية'], g2:['run','الحسّ حركية',''], g3:['heart','الاجتماعية','انفعالية · أخلاقية'], g4:['art','الفنّية والإبداعية',''] };
+    /* اقتراحات حسب الرسمة/الموضوع: المبرّر، الأهداف الأربعة، الوسائل • @3 @45 = للأعمار هاذي برك */
+    var BK = {
+        hands:['الأطفال يكتشفون الروضة وأصدقاء جددًا في بداية السنة.','يذكر اسمه وأسماء أصدقائه|يسمّي فضاءات الروضة|يتعرّف على قواعد القسم@45','يتنقّل بأمان بين فضاءات الروضة|يرتّب أدواته في مكانها','يودّع والديه دون بكاء@3|يشارك أصدقاءه اللعب|يحترم قواعد القسم@45','يرسم نفسه وأصدقاءه|يغنّي نشيد الترحيب','صور الأطفال|بطاقات الأسماء|ورق مقوّى|ألوان'],
+        leaf:['الأطفال لاحظوا تغيّر الأشجار وتساقط الأوراق.','يكتسب مفردات جديدة عن الخريف|يميّز ألوان الأوراق@34|يرتّب الأوراق حسب الحجم|يعدّ الأوراق من 1 إلى 10@5','يجمع الأوراق ويلصقها|يقصّ أوراق الأشجار بدقّة@5|يقلّد حركة الريح والأوراق','يتواصل مع بقيّة المجموعة|يحترم دوره في العمل الجماعي','يلوّن شجرة الخريف بالألوان المائية|يبتكر لوحة بأوراق حقيقية','ألوان مائية|أوراق أشجار|مجسّمات أشجار|لصق|مقصّات'],
+        soap:['الأطفال يحتاجون إلى عادات يومية للمحافظة على صحّتهم.','يسمّي أدوات النظافة|يرتّب مراحل غسل اليدين|يميّز بين النظيف والمتّسخ','يغسل يديه وحده|يفرّش أسنانه بالحركة الصحيحة','يحافظ على نظافة قسمه|يتعاون في ترتيب القسم','يلوّن أدوات النظافة|يغنّي نشيد النظافة','صابون|فرشاة أسنان|صور أدوات النظافة|مناديل'],
+        snow:['تغيّر الطقس واللباس، والأطفال يسألون عن المطر والبرد.','يسمّي ملابس الشتاء|يميّز بين البارد والساخن|يعدّ من 1 إلى 5@4|يصف أحوال الطقس@45','يلبس معطفه وحده|يقفز بين «برك الماء»','يساعد صاحبه على لبس المعطف|يحترم الدور','يصنع رجل ثلج بالقطن|يغنّي نشيد المطر','قطن|ورق أزرق|صور ملابس الشتاء|لصق'],
+        heart:['الأطفال يكتشفون أجسامهم ويسألون عن وظائفها.','يسمّي أجزاء الجسم|يربط كلّ حاسّة بعضوها@45|يميّز بين الغذاء المفيد والمضرّ','يحرّك أجزاء جسمه حسب التعليمة|يحافظ على توازنه','يعبّر عن مشاعره|يحترم اختلاف الآخرين','يركّب جسم الإنسان بالقصاصات|يطبع كفّه بالألوان','مجسّم الجسم|صور الحواسّ|ألوان|مرآة'],
+        tools:['الأطفال يقلّدون مهن الكبار في ألعابهم.','يسمّي بعض المهن|يربط كلّ مهنة بأدواتها|يصف عمل صاحب المهنة@45','يقلّد حركات أصحاب المهن|يستعمل الأدوات بأمان','يحترم كلّ المهن|يتعاون مع أصدقائه في اللعب','يمثّل دور صاحب مهنة|يصنع قبّعة مهنته المفضّلة','أزياء مهن|صور أدوات|ورق مقوّى|ألوان'],
+        flower:['الطبيعة تتغيّر والأزهار تتفتّح حول الروضة.','يسمّي مظاهر الربيع|يذكر أجزاء الزهرة@45|يعدّ بتلات الزهرة','يغرس نبتة ويسقيها|يقلّد طيران الفراشة','يعتني بالنبتة مع أصدقائه|يحافظ على جمال الحديقة','يصنع زهرة بالورق الملوّن|يلوّن فراشة','ورق ملوّن|بذور|أصص|تربة|لصق'],
+        sea:['العطلة تقترب والأطفال يتحدّثون عن البحر.','يسمّي كائنات بحرية|يذكر ملابس الصيف وأدواته|يميّز بين ما يطفو وما يغرق@45','يقلّد حركة السباحة|ينقل الماء دون سكبه','يحترم قواعد السلامة في البحر|يتقاسم الألعاب','يصنع سمكة بالورق|يلوّن لوحة البحر بالأزرق','صدف|رمل|ورق أزرق|حوض ماء|ألوان'],
+        home:['الأسرة أوّل محيط للطفل ومصدر أمانه.','يسمّي أفراد أسرته|يرتّب أفراد الأسرة من الأصغر إلى الأكبر@45|يصف بيته','يركّب بيتًا بالمكعّبات|يقلّد أعمال البيت','يحترم والديه وإخوته|يساعد في أعمال البيت','يرسم أسرته|يصنع هديّة لوالديه','صور العائلة|مكعّبات|ورق|ألوان'],
+        apple:['الأطفال يختارون الحلويات أكثر من الغلال.','يسمّي الغلال والخضر|يصنّف الأغذية: مفيد ومضرّ|يميّز المذاقات','يقشّر موزة وحده|يحضّر سلطة غلال','يتقاسم لمجته|يحترم آداب الأكل','يطبع بالخضر والألوان|يشكّل غلالًا بالعجين','غلال وخضر|مجسّمات أغذية|عجين|صحون'],
+        paw:['الأطفال يحبّون الحيوانات ويقلّدون أصواتها.','يسمّي الحيوانات وأصواتها|يصنّف الحيوانات حسب مكان عيشها@45|يربط الحيوان بغذائه','يقلّد حركات الحيوانات|يقفز كالأرنب','يرفق بالحيوان|يعمل ضمن مجموعة','يصنع قناع حيوان|يلوّن حيوانه المفضّل','مجسّمات حيوانات|صور|أقنعة|ورق مقوّى'],
+        bus:['الأطفال يرون وسائل النقل كلّ يوم في طريق الروضة.','يسمّي وسائل النقل|يصنّفها: برّ وبحر وجوّ@45|يميّز ألوان إشارة المرور','يقود درّاجة في مسار|يتوقّف وينطلق حسب الإشارة','يحترم قواعد الطريق|ينتظر دوره','يصنع سيّارة بعلبة كرتون|يلوّن إشارة المرور','مجسّمات وسائل نقل|علب كرتون|أقماع|ألوان'],
+        tree:['الأطفال يلاحظون النباتات في حديقة الروضة.','يسمّي أجزاء النبتة|يرتّب مراحل نموّ البذرة|يعرف حاجات النبتة: ماء وضوء','يزرع بذرة ويسقيها|يتسلّق ويتوازن بأمان','يعتني بالنباتات|يتعاون في العمل بالحديقة','يصنع شجرة بمواد مستعملة|يطبع بأوراق النباتات','بذور|قطن|أصص|تربة|مرشّ'],
+        drop:['الأطفال يحبّون اللعب بالماء ويحتاجون إلى تعلّم المحافظة عليه.','يذكر استعمالات الماء|يميّز بين ما يطفو وما يغرق|يكتشف ما يذوب في الماء@45','ينقل الماء بين الأوعية دون سكبه|يعصر الإسفنج','يحافظ على الماء ولا يبذّره|يحترم التعليمات','يلوّن بالألوان المائية|يغنّي نشيد الماء','أوعية|إسفنج|حوض ماء|ملوّنات غذائية'],
+        earth:['الأطفال يحتاجون إلى تعلّم المحافظة على محيطهم.','يميّز بين البيئة النظيفة والملوّثة|يفرز النفايات حسب نوعها@45|يسمّي عناصر الطبيعة','يجمع النفايات بالقفّازات|يفرز حسب اللون','يحافظ على نظافة محيطه|يتحمّل المسؤولية ضمن مجموعته','يصنع لعبة بمواد مستعملة|يرسم الكرة الأرضية','سلال فرز|قوارير فارغة|قفّازات|ورق مقوّى'],
+        moon:['رمضان مناسبة لاكتشاف عادات العائلة التونسية.','يسمّي مظاهر رمضان|يحفظ دعاء الإفطار|يصف مائدة الإفطار','يركّب فانوسًا|يشكّل هلالًا بالعجين','يساعد غيره ويتصدّق|يحترم الصائمين','يزيّن فانوس رمضان|ينشد أناشيد رمضان','ورق ملوّن|فوانيس|عجين|لصق'],
+        flag:['الأطفال يكتشفون وطنهم ورموزه.','يتعرّف على ألوان العلم التونسي|يسمّي معالم تونسية@45|يذكر أكلات تونسية','يلوّح بالعلم مع الإيقاع|يركّب صورة معلم','يعتزّ بوطنه|يقف باحترام للنشيد الوطني','يلوّن العلم التونسي|يغنّي أغنية وطنية','علم تونس|صور معالم|لباس تقليدي|ألوان'],
+        art:['الأطفال يعبّرون عن أنفسهم بالرسم والألوان.','يسمّي الألوان الأساسية|يكتشف مزج الألوان|يصف لوحته@45','يمسك الفرشاة بطريقة صحيحة|يقصّ على الخطّ@45','يحترم عمل غيره|يتقاسم الأدوات','يبتكر لوحة بتقنية جديدة|يشكّل بالعجين','ألوان|فرش|ورق رسم|عجين|مواد مستعملة'],
+        book:['الأطفال يحبّون الاستماع إلى الحكايات.','يعيد سرد الحكاية|يرتّب أحداث الحكاية|يسمّي شخصيات الحكاية','يقلّد حركات الشخصيات|يحرّك دمية اليد','يستمع باحترام|يعبّر عن رأيه في الشخصيات','يمثّل مشهدًا من الحكاية|يصنع دمية شخصيته','كتب مصوّرة|دمى يد|بطاقات الأحداث|أقنعة'],
+        rocket:['الأطفال يسألون عن القمر والنجوم.','يسمّي بعض الكواكب|يميّز بين الليل والنهار|يعدّ تنازليًّا من 5@45','يقلّد مشية رائد الفضاء|يركّب صاروخًا','يتعاون مع فريقه|يحترم الدور','يصنع صاروخًا بمواد مستعملة|يلوّن الكواكب','كرات فلّين|ورق أسود|قوارير|ألوان'],
+        ball:['الأطفال يحتاجون إلى الحركة كلّ يوم.','يسمّي بعض الرياضات|يعدّ النقاط|يفهم قواعد اللعبة@45','يرمي الكرة ويلتقطها|يجري ويتوقّف عند الإشارة|يحافظ على توازنه','يتقبّل الفوز والخسارة|يشجّع أصدقاءه','يصنع ميدالية|يبتكر حركات على الإيقاع','كرات|أطواق|أقماع|حبال'],
+        music:['الأطفال يتفاعلون مع الإيقاع والأغاني.','يسمّي بعض الآلات|يميّز بين الصوت العالي والمنخفض','يتحرّك حسب الإيقاع|يعزف على آلة بسيطة','ينصت إلى غيره|يغنّي مع المجموعة','يؤلّف إيقاعًا بسيطًا|يصنع آلة بمواد مستعملة','آلات إيقاع|قوارير|حبوب|مكبّر صوت'],
+        gift:['المناسبة قريبة والأطفال متحمّسون للتحضير لها.','يذكر اسم المناسبة وعاداتها|يعدّ الأشياء المحضّرة','يغلّف هديّة|يقصّ ويلصق الزينة','يفرح لغيره ويهنّئه|يشارك في التحضير','يصنع بطاقة تهنئة|يزيّن القسم','ورق هدايا|أشرطة|بالونات|لصق'],
+        star:['موضوع قريب من اهتمامات الأطفال وحياتهم اليومية.','يكتسب مفردات جديدة عن الموضوع|يجيب عن أسئلة بسيطة|يعدّ من 1 إلى 5@34|يعدّ من 1 إلى 10@5','يقصّ ويلصق بدقّة@45|يمسك القلم بطريقة صحيحة|يتحكّم في حركاته','يتواصل مع بقيّة المجموعة|يحترم دوره','يعبّر بالرسم والتلوين|يبتكر عملًا فنّيًّا','ألوان|ورق مقوّى|صور|لصق'] };
+    var SGL = { r:['المرجع البيداغوجي','كتاب القسم','موسوعة مصوّرة','بحث المنشّطة'], p:['الطفل + المربّي','الوليّ','الإدارة','مختصّ أو ضيف'], f:['القسم','ساحة الروضة','حديقة الروضة','قاعة الألعاب','خرجة'], c:['معرض بأعمال الأطفال في البهو','حفلة صغيرة في القسم','ورشة مع الأولياء','فيديو قصير للمشروع','ألبوم صور المشروع'] };
+    function thm(x){ var e = EX.filter(function(z){ return z[0] === x.n; })[0]; return BK[e ? e[1] : x.ic] || BK.star; }
+    function sugs(x, k, ag){ if(SGL[k]) return SGL[k]; var i = { g1:1, g2:2, g3:3, g4:4, w:5 }[k]; return thm(x)[i].split('|').map(function(z){ return z.split('@'); }).filter(function(z){ return !z[1] || z[1].indexOf(String(ag)) !== -1; }).map(function(z){ return z[0]; }); }
+
+    /* ── المعطيات ── */
+    function pA(){ return window.prepAPI || { all:function(){ return []; }, own:function(){ return []; }, ck:String, nick:String, age:function(){ return 4; }, del:function(){ return false; }, kids:function(){ return []; }, base:function(){} }; }
+    function cls(){ return pA().all().slice().sort(function(a, b){ return pA().age(a) - pA().age(b); }); }
+    function clsK(k){ return cls().filter(function(c){ return pA().ck(c) === k; })[0] || ''; }
+    function col(c){ return (window.prepK || {})[pA().age(c)] || { c1:'#3949AB', c2:'#0097A7', ink:'#283593', cls:c }; }
+    function watchF(y){ y = String(y); if(on['f' + y] || !uid()) return; on['f' + y] = 1; db.ref(TF + y).on('value', function(s){ FI[y] = s.val() || {}; redraw(); }, function(){ delete on['f' + y]; }); }
+    function fi(y, id, k){ return ((FI[y] || {})[id] || {})[k] || {}; }
+    function arr(x){ return Array.isArray(x) ? x.filter(Boolean) : x ? Object.keys(x).map(function(k){ return x[k]; }).filter(Boolean) : []; }
+    function wL(f){ var w = f.w || {}; return Object.keys(w).map(function(k){ return Object.assign({ id:k }, w[k]); }).filter(function(x){ return x.n; }).sort(function(a, b){ return a.id < b.id ? -1 : 1; }); }
+    var F9 = ['m','r','p','f','g1','g2','g3','g4','w'];
+    function has(f, k){ return k === 'w' ? !!wL(f).length : k === 'm' || k === 'c' || k === 'e' ? !!f[k] : !!arr(f[k]).length; }
+    function nF(f){ return F9.filter(function(k){ return has(f, k); }).length; }
+    /* كي مدّة المشروع تتبدّل في الروزنامة، أيّام الجذاذة تتقصّ عليها */
+    function perF(y, x, f){ var a = dA(y, x.s), b = dB(y, x.e), p = f.a && f.a > a ? f.a : a, q0 = f.b && f.b < b ? f.b : b; return p > q0 ? { a:a, b:b } : { a:p, b:q0 }; }
+    function dTx(a, b){ var A = new Date(a + 'T12:00:00'), B = new Date(b + 'T12:00:00'); return a === b ? A.getDate() + ' ' + M12[A.getMonth()] : A.getMonth() === B.getMonth() ? A.getDate() + ' – ' + B.getDate() + ' ' + M12[B.getMonth()] : A.getDate() + ' ' + M12[A.getMonth()] + ' – ' + B.getDate() + ' ' + M12[B.getMonth()]; }
+    function d1(i){ return i ? dTx(i, i) : ''; }
+    function shf(i, n){ var d = new Date(i + 'T12:00:00'); d.setDate(d.getDate() + n); return iso(d); }
+    function canF(y, c){ var r = role(); if((rec(y).st || '') !== 'ok') return false; return r === 'admin' || (r === 'anissa' && (pA().own().indexOf(c) !== -1 || pA().del(c))); }
+    function stF(y, x, f){ var n = nF(f), end = dB(y, x.e) < today(); return !n ? ['⏳ مازالت', '#8a6d00', '#FFF6DA', 0] : n < 9 ? ['✍️ تتعمّر', '#1565c0', '#E3F0FD', n] : has(f, 'e') ? ['✅ كاملة', '#2e7d32', '#E6F5E7', n] : end ? ['📝 ينقص التقييم', '#8a6d00', '#FFF6DA', n] : ['✅ واجدة', '#2e7d32', '#E6F5E7', n]; }
+    /* قدّاش من نشاط خدم كل هدف (من الإعداد اليومي) */
+    function nz(s){ return String(s || '').replace(/[ً-ْ.،:؛«»]/g, '').replace(/\s+/g, ' ').trim(); }
+    function loadPR(y){ var z = PR[y]; if(z && Date.now() - z.t < 300000 && z.t >= (window._prepChg || 0)) return; PR[y] = z = { t:Date.now(), v:(z || {}).v || null }; db.ref(P + 'tah/_prep').orderByKey().startAt(dA(y, 0)).endAt(shf(today(), 7)).once('value').then(function(s){ z.v = s.val() || {}; redraw(); var e = document.activeElement; if(V && V.v === 'fe' && SN === 3 && !(e && /^(INPUT|TEXTAREA)$/.test(e.tagName))){ syF(); draw(); } }, function(){ delete PR[y]; }); }
+    function goals(y, x, k){ var v = (PR[y] || {}).v || {}, a = dA(y, x.s), b = dB(y, x.e), f = fi(y, x.id, k), T0 = [], t = today(); Object.keys(v).forEach(function(i){ if(i < a || i > b || i > t) return; var A = ((v[i] || {})[k] || {}).a || {}; Object.keys(A).forEach(function(z){ var q0 = A[z]; if(q0 && !q0.x && q0.g && (!q0.r || q0.r === x.n)) T0.push(nz(q0.g)); }); }); return ['g1','g2','g3','g4'].reduce(function(o, g){ return o.concat(arr(f[g]).map(function(s){ var n = nz(s); return { g:s, n:T0.filter(function(q0){ return q0.indexOf(n) !== -1; }).length }; })); }, []); }
+    /* الإعداد اليومي ياخو منها الأهداف و الوسائل */
+    window.projFiche = function(i, c){
+        var y = String(curY()), k = pA().ck(c); watch(y); watchF(y); loadPR(y);
+        return window.projAt(i).map(function(p){ var f = fi(y, p.id, k); return { id:p.id, n:p.n, k:nF(f), g:goals(y, { id:p.id, n:p.n, s:0, e:20 }, k), w:wL(f).map(function(w){ return w.n; }) }; });
     };
+    window.projGo = function(y, id, k){ var o = V; window.projOpen(y); if(!V) return; V.p = id; V.k = k || ''; V.v = k ? 'fv' : 'pr'; V.top = 1; if(k && role() === 'anissa' && canF(V.y, clsK(k))) return window.projFe(k); draw(); };
+    window.projGoAt = function(i, c){ var L = window.projAt(i); if(!L.length) return window.projOpen(); var x = L.filter(function(p){ return !nF(fi(curY(), p.id, pA().ck(c))); })[0] || L[0]; window.projGo(String(curY()), x.id, L.length > 1 || role() !== 'anissa' ? '' : pA().ck(c)); };
+    window.projCard = function(id){ if((rec(V.y).st || '') !== 'ok') return window.projEd(id); V.p = id; V.v = 'pr'; V.top = 1; draw(); };
+    function X(){ return list(V.y).filter(function(z){ return z.id === V.p; })[0]; }
+
+    /* ── صفحة المشروع: الأقسام، الوسائل الناقصة ── */
+    function dotsH(y, x){ var C = cls(); if(!FI[y] || !C.length) return ''; return '<span style="display:inline-flex;gap:4px;margin-right:7px;vertical-align:middle;">' + C.map(function(c){ var n = nF(fi(y, x.id, pA().ck(c))); return '<i style="width:9px;height:9px;border-radius:50%;background:' + (n >= 9 ? '#43a047' : n ? '#ffb300' : '#d7dbe8') + ';display:inline-block;"></i>'; }).join('') + '</span>'; }
+    function prH(){
+        var y = V.y, x = X(), r = role(); if(!x) return '<div class="cd">المشروع هذا تحذف</div>';
+        var C = cls(), mis = [], h = '<div class="cd" style="border-right:6px solid ' + x.c + ';display:flex;align-items:center;gap:12px;"><div style="background:' + x.c + ';border-radius:14px;padding:8px;">' + ico(x.ic, '#fff', 34, 3) + '</div><div style="flex:1;"><b style="font-weight:800;font-size:20px;color:' + x.c + ';">' + esc(x.n) + '</b><div style="font-size:14.5px;color:#666;">' + dTx(dA(y, x.s), dB(y, x.e)) + '</div></div>' + (r === 'admin' ? btn('✏️ بدّل', 'projEd(' + q(x.id) + ')', '#F4F6FC', '#26327A', 'padding:8px 12px;font-size:14.5px;') : '') + '</div><div class="lb">📄 جذاذات الأقسام</div>';
+        C.forEach(function(c){
+            var k = pA().ck(c), f = fi(y, x.id, k), K = col(c), s = stF(y, x, f), me1 = canF(y, c) && r === 'anissa';
+            wL(f).forEach(function(w){ if(!w.h) mis.push([k, w, c]); });
+            h += '<div class="cd" onclick="' + (me1 ? 'projFe(' : 'projFv(') + q(k) + ')" style="cursor:pointer;' + (me1 ? 'box-shadow:0 0 0 2.2px ' + K.c1 + ';' : '') + '"><div style="display:flex;align-items:center;gap:10px;"><b style="width:42px;height:42px;border-radius:13px;background:' + K.c1 + ';color:#fff;display:flex;align-items:center;justify-content:center;font-size:21px;font-weight:800;flex:none;">' + pA().age(c) + '</b><div style="flex:1;min-width:0;"><b style="font-weight:800;font-size:17px;color:' + K.c1 + ';">' + esc(pA().nick(c)) + '</b><div style="font-size:13.5px;color:#666;">' + (f.by ? esc(f.by) + ' • عمّرت ' + s[3] + ' من 9' : 'مازالت ما بداتش') + '</div></div><span style="background:' + s[2] + ';color:' + s[1] + ';border-radius:20px;padding:2px 11px;font-size:13px;font-weight:700;white-space:nowrap;">' + s[0] + '</span></div><div style="height:7px;border-radius:9px;background:#eceff7;margin-top:9px;overflow:hidden;"><div style="height:7px;width:' + Math.round(s[3] / 9 * 100) + '%;background:' + K.c1 + ';border-radius:9px;"></div></div>' + (f.sn && f.sn.t ? '<div style="font-size:14px;color:#6a1b9a;margin-top:7px;">💬 ' + esc(f.sn.t) + '</div>' : '') + (r === 'admin' && f.c && !f.cS ? '<div style="font-size:14px;color:#b26a00;font-weight:700;margin-top:7px;">🏆 التتويج يستنّى قرارك</div>' : '') + '</div>';
+        });
+        if(mis.length) h += '<div class="cd"><b style="font-weight:800;color:#26327A;font-size:16.5px;">📦 الوسائل الناقصة (' + mis.length + ')</b><div style="font-size:13px;color:#888;">اضغط كي تحضر</div>' + mis.map(function(z){ return '<div onclick="projW(' + q(z[0]) + ',' + q(z[1].id) + ')" style="cursor:pointer;padding:5px 0;font-size:15.5px;">☐ ' + esc(z[1].n) + ' <span style="color:#999;font-size:13.5px;">— ' + esc(pA().nick(z[2])) + '</span></div>'; }).join('') + '</div>';
+        return h + '<div style="display:flex;gap:8px;margin-top:6px;">' + (r === 'anissa' ? '' : btn('🖨️ الأقسام الكلّ / PDF', "projFp('all')", '#26327A', '#fff', 'flex:1.4;')) + btn('📝 جذاذة فارغة', "projFp('blank')", '#fff', '#26327A', 'flex:1;border:1.6px solid #26327A;') + '</div>';
+    }
+    function ntOk(id){ var n = (window._notifs || {})[id]; if(n && !n.seen && window._isAdmin) db.ref(P + 'adminNotifs/' + id + '/seen').set(true).catch(function(){}); }
+    window.projW = function(k, id){ var y = V.y, f = fi(y, V.p, k), w = (f.w || {})[id], r = role(); if(!w || !(r === 'admin' || r === 'sup' || canF(y, clsK(k)))) return; db.ref(TF + y + '/' + V.p + '/' + k + '/w/' + id + '/h').set(w.h ? null : 1).catch(err); if(!w.h && !wL(f).some(function(z){ return !z.h && z.id !== id; })) ntOk('projW_' + V.p + '_' + k); };
+
+    /* ── جذاذة قسم: قراية + ملاحظة المسؤولة + قرار التتويج ── */
+    window.projFv = function(k){ V.k = k; V.v = 'fv'; V.top = 1; V.cm = 0; draw(); };
+    function ul(L){ return arr(L).map(function(z){ return '<div style="display:flex;gap:8px;"><span style="color:#aaa;">•</span><span>' + esc(z) + '</span></div>'; }).join(''); }
+    function fvH(){
+        var y = V.y, x = X(), c = clsK(V.k); if(!x || !c) return '<div class="cd">ما لقيتش الجذاذة</div>'; loadPR(y);
+        var f = fi(y, x.id, V.k), K = col(c), r = role(), p = perF(y, x, f), W = wL(f), G = goals(y, x, V.k), em = '<span style="color:#bbb;">فارغ</span>';
+        var bx = function(t, b){ return '<div class="cd"><b style="font-weight:800;color:' + K.c1 + ';font-size:16px;">' + t + '</b><div style="font-size:15px;margin-top:2px;">' + (b || em) + '</div></div>'; };
+        var h = '<div class="cd" style="border-right:6px solid ' + K.c1 + ';"><b style="font-weight:800;font-size:18px;color:' + K.c1 + ';">' + esc(pA().nick(c)) + '</b><div style="font-size:14.5px;color:#666;">📅 ' + dTx(p.a, p.b) + (f.by ? ' • ' + esc(f.by) : '') + '</div></div>';
+        if(r === 'admin' && f.c){
+            var T1 = '«' + x.n + '» — ' + f.c + (f.cd ? ' • ' + d1(f.cd) : '');
+            h += '<div class="cd" style="background:#FFF8E1;"><b style="font-weight:800;color:#8d6e00;font-size:16.5px;">🏆 التتويج</b><div style="font-size:15px;">' + esc(T1) + '</div>' + (f.cS ? '<div style="font-size:14px;color:#2e7d32;font-weight:700;margin-top:4px;">' + (f.cS.k === 'sent' ? '📢 تعلمت ' + (f.cS.c || 0) + ' عائلة' : '👍 من غير إعلام') + ' • ' + esc(f.cS.n || '') + ' ' + when(f.cS.at) + '</div>' + (f.cS.k === 'no' ? btn('📢 بدّلت رايي — أعلم الأولياء', 'projCm()', '#fff', '#8d6e00', 'width:100%;margin-top:8px;font-size:15px;padding:9px;') : '') : '')
+                + (V.cm ? '<div class="lb">الرسالة اللي توصل للأولياء (' + famsF(c).length + ' عائلة)</div><textarea id="pjMsg" rows="4" maxlength="300">' + esc(V.cm) + '</textarea>' + btn('📢 ابعث توّا', 'projCs(1)', '#2e7d32', '#fff', 'width:100%;margin-top:8px;') : f.cS ? '' : '<div style="display:flex;gap:8px;margin-top:9px;">' + btn('📢 أعلم أولياء القسم', 'projCm()', '#2e7d32', '#fff', 'flex:1.5;padding:10px;font-size:15px;') + btn('👍 لا', 'projCs(0)', '#fff', '#777', 'flex:.7;padding:10px;font-size:15px;') + '</div>') + '</div>';
+        }
+        if(r === 'sup') h += '<div class="cd" style="background:#F3E5F5;"><b style="font-weight:800;color:#6a1b9a;font-size:16.5px;">💬 ملاحظتك للأنيسة</b><textarea id="pjSn" rows="2" maxlength="160" style="margin-top:6px;" placeholder="مثلاً: زيدو نشاط مع الأولياء">' + esc((f.sn || {}).t || '') + '</textarea>' + btn('💾 سجّل الملاحظة', 'projSn()', '#6a1b9a', '#fff', 'width:100%;margin-top:8px;padding:10px;') + '</div>';
+        else if(f.sn && f.sn.t) h += '<div class="cd" style="background:#F3E5F5;color:#4a148c;"><b style="font-weight:800;">💬 ' + esc(f.sn.n || 'المسؤولة') + ':</b> ' + esc(f.sn.t) + '</div>';
+        h += bx('💡 المبرّرات', f.m ? esc(f.m) : '') + bx('📚 المراجع • 🤝 الشركاء • 🏠 الفضاءات', arr(f.r).concat(arr(f.p), arr(f.f)).map(esc).join(' • '))
+            + '<div class="cd"><b style="font-weight:800;color:' + K.c1 + ';font-size:16px;">🎯 الأهداف</b>' + (G.length ? Object.keys(GN).map(function(g){ var L = arr(f[g]); return L.length ? '<div style="font-weight:700;color:' + K.ink + ';font-size:14.5px;margin-top:6px;">' + GN[g][1] + '</div>' + L.map(function(z){ var n = G.filter(function(q0){ return q0.g === z; })[0].n; return '<div style="font-size:15px;">' + (n ? '✅' : '⏳') + ' ' + esc(z) + (n ? ' <span style="color:#888;font-size:13px;">(' + n + ' نشاط)</span>' : '') + '</div>'; }).join('') : ''; }).join('') : '<div>' + em + '</div>') + '</div>'
+            + bx('📦 الوسائل', W.map(function(w){ return '<div onclick="projW(' + q(V.k) + ',' + q(w.id) + ')" style="cursor:pointer;">' + (w.h ? '☑️ ' : '☐ ') + esc(w.n) + '</div>'; }).join('')) + (r === 'admin' ? '' : bx('🏆 التتويج', f.c ? esc(f.c) + (f.cd ? ' • ' + d1(f.cd) : '') + (f.cS && f.cS.k === 'sent' ? ' • 📢 الأولياء تعلمو' : '') : ''))
+            + bx('📝 التقييم', (f.v ? '<b style="font-weight:700;color:' + K.c2 + ';">' + (f.v === 'ok' ? '★ نجح' : '↻ يتعاود') + '</b> ' : '') + esc(f.e || '').replace(/\n/g, '<br>'));
+        return h + '<div style="display:flex;gap:8px;">' + (canF(y, c) ? btn('✏️ عمّر', 'projFe(' + q(V.k) + ')', K.c1, '#fff', 'flex:1;') : '') + btn('🖨️ اطبع / PDF', 'projFp(' + q(V.k) + ')', '#fff', '#26327A', 'flex:1;border:1.6px solid #26327A;') + '</div>';
+    }
+    window.projSn = function(){ var t = String((E('pjSn') || {}).value || '').trim().slice(0, 160); if(role() !== 'sup') return; db.ref(TF + V.y + '/' + V.p + '/' + V.k + '/sn').set(t ? { t:t, n:who(), at:Date.now() } : null).then(function(){ toast('💾 تسجّلت'); }).catch(err); };
+    function famsF(c){ var o = {}; pA().kids(c, today()).forEach(function(s){ var k; try{ k = famKeyOf(s); }catch(e){ k = s.familyId || s.id; } if(k) o[String(k)] = 1; }); return Object.keys(o); }
+    window.projCm = function(){ var x = X(), f = fi(V.y, V.p, V.k); V.cm = 'في ختام مشروع «' + x.n + '» متاع ' + pA().nick(clsK(V.k)) + ': ' + f.c + (f.cd ? '، نهار ' + d1(f.cd) : '') + ' 💛'; draw(); };
+    window.projCs = function(go){
+        if(role() !== 'admin') return; var y = V.y, k = V.k, c = clsK(k), x = X(), m = String((E('pjMsg') || {}).value || '').trim(), F = famsF(c); if(go && !m) return toast('⚠️ اكتب الرسالة', '#c62828');
+        if(go && !confirm('تبعث لـ ' + F.length + ' عائلة من ' + pA().nick(c) + '؟')) return;
+        /* transaction: زوز إدارة ما يبعثوش مرّتين */
+        db.ref(TF + y + '/' + V.p + '/' + k + '/cS').transaction(function(v){ return v && v.k === 'sent' ? undefined : { k:go ? 'sent' : 'no', n:who(), at:Date.now(), c:go ? F.length : 0 }; }).then(function(r){
+            if(!r || !r.committed) return toast('📢 تعلمو ديجا', '#e65100'); ntOk('projC_' + x.id + '_' + k); if(go) F.forEach(function(q0){ window.pushParentNotif(q0, '🏆 ' + x.n, m, '🏆'); }); if(V) V.cm = 0; toast(go ? '📢 وصل لـ ' + F.length + ' عائلة' : '👍 من غير إعلام'); draw();
+        }).catch(err);
+    };
+
+    /* ── التعمير: 4 مراحل، كل مرحلة تتسجّل وحدها ── */
+    var ST = ['💡 الفكرة','🎯 الأهداف','📦 الوسائل','🏆 الختام'], SK = [['a','b','m','r','p','f'], ['g1','g2','g3','g4'], ['w'], ['c','cd','e','v']], MX = { r:3, p:4, f:4, g1:4, g2:4, g3:4, g4:4, w:16 };
+    window.projFe = function(k){
+        var y = V.y, x = X(), c = clsK(k); if(!x || !canF(y, c)) return toast('🔒 الجذاذة هذي موش متاعك', '#c62828');
+        var f = JSON.parse(JSON.stringify(fi(y, V.p, k))), p = perF(y, x, f); f.a = p.a; f.b = p.b; ['r','p','f','g1','g2','g3','g4'].forEach(function(z){ f[z] = arr(f[z]); }); f.w = wL(f);
+        V.k = k; V.cp = 0; V.v = 'fe'; V.f = f; V.f0 = JSON.stringify(f); V.top = 1; loadPR(y); watchF(String(+y - 1)); watch(String(+y - 1));
+        SN = nF(f) >= 9 ? 3 : !has(f, 'm') || !f.p.length || !f.f.length || !f.r.length ? 0 : !(f.g1.length && f.g2.length && f.g3.length && f.g4.length) ? 1 : 2; draw();
+    };
+    function syF(){ var f = V && V.f; if(!f || V.v !== 'fe') return; [['pjFa','a'],['pjFb','b'],['pjFm','m'],['pjFc','c'],['pjFd','cd'],['pjFe','e']].forEach(function(z){ var e = E(z[0]); if(e) f[z[1]] = e.value.trim(); }); }
+    function chips(k, L, sel, co){ var on1 = sel.map(function(z){ return k === 'w' ? z.n : z; }); return '<div style="display:flex;flex-wrap:wrap;gap:7px;">' + on1.map(function(z, n){ return '<span onclick="projT(\'' + k + '\',' + n + ',1)" class="ch" style="background:' + co + ';border-color:' + co + ';color:#fff;">✓ ' + esc(z) + '</span>'; }).join('') + L.map(function(z, n){ return on1.indexOf(z) !== -1 ? '' : '<span onclick="projT(\'' + k + '\',' + n + ')" class="ch" style="border-color:' + co + '66;color:' + co + ';">+ ' + esc(z) + '</span>'; }).join('') + '<span onclick="projTn(\'' + k + '\')" class="ch" style="border-style:dashed;border-color:#aab;color:#667;">✍️ اكتب</span></div>'; }
+    function prevF(){ var y = String(+V.y - 1), x = X(), o = list(y).filter(function(z){ return z.n === (x || {}).n; })[0], f = o && fi(y, o.id, V.k); return f && nF(f) > 2 ? f : null; }
+    function feH(){
+        var y = V.y, x = X(), f = V.f, c = clsK(V.k), K = col(c), ag = pA().age(c), a = dA(y, x.s), b = dB(y, x.e), h = '';
+        var bx = function(t, b1, s){ return '<div class="cd"><div style="display:flex;align-items:center;gap:8px;margin-bottom:7px;">' + t + '</div>' + b1 + '</div>'; }, tt = function(ic, t, s){ return xic(ic, K.c1, 27) + '<div><b style="font-weight:800;font-size:16.5px;color:' + K.ink + ';">' + t + '</b>' + (s ? '<div style="font-size:12.5px;color:#888;line-height:1.2;">' + s + '</div>' : '') + '</div>'; };
+        h += '<div style="display:flex;gap:6px;margin-bottom:10px;">' + ST.map(function(t, n){ var ok = SK[n].filter(function(k){ return /^(a|b|cd|v)$/.test(k) ? false : true; }).every(function(k){ return k === 'w' ? f.w.length : Array.isArray(f[k]) ? f[k].length : f[k]; }); return '<div onclick="projSt(' + n + ')" style="flex:1;text-align:center;font-size:13.5px;font-weight:700;border-radius:13px;padding:8px 0;cursor:pointer;background:' + (SN === n ? K.c1 : ok ? '#E6F5E7' : '#fff') + ';color:' + (SN === n ? '#fff' : ok ? '#2e7d32' : '#888') + ';">' + (ok && SN !== n ? '✓ ' : '') + t.replace(/^\S+ /, '') + '</div>'; }).join('') + '</div>';
+        if(f.sn && f.sn.t) h += '<div class="cd" style="background:#F3E5F5;color:#4a148c;font-size:15px;"><b style="font-weight:800;">💬 ' + esc(f.sn.n || 'المسؤولة') + ':</b> ' + esc(f.sn.t) + '</div>';
+        if(SN === 0){
+            if(!nF(f) && prevF()) h += btn('📋 انسخ جذاذة العام اللي فات', 'projFc()', '#fff', '#D6336C', 'width:100%;border:1.8px dashed #D6336C;margin-bottom:10px;');
+            var di = function(id, v){ return '<input id="' + id + '" type="date" min="' + a + '" max="' + b + '" value="' + v + '" style="height:46px;text-align:center;-webkit-appearance:none;appearance:none;padding:8px 4px;">'; };
+            h += bx('<span style="font-size:22px;">📅</span>' + '<div><b style="font-weight:800;font-size:16.5px;color:' + K.ink + ';">أيّام المشروع في قسمك</b><div style="font-size:12.5px;color:#888;line-height:1.3;">داخل مدّة الروزنامة: ' + dTx(a, b) + '</div></div>', '<div style="display:flex;gap:9px;align-items:center;"><span>من</span><div style="flex:1;min-width:0;">' + di('pjFa', f.a) + '</div><span>إلى</span><div style="flex:1;min-width:0;">' + di('pjFb', f.b) + '</div></div>')
+                + bx(tt('bulb', 'مبرّرات المشروع', 'علاش اخترنا الموضوع هذا؟'), '<textarea id="pjFm" rows="2" maxlength="170">' + esc(f.m || '') + '</textarea>' + (f.m ? '' : '<div style="margin-top:7px;"><span class="ch" onclick="projMs()" style="border-radius:13px;border-color:' + K.c1 + '66;color:' + K.c1 + ';">+ ' + esc(thm(x)[0]) + '</span></div>'))
+                + [['r','book','الموارد والمراجع'],['p','hands','الشركاء'],['f','home','الفضاءات']].map(function(z){ return bx(tt(z[1], z[2]), chips(z[0], SGL[z[0]], f[z[0]], K.c1)); }).join('');
+        }
+        if(SN === 1) h += Object.keys(GN).map(function(g){ return bx(tt(GN[g][0], GN[g][1], GN[g][2]), chips(g, sugs(x, g, ag), f[g], K.c1)); }).join('');
+        if(SN === 2) h += bx(tt('box', 'الوسائل اللازمة', 'اختار، و من بعد علّم على اللي حاضر'), chips('w', sugs(x, 'w', ag), f.w, K.c1)) + (f.w.length ? '<div class="cd"><b style="font-weight:800;color:' + K.ink + ';">شنوّة حاضر؟</b>' + f.w.map(function(w, n){ return '<div onclick="projTh(' + n + ')" style="cursor:pointer;padding:6px 0;font-size:16px;">' + (w.h ? '☑️ ' : '⬜ ') + esc(w.n) + '</div>'; }).join('') + '<div style="font-size:13px;color:#888;">اللي موش حاضر يوصل للإدارة قبل المشروع.</div></div>' : '');
+        if(SN === 3){
+            var G = goals(y, x, V.k);
+            h += bx(tt('cup', 'تتويج المشروع', 'كيفاش باش نختمو؟'), '<textarea id="pjFc" rows="2" maxlength="150" placeholder="مثلاً: معرض بأعمال الأطفال">' + esc(f.c || '') + '</textarea><div style="display:flex;flex-wrap:wrap;gap:7px;margin-top:8px;">' + SGL.c.map(function(z, n){ return f.c === z ? '' : '<span class="ch" onclick="projCx(' + n + ')" style="border-color:' + K.c1 + '66;color:' + K.c1 + ';">+ ' + z + '</span>'; }).join('') + '</div><div style="display:flex;gap:9px;align-items:center;margin-top:9px;"><span>📅 نهار</span><div style="flex:1;"><input id="pjFd" type="date" value="' + esc(f.cd || '') + '" style="height:46px;text-align:center;-webkit-appearance:none;appearance:none;"></div></div><div style="font-size:13px;color:#888;margin-top:5px;">الإدارة هي اللي تقرّر تعلم الأولياء ولّا لا.</div>')
+                + bx(tt('chk', 'تقييم المشروع', 'ما حقّقه الأطفال من تطوّر'), '<div style="display:flex;gap:8px;margin-bottom:9px;">' + [['ok','★ نجح'],['re','↻ يتعاود']].map(function(z){ return '<span class="ch' + (f.v === z[0] ? ' on' : '') + '" onclick="projV(\'' + z[0] + '\')" style="flex:1;text-align:center;padding:8px;">' + z[1] + '</span>'; }).join('') + '</div><textarea id="pjFe" rows="4" maxlength="330" placeholder="شنوّة تعلّمو؟ شنوّة يلزم يتعاود؟">' + esc(f.e || '') + '</textarea>'
+                    + (G.length ? '<div style="font-size:13px;color:#777;margin:9px 0 5px;">من الإعداد اليومي — اضغط باش تزيد السطر:</div>' + G.map(function(z, n){ return '<div onclick="projEx2(' + n + ')" style="cursor:pointer;font-size:15px;padding:4px 0;">' + (z.n ? '✅' : '⏳') + ' ' + esc(z.g) + ' <span style="color:#999;font-size:13px;">(' + (z.n ? z.n + ' نشاط' : 'مازال ما تخدمش') + ')</span></div>'; }).join('') : ''));
+        }
+        return h + '<div style="display:flex;gap:8px;margin-top:6px;">' + btn(SN < 3 ? '💾 سجّل و كمّل ‹' : '💾 سجّل', 'projFs(1)', K.c1, '#fff', 'flex:2;') + btn('🖨️ شوف الورقة', 'projFs(2)', '#fff', K.c1, 'flex:1.2;border:1.6px solid ' + K.c1 + ';') + '</div>';
+    }
+    window.projMs = function(){ syF(); V.f.m = thm(X())[0]; draw(); };
+    window.projCx = function(n){ syF(); V.f.c = SGL.c[n]; draw(); };
+    window.projV = function(v){ syF(); V.f.v = V.f.v === v ? '' : v; draw(); };
+    window.projEx2 = function(n){ syF(); var z = goals(V.y, X(), V.k)[n], t = (z.n ? 'تحقّق: ' : 'يتعاود: ') + z.g, e = V.f.e || ''; if(e.indexOf(t) !== -1) return; e = (e ? e + '\n' : '') + t; if(e.length > 330) return toast('⚠️ التقييم طوال برشا', '#e65100'); V.f.e = e; draw(); };
+    window.projTh = function(n){ var w = V.f.w[n]; w.h = w.h ? 0 : 1; draw(); };
+    function addT(k, t){ var A = V.f[k], same = A.some(function(z){ return nz(k === 'w' ? z.n : z) === nz(t); }); if(!t || same) return; if(A.length >= MX[k]) return toast('⚠️ ' + MX[k] + ' أقصى حدّ، باش الورقة تقعد واضحة', '#e65100'); A.push(k === 'w' ? { id:'w' + Date.now().toString(36) + A.length, n:t } : t); }
+    window.projT = function(k, n, off){ syF(); if(off) V.f[k].splice(n, 1); else addT(k, sugs(X(), k, pA().age(clsK(V.k)))[n]); draw(); };
+    window.projTn = function(k){ syF(); var t = prompt(k === 'w' ? 'اكتب الوسيلة' : k[0] === 'g' ? 'اكتب الهدف (مثلاً: يسمّي ملابس الشتاء)' : 'اكتب'); t = String(t || '').replace(/\s+/g, ' ').trim().slice(0, k === 'w' ? 30 : k[0] === 'g' ? 70 : 34); if(!t) return; addT(k, t); draw(); };
+    window.projFc = function(){ var o = prevF(), f = V.f; if(!o) return; syF(); f.m = o.m || ''; ['r','p','f','g1','g2','g3','g4'].forEach(function(k){ f[k] = arr(o[k]); }); f.w = wL(o).map(function(w){ return { id:w.id, n:w.n }; }); toast('📋 تنسخت — ثبّتها و سجّل'); draw(); };
+    function dirtyF(){ syF(); return !!(V && V.f) && JSON.stringify(V.f) !== V.f0; }
+    /* كان الحاجات اللي تبدّلو يتكتبو، باش ما نمسحوش ملاحظة المسؤولة ولا الوسائل اللي علّمت عليهم الإدارة */
+    function saveF(){
+        syF(); var y = V.y, x = X(), f = V.f, o = JSON.parse(V.f0), a = dA(y, x.s), z = dB(y, x.e), c = clsK(V.k), b = TF + y + '/' + V.p + '/' + V.k + '/', u = {}, t = Date.now();
+        if(!canF(y, c)) return Promise.reject({ message:'الجذاذة مسكّرة' });
+        if(!f.a || !f.b || f.a > f.b || f.a < a || f.b > z){ toast('⚠️ الأيّام لازم يكونو بين ' + dTx(a, z), '#c62828'); return Promise.reject(null); }
+        ['a','b','m','r','p','f','g1','g2','g3','g4','c','cd','e','v'].forEach(function(k){ if(JSON.stringify(f[k] || '') !== JSON.stringify(o[k] || '')) u[b + k] = Array.isArray(f[k]) ? (f[k].length ? f[k] : null) : f[k] || null; });
+        o.w.forEach(function(w){ if(!f.w.some(function(q0){ return q0.id === w.id; })) u[b + 'w/' + w.id] = null; }); f.w.forEach(function(w){ var q0 = o.w.filter(function(v){ return v.id === w.id; })[0]; if(!q0){ u[b + 'w/' + w.id] = w.h ? { n:w.n, h:1 } : { n:w.n }; if(f.wN) u[b + 'wN'] = null; } else if(!q0.h !== !w.h) u[b + 'w/' + w.id + '/h'] = w.h ? 1 : null; });
+        if(!Object.keys(u).length) return Promise.resolve();
+        if(role() === 'anissa'){ u[b + 'by'] = who(); u[b + 'uid'] = uid(); } else if(!f.by) u[b + 'by'] = who(); u[b + 'at'] = t;
+        if((f.c || '') !== (o.c || '') || (f.cd || '') !== (o.cd || '')){ u[b + 'cS'] = null; if(f.c && role() !== 'admin') u[P + 'adminNotifs/projC_' + V.p + '_' + V.k] = { type:'projC', go:y + '|' + V.p + '|' + V.k, title:'🏆 تتويج «' + x.n + '» — ' + pA().nick(c), body:f.c + (f.cd ? ' • ' + d1(f.cd) : '') + ' — تعلم الأولياء؟', ts:t, seen:false }; }
+        return db.ref().update(u).then(function(){ if(V && V.f === f){ if(u[b + 'cS'] === null) delete f.cS; V.f0 = JSON.stringify(f); } });
+    }
+    window.projFs = function(m){ if(m === 2){ syF(); window.projFp(V.k, V.f); return; } saveF().then(function(){ if(!V || V.v !== 'fe') return; toast('💾 تسجّلت'); if(SN < 3){ SN++; V.top = 1; } else { V.v = 'pr'; V.f = null; V.top = 1; } draw(); }).catch(function(e){ if(e) err(e); }); };
+    window.projSt = function(n){ if(n === SN) return; if(!dirtyF()){ SN = n; V.top = 1; return draw(); } saveF().then(function(){ if(!V || V.v !== 'fe') return; SN = n; V.top = 1; draw(); }).catch(function(e){ if(e) err(e); }); };
+
+    /* ── ورقة الجذاذة A4 ── */
+    function ficheS(o){
+        var ag = o.ag, k = (window.prepK || {})[ag], A = k.c1, B = k.c2, f = o.f || {}, x = o.x, bl = !o.f, u = o.st, dt = function(w){ return '<i style="display:inline-block;width:' + w + 'px;border-bottom:1.6px dotted #9aa0a6"></i>'; };
+        var dl = function(n){ var h = ''; while(n--) h += '<i style="border-top:1.6px dotted #a9b0bd;display:block"></i>'; return '<div style="flex:1;display:flex;flex-direction:column;justify-content:space-evenly">' + h + '</div>'; }, li = function(L, c, mt){ return L.map(function(z){ return '<div style="display:flex;gap:7px"><i style="width:7px;height:7px;border-radius:50%;background:' + c + ';flex:none;margin-top:.55em"></i><span>' + esc(z) + '</span></div>'; }).join(''); };
+        var fi1 = function(h, s, g){ return '<div class="fit" style="flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:' + (g || 3) + 'px;font-size:' + s + 'px;line-height:1.42">' + h + '</div>'; };
+        var box = function(c, ic, t, L, n, z){ z = z || {}; return '<div style="border:2px solid ' + c + ';border-radius:16px;padding:7px 13px 8px;display:flex;flex-direction:column;min-width:0;min-height:0"><div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">' + xic(ic, c, z.is || 25) + '<b class="t" style="font-size:' + (z.fs || 17) + 'px;color:' + c + ';white-space:nowrap">' + t + '</b>' + (z.ex || '') + '</div>' + (L && L.length ? fi1(z.chk ? '<div style="display:flex;flex-wrap:wrap;gap:4px 22px">' + L.map(function(w){ return '<span style="display:flex;align-items:center;gap:7px"><i style="width:14px;height:14px;border:2px solid ' + c + ';border-radius:4px;flex:none;' + (w.h ? 'background:' + c : '') + '"></i>' + esc(w.n) + '</span>'; }).join('') + '</div>' : li(L, c), z.is ? 16.5 : 15.5) : dl(n)) + '</div>'; };
+        var sm = function(a){ a = arr(a); return a.length > 2 ? [a.join(' · ')] : a; }, ln = function(s){ return String(s || '').split('\n').map(function(z){ return z.trim(); }).filter(Boolean); }, inf = function(l, v, w){ return '<span><b>' + l + ':</b> ' + (v ? esc(v) : dt(w)) + '</span>'; }, pc = x ? x.c : B;
+        var res = '<span style="margin-right:auto;display:flex;gap:9px;font-size:13.5px;font-weight:700">' + [['ok','★ نجح'],['re','↻ يتعاود']].map(function(z){ return '<span style="border:1.8px solid ' + B + ';border-radius:20px;padding:0 11px;' + (f.v === z[0] ? 'color:#fff;background:' + B : 'color:' + B) + '">' + z[1] + '</span>'; }).join('') + '</span>';
+        return '<div class="pg"><style>.pg b{font-weight:700}.pg b.t{font-weight:800}</style><div style="position:absolute;top:12px;left:34px;right:34px;height:112px;display:flex;align-items:center;gap:16px"><div style="width:80px">' + (window.prepMasc ? window.prepMasc(ag) : '') + '</div><div style="flex:1;min-width:0"><div style="display:flex;align-items:center;gap:16px;white-space:nowrap"><span class="t" style="font-size:36px;color:' + k.ink + '">جذاذة المشروع</span><span style="display:flex;align-items:center;gap:9px;border:2.4px solid ' + pc + ';border-radius:30px;padding:0 18px 0 20px;height:50px;color:' + pc + '">' + (x ? ico(x.ic, pc, 29, 2.8) + '<b class="t" style="font-size:25px">' + esc(x.n) + '</b>' : dt(230)) + '</span></div>'
+            + '<div style="margin-top:7px;display:flex;gap:24px;font-size:16px;white-space:nowrap"><b class="t" style="color:' + B + ';font-size:17px">' + esc(k.cls) + ' · ' + esc(o.nk || k.nm) + '</b>' + inf('المدّة', o.per, 190) + inf('المنشّطة', f.by, 120) + '</div></div><img src="' + location.origin + '/logo-hd.webp" crossorigin="anonymous" style="width:98px;height:98px"></div>'
+            + '<div style="position:absolute;top:132px;bottom:40px;left:34px;right:34px;display:grid;grid-template-columns:100%;grid-template-rows:104px 218px 84px minmax(0,1fr);gap:10px"><div style="display:grid;grid-template-columns:1.75fr 1.1fr 1fr 1fr;grid-template-rows:100%;gap:10px">' + box(B, 'bulb', 'مبرّرات المشروع', ln(f.m), 2) + box(B, 'book', 'الموارد والمراجع', sm(f.r), 2) + box(B, 'hands', 'الشركاء', sm(f.p), 2) + box(B, 'home', 'الفضاءات', sm(f.f), 2) + '</div>'
+            + '<div style="position:relative;margin-top:10px;border:2px solid ' + A + ';border-radius:18px;padding:20px 10px 10px"><b class="t" style="position:absolute;top:-17px;right:26px;background:#fff;padding:0 12px;line-height:32px;font-size:21px;color:' + A + '">أهداف المشروع</b><div style="display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:100%;height:100%">' + Object.keys(GN).map(function(g, i){ var z = GN[g], L = arr(f[g]); return '<div style="padding:0 12px;' + (i ? 'border-right:1.6px dashed ' + A + '88;' : '') + 'display:flex;flex-direction:column;min-width:0;min-height:0"><div style="display:flex;align-items:center;gap:9px;height:44px;flex:none">' + xic(z[0], A, 32) + '<div><b class="t" style="font-size:18px;color:' + k.ink + ';display:block;line-height:1.25">' + z[1] + '</b>' + (z[2] ? '<span style="font-size:11.5px;color:#666;line-height:1.1;white-space:nowrap">' + z[2] + '</span>' : '') + '</div></div><div style="flex:1;min-height:0;display:flex;padding-top:8px;flex-direction:column">' + (L.length ? fi1(li(L, A), 16.5, 6) : dl(4)) + '</div></div>'; }).join('') + '</div></div>'
+            + box(B, 'box', 'الوسائل اللازمة', wL(f), 2, { chk:1 }) + '<div style="display:grid;grid-template-columns:1fr 1.25fr;grid-template-rows:100%;gap:10px;min-height:0">' + box(A, 'cup', 'تتويج المشروع', f.c ? ln(f.c + (f.cd ? '\n' + d1(f.cd) : '')) : [], 4, { is:29, fs:19 }) + box(B, 'chk', 'تقييم المشروع', ln(f.e), 4, { is:29, fs:19, ex:'<span style="font-size:12.5px;color:#666">ما حقّقه الأطفال من تطوّر</span>' + res }) + '</div></div>'
+            + '<div style="position:absolute;bottom:12px;left:36px;right:36px;display:flex;justify-content:space-between;gap:20px;font-size:12.5px;color:#555;white-space:nowrap"><span>روضة ومحضنة الملاك الصغير · Petit Ange</span><span style="overflow:hidden;text-overflow:ellipsis"><b>ملاحظة المسؤولة:</b> ' + (f.sn && f.sn.t ? esc(f.sn.t) : dt(300)) + '</span><span>السنة التنشيطية ' + (bl ? '20.... – 20....' : yLb(o.y)) + '</span></div></div>';
+    }
+    window.projFp = function(k, dr){
+        var y = V.y, x = X(), C = cls(), own1 = role() === 'anissa' ? pA().own() : C, L = k === 'blank' ? (own1.length ? own1 : C) : k === 'all' ? C : [clsK(k)], nm = 'jadhadha_' + (k === 'blank' ? 'fargha' : 'machrou3' + (dA(y, x.s).slice(0, 7).replace('-', '_')) + (k === 'all' ? '' : '_qism' + pA().age(L[0])));
+        pjDoc(nm, L.map(function(c){ var o = { ag:pA().age(c), nk:pA().nick(c), y:y }; if(k === 'blank') return ficheS(o); var f = Object.assign({}, dr || fi(y, x.id, pA().ck(c))), p = perF(y, x, f); if(dr){ f.w = {}; dr.w.forEach(function(w){ f.w[w.id] = w; }); if(!f.by) f.by = who(); } o.x = x; o.f = f; o.per = dTx(p.a, p.b); return ficheS(o); }).join(''), false);
+    };
+
+    /* ── تذكير الأنيسة: قبل المشروع بأسبوع، و نهار يبدا كان مازالت فارغة ── */
+    function needF(){ var y = String(curY()), t = today(), o = null; if(role() !== 'anissa' || !FI[y] || !window.prepAPI) return null; pA().own().forEach(function(c){ var k = pA().ck(c); pub().forEach(function(p){ if(o || t < shf(p.a, -7) || t > p.b) return; if(!nF(fi(y, p.id, k))) o = { p:p, k:k, c:c, go:t >= p.a }; }); }); return o; }
+    function evalF(){ var y = String(curY()), t = today(), o = null; if(role() !== 'anissa' || !FI[y] || !window.prepAPI) return null; pA().own().forEach(function(c){ var k = pA().ck(c); pub().forEach(function(p){ var f = fi(y, p.id, k); if(p.b < t && t <= shf(p.b, 21) && nF(f) > 2 && !f.e) o = { p:p, k:k }; }); }); return o; }
+    function remindF(){
+        var n = needF(); if(!n || E('pjRem') || E('pjA') || E('prA')) return; var kk = 'pjF' + (n.go ? 2 : 1) + '_' + n.p.id; if(ls(kk)) return; ls(kk, '1'); css();
+        var o = document.createElement('div'); o.id = 'pjRem'; o.style.cssText = 'position:fixed;inset:0;z-index:2147483200;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:18px;direction:rtl;font-family:PrB,Cairo,sans-serif;';
+        o.innerHTML = '<div style="background:#fff;border-radius:22px;padding:20px;max-width:380px;width:100%;text-align:center;"><div style="display:inline-block;background:' + n.p.c + ';border-radius:20px;padding:12px;">' + ico(n.p.ic, '#fff', 44, 3) + '</div><div style="font-weight:800;font-size:20px;color:#26327A;margin-top:8px;">مشروع «' + esc(n.p.n) + '» ' + (n.go ? 'بدا' : 'يبدا ' + d1(n.p.a)) + '</div><div style="font-size:15.5px;color:#555;line-height:1.8;margin:8px 0 14px;">عمّر جذاذة قسمك: الأهداف و الوسائل. تاخو دقيقتين بالضغط.</div><button onclick="document.getElementById(\'pjRem\').remove();projGo(\'' + curY() + '\',' + q(n.p.id) + ',' + q(n.k) + ')" style="width:100%;background:#26327A;color:#fff;border:none;border-radius:14px;padding:12px;font-family:inherit;font-weight:700;font-size:16px;">📄 عمّرها توّا</button><button onclick="document.getElementById(\'pjRem\').remove()" style="width:100%;background:none;color:#777;border:none;padding:10px;font-family:inherit;font-weight:700;font-size:15px;">بعد</button></div>';
+        document.body.appendChild(o);
+    }
+    /* الإدارة: الوسائل الناقصة قبل المشروع بـ5 أيّام (مرّة وحدة لكل قسم، و كان زادو وسائل جديدة) */
+    function admF(){
+        var y = String(curY()), t = today(); watchF(y); if(!FI[y] || !window.prepAPI) return;
+        pub().forEach(function(p){ if(t < shf(p.a, -5) || t > p.b) return; cls().forEach(function(c){ var k = pA().ck(c), f = fi(y, p.id, k), M = wL(f).filter(function(w){ return !w.h; }); if(!M.length || f.wN || Date.now() - (f.at || 0) < 600000) return; f.wN = 1; db.ref(TF + y + '/' + p.id + '/' + k + '/wN').transaction(function(v){ return v ? undefined : Date.now(); }).then(function(r){ if(r && r.committed) db.ref(P + 'adminNotifs/projW_' + p.id + '_' + k).set({ type:'projW', go:y + '|' + p.id, title:'📦 وسائل ناقصة: ' + p.n + ' — ' + pA().nick(c), body:M.map(function(w){ return w.n; }).join('، '), ts:Date.now(), seen:false }); }).catch(function(){}); }); });
+    }
 
     /* ══ ⑤ المداخل ══ */
     function tile(){
         var r = role(), tl = E('anTiles'), t = E('pjTile'), g = tl && tl.querySelector('div[style*="grid-template-columns"]');
         if((r !== 'anissa' && r !== 'sup') || !g){ if(t) t.remove(); return; }
-        var y = String(curY()), R = rec(y), now = window.projAt(today()), sub = now.length ? now.map(function(x){ return x.n; }).join(' • ') : 'مشاريع السنة', col = now.length ? now[0].c : '#aaa', dot = ''; watch(y);
+        var y = String(curY()), R = rec(y), now = window.projAt(today()), sub = now.length ? now.map(function(x){ return x.n; }).join(' • ') : 'مشاريع السنة', col = now.length ? now[0].c : '#aaa', dot = '', NF = null, EV = null; watch(y); watchF(y); if(window.prepAPI) pA().base(); NF = needF(); EV = NF ? null : evalF();
+        if(NF || EV){ sub = NF ? '📄 عمّر «' + NF.p.n + '»' : '📝 قيّم «' + EV.p.n + '»'; col = '#c62828'; if(NF) dot = '<span style="position:absolute;top:6px;left:8px;width:10px;height:10px;border-radius:50%;background:#e53935;"></span>'; }
         if(teamOpen(y) && D[y]){ var late = today() > y + '-08-25'; sub = R.st === 'back' ? '↩️ رجعت بملاحظة' : late ? '⏰ فات الأجل' : 'قبل 25 أوت'; col = '#c62828'; dot = '<span style="position:absolute;top:6px;left:8px;width:10px;height:10px;border-radius:50%;background:#e53935;"></span>'; }
         else if(r === 'sup' && R.st === 'sent' && !R.sup){ sub = 'تستنّى موافقتك'; col = '#c62828'; dot = '<span style="position:absolute;top:6px;left:8px;width:10px;height:10px;border-radius:50%;background:#e53935;"></span>'; }
         var h = '<div style="font-size:22px;line-height:1;">🗓️</div><div style="font-weight:900;color:#26327A;font-size:12px;margin-top:5px;">روزنامة المشاريع</div><div style="font-size:10px;color:' + col + ';margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(sub) + '</div>' + dot;
@@ -97169,9 +97387,9 @@ function printAugustList() {
     var U0 = '';
     setInterval(function(){
         try{
-            var u = uid(); if(U0 && U0 !== u){ D = {}; on = {}; CNT = null; var x = E('pjA'); if(x) x.remove(); V = null; } U0 = u; if(!u) return;
+            var u = uid(); if(U0 && U0 !== u){ D = {}; on = {}; FI = {}; PR = {}; CNT = null; var x = E('pjA'); if(x) x.remove(); V = null; } U0 = u; if(!u) return;
             if(E('tvApp')) return; if(E('parentApp') && !window._isAdmin) return parCard();
-            if(window._isAdmin) return admTick(); tile(); remind();
+            if(window._isAdmin){ admTick(); return admF(); } tile(); remind(); remindF();
         }catch(e){}
     }, 1500);
 })();
@@ -97305,7 +97523,7 @@ function printAugustList() {
     /* k: a زيادة • e تبديل • d حذف • m محور */
     function pend(i, c, k, u){ var p = ((PEND[ck(c)] || {})[i] || {}).k; u[T + '_prepPend/' + uid() + '/' + ck(c) + '/' + i] = { k:p === 'a' && k !== 'd' ? 'a' : k, at:Date.now(), c:c }; }
     function wr(i, u, k){
-        var c = V.c, b = T + '_prep/' + i + '/' + ck(c) + '/', r = rec(i, c); touch(i, c, u);
+        var c = V.c, b = T + '_prep/' + i + '/' + ck(c) + '/', r = rec(i, c); touch(i, c, u); window._prepChg = Date.now() + 1;
         if(i < today()){ if(k === 'a' && !r.lt && !real(i, c).length) u[b + 'lt'] = Date.now(); else if(!r.lt) u[b + 'le'] = Date.now(); if(k === 'a' && real(i, c).length && ((PEND[ck(c)] || {})[i] || {}).k !== 'a') k = 'e'; pend(i, c, k, u); }
         return db.ref().update(u);
     }
@@ -97400,7 +97618,16 @@ function printAugustList() {
     }
     /* 🧭 عنوان المشروع: مرّة وحدة، و يدوم أسبوع حتى أربعة */
     function span(mon, c){ var t = mahM(mon, c), n = 1; if(!t) return 1; while(n < 4 && mahM(addD(mon, 7 * n), c) === t) n++; return n; }
-    function prj(i, wk){ var PL = pj(i, V.c), m = mondayOf(i); if(PL.length || (wk && mahW(m, V.c) && mahW(m, V.c) !== mahM(m, V.c))) return '<div class="cd" onclick="projOpen()" style="margin-top:12px;display:flex;align-items:center;gap:10px;cursor:pointer;"><div style="flex:1;"><div style="font-size:13px;color:#777;">🧭 عنوان المشروع (من الروزنامة)</div><b style="font-weight:800;font-size:17px;color:var(--ink);">' + esc(wk ? mahW(m, V.c) : mah(i, V.c)) + '</b></div><span style="font-size:22px;">🗓️</span></div>'; var n = span(m, V.c), t = mahM(i, V.c); return '<div class="lb">🧭 عنوان المشروع</div><input id="prMah" maxlength="60" value="' + esc(t) + '" placeholder="مثلاً: النظافة" onchange="prepMah(this.value)">' + (t ? '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:7px;font-size:14px;color:#666;">يدوم: ' + ['أسبوع','أسبوعين','3 أسابيع','4 أسابيع'].map(function(z, k){ return '<span class="ch' + (k + 1 === n ? ' on' : '') + '" onclick="prepMW(' + (k + 1) + ')" style="padding:3px 11px;font-size:13.5px;">' + z + '</span>'; }).join('') + '</div>' : ''); }
+    /* 📄 جذاذة المشروع: الأهداف و الوسائل يتقترحو في النشاط */
+    function fch(i, c){ try{ return window.projFiche ? window.projFiche(i, c) : []; }catch(e){ return []; } }
+    function fTx(i){ var L = fch(i, V.c), e = L.filter(function(x){ return !x.k; }).length; return L.length ? '<div style="font-size:13px;color:' + (e ? '#c62828' : '#2e7d32') + ';font-weight:700;">' + (e ? '📄 الجذاذة مازالت فارغة' + (own().indexOf(V.c) !== -1 ? ' — اضغط و عمّرها' : '') : '📄 شوف الجذاذة') + '</div>' : ''; }
+    function fSel(){ var L = fch(V.d, V.c); return L.length > 1 && V.f.r ? L.filter(function(x){ return x.n === V.f.r; }) : L; }
+    function fSg(k){ if(V.rt) return ''; var f = V.f, L = []; fSel().forEach(function(x){ L = L.concat(k === 'g' ? x.g : x.w.map(function(w){ return { g:w }; })); }); return L.length ? '<div style="font-size:13px;color:#888;margin:5px 2px;">من جذاذة المشروع:</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:7px;">' + L.map(function(x, n){ return '<span class="ch' + (String(f[k] || '').indexOf(x.g) !== -1 ? ' on' : '') + '" onclick="prepFg(\'' + k + '\',' + n + ')" style="font-size:13.5px;padding:3px 10px;">' + esc(x.g) + (x.n ? ' ✅' : '') + '</span>'; }).join('') + '</div>' : ''; }
+    window.prepFg = function(k, n){
+        sync(); var L = []; fSel().forEach(function(x){ L = L.concat(k === 'g' ? x.g.map(function(z){ return z.g; }) : x.w); }); var t = L[n], sp = k === 'g' ? '\n' : '، ', A = String(V.f[k] || '').split(k === 'g' ? '\n' : /[،,]/).map(function(z){ return z.trim(); }).filter(Boolean), j = A.indexOf(t); if(!t) return;
+        if(j !== -1) A.splice(j, 1); else A.push(t); var v = A.join(sp); if(v.length > (k === 'g' ? 170 : 90)) return toast('⚠️ طوال برشا على الورقة', '#e65100'); V.f[k] = v; draw();
+    };
+    function prj(i, wk){ var PL = pj(i, V.c), m = mondayOf(i); if(PL.length || (wk && mahW(m, V.c) && mahW(m, V.c) !== mahM(m, V.c))) return '<div class="cd" onclick="' + (wk ? 'projOpen()' : 'projGoAt(' + q(i) + ',' + q(V.c) + ')') + '" style="margin-top:12px;display:flex;align-items:center;gap:10px;cursor:pointer;"><div style="flex:1;"><div style="font-size:13px;color:#777;">🧭 عنوان المشروع (من الروزنامة)</div><b style="font-weight:800;font-size:17px;color:var(--ink);">' + esc(wk ? mahW(m, V.c) : mah(i, V.c)) + '</b>' + (wk ? '' : fTx(i)) + '</div><span style="font-size:22px;">' + (wk ? '🗓️' : '📄') + '</span></div>'; var n = span(m, V.c), t = mahM(i, V.c); return '<div class="lb">🧭 عنوان المشروع</div><input id="prMah" maxlength="60" value="' + esc(t) + '" placeholder="مثلاً: النظافة" onchange="prepMah(this.value)">' + (t ? '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:7px;font-size:14px;color:#666;">يدوم: ' + ['أسبوع','أسبوعين','3 أسابيع','4 أسابيع'].map(function(z, k){ return '<span class="ch' + (k + 1 === n ? ' on' : '') + '" onclick="prepMW(' + (k + 1) + ')" style="padding:3px 11px;font-size:13.5px;">' + z + '</span>'; }).join('') + '</div>' : ''); }
     /* 🔁 نشاطات كل يوم */
     function rtHTML(){
         var L = rout(V.c), tm = times(L), can = canCls(V.c);
@@ -97573,8 +97800,8 @@ function printAugustList() {
             + '<div class="lb">🕘 يبدا مع <span style="font-weight:500;color:#888;font-size:13px;">(اختياري — تكتب الأوّل برك، و البقيّة تتحسب)</span></div><input id="prF_h" type="time" value="' + esc(f.h || '') + '" style="height:46px;text-align:center;-webkit-appearance:none;appearance:none;">'
             + '<div class="lb">المدّة (دقيقة)</div><div style="display:flex;gap:6px;align-items:center;">' + [10, 15, 20, 25, 30].map(function(m){ return '<span class="ch' + (String(f.m) === String(m) ? ' on' : '') + '" onclick="prepM(' + m + ')" style="padding:6px 11px;">' + m + '</span>'; }).join('') + '<input id="prF_m" type="number" inputmode="numeric" min="1" max="180" value="' + esc(f.m || '') + '" style="flex:1;min-width:0;text-align:center;"></div>'
             + (!V.rt && pj(V.d, V.c).length > 1 ? '<div class="lb">🧭 المشروع</div><div style="display:flex;gap:6px;flex-wrap:wrap;">' + pj(V.d, V.c).map(function(x, n){ return '<span class="ch' + (f.r === x.n ? ' on' : '') + '" onclick="prepPj(' + n + ')">' + esc(x.n) + '</span>'; }).join('') + '</div>' : '')
-            + ta('g', 'هدف النشاط', 'شنوّة ينجّم يعمل الطفل في آخر النشاط؟', 170, 2) + ta('s', 'التمشّي البيداغوجي (كل مرحلة في سطر)', 'أروي الحكاية بالصور.\nأسأل: ماذا حدث أوّلًا؟', 420, 5)
-            + ta('w', 'الوسائل والمحامل', 'صور، سبّورة…', 90, 1) + '<div style="display:flex;gap:10px;"><div style="flex:1;min-width:0;">' + inp('r', 'المرجع', esc(mah(V.d, V.c) || 'عنوان المشروع') + (V.rt || pj(V.d, V.c).length > 1 ? '' : ' (وحدو)'), 45) + '</div><div style="flex:1;min-width:0;">' + inp('j', 'جذاذة فنية عدد', '12', 40) + '</div></div>'
+            + ta('g', 'هدف النشاط', 'شنوّة ينجّم يعمل الطفل في آخر النشاط؟', 170, 2) + fSg('g') + ta('s', 'التمشّي البيداغوجي (كل مرحلة في سطر)', 'أروي الحكاية بالصور.\nأسأل: ماذا حدث أوّلًا؟', 420, 5)
+            + ta('w', 'الوسائل والمحامل', 'صور، سبّورة…', 90, 1) + fSg('w') + '<div style="display:flex;gap:10px;"><div style="flex:1;min-width:0;">' + inp('r', 'المرجع', esc(mah(V.d, V.c) || 'عنوان المشروع') + (V.rt || pj(V.d, V.c).length > 1 ? '' : ' (وحدو)'), 45) + '</div><div style="flex:1;min-width:0;">' + inp('j', 'جذاذة فنية عدد', '12', 40) + '</div></div>'
             + (V.rt ? '' : '<div style="margin-top:14px;background:#FFFDE7;border:1.6px solid #FFE082;border-radius:16px;padding:10px 12px;"><label style="display:flex;align-items:center;gap:9px;font-weight:700;color:#795548;cursor:pointer;margin:0;"><input id="prF_pub" type="checkbox" ' + (f.pub !== false ? 'checked' : '') + ' style="width:20px;height:20px;flex:none;padding:0;"> 💛 يبان للوليّ في التقرير</label><input id="prF_p" maxlength="110" value="' + esc(f.p || '') + '" placeholder="اختياري: رتّبنا أحداث حكاية الدجاجة" style="margin-top:7px;"><div style="font-size:12.5px;color:#8d6e63;">كان تخلّيها فارغة، يتكتب اسم النشاط.</div></div>')
             + '<div style="display:flex;gap:8px;margin-top:14px;">' + btn('💾 سجّل', 'prepSave()', 'var(--c1)', '#fff', 'flex:2;') + (V.rt ? (f.id ? btn('🗑️ نحّيه', 'prepRDel(' + q(f.id) + ')', '#FFEBEE', '#C62828', 'flex:1;') : '') : f.id ? btn('🗑️ احذف', "prepDel('" + V.d + "'," + q(f.id) + ')', '#FFEBEE', '#C62828', 'flex:1;') : btn('💾 ➕ سجّل و زيد', 'prepSave(1)', '#fff', 'var(--c1)', 'flex:1.4;border:1.8px solid var(--c1);')) + '</div>';
     }
@@ -97667,7 +97894,7 @@ function printAugustList() {
     function cells(x, k, U){
         if(!x) return ['', '', '', '', '', '', '', ''];
         var st = steps(x), nt = { ok:'★ نجح', re:'↻ يتعاود' }[x.v];
-        return [0, '<span class="tg">' + esc(x.t || 'نشاط') + '</span>' + (x.n !== x.t ? '<div style="font-weight:700;margin-top:4px' + (x.x ? ';text-decoration:line-through' : '') + '">' + esc(x.n) + '</div>' : '') + (x.x ? '<div style="font-size:12px">(لم يُنجز)</div>' : ''), '', esc(x.g || '').replace(/(\d) (إلى|و) (\d)/g, '$1\u00a0$2\u00a0$3'),
+        return [0, '<span class="tg">' + esc(x.t || 'نشاط') + '</span>' + (x.n !== x.t ? '<div style="font-weight:700;margin-top:4px' + (x.x ? ';text-decoration:line-through' : '') + '">' + esc(x.n) + '</div>' : '') + (x.x ? '<div style="font-size:12px">(لم يُنجز)</div>' : ''), '', esc(x.g || '').replace(/(\d) (إلى|و) (\d)/g, '$1\u00a0$2\u00a0$3').replace(/\n/g, '<br>'),
             st.length > 1 ? '<ol>' + st.map(function(z){ return '<li>' + esc(z) + '</li>'; }).join('') + '</ol>' : esc(st[0] || ''), esc(x.w || ''), x.j ? '<b class="t" style="font-size:' + (String(x.j).length > 4 ? 13 : 18) + 'px;color:' + k.c2 + '">' + esc(x.j) + '</b>' : '', (nt ? '<span class="nt">' + nt + '</span>' + (U > 4 ? ' ' : '<br>') : '') + esc(x.e || '')];
     }
     /* قدّاش من سطر ياخذ النشاط • الطويل ياخذ بلاصة زوز */
@@ -97775,6 +98002,7 @@ function printAugustList() {
     }
     /* زرّ الإدارة في «👥 الفريق ← 📚 العمل البيداغوجي» (مع روزنامة المشاريع) */
     window.prepOwn = own; window.prepK = K; window.prepMasc = masc;
+    window.prepAPI = { base:base, own:own, all:allCls, ck:ck, nick:nick, age:age, kids:kids, del:function(c){ var x = dele(c), t = today(); return !!x && x.u === uid() && t >= x.a && t <= x.b; } };
 
     /* ══ ⑤ «📚 اليوم تعلّمنا» في التقرير اليومي ══ */
     function learn(c){ var L = real(today(), c).filter(function(x){ return !x.x && x.pub !== false; }).map(function(x){ return String(x.p || x.n).replace(/[.\s]+$/, ''); }); return L.length ? L.join(' • ') : null; }
