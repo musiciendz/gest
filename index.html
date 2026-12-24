@@ -57569,9 +57569,12 @@ function boot(){
         });
     }
     /* كل حصّة صارت: نجمّدو كلفتها و المدرب متاعها (تبديل السوم بعد ما يمسّش اللي فات) */
-    var frT = 0;
+    var frT = 0, frT0 = Date.now();
     function freeze(){
-        if(!csLoaded || csDenied || Date.now() - frT < 20000) return; frT = Date.now();
+        if(!csLoaded || csDenied || Date.now() - frT < 20000) return;
+        /* نستنّاو نوادي العطلة تتحسب الأوّل: قبل كانت الحصّة الموقوفة في العطلة ساعات تتسجّل بكلفة المدرّب */
+        if(window._clubVacV1 && window._isAdmin && clubs().length && !window._cvcDone && Date.now() - frT0 < 60000) return;
+        frT = Date.now();
         var from = startIso(), u = {}, n = 0;
         clubs().forEach(function(c){
             sessions(c, from, today()).forEach(function(o){
@@ -101203,10 +101206,10 @@ function printAugustList() {
             var R = CS.s[cid] || {};
             Object.keys(R).forEach(function(p){ var r = R[p]; if(r && r.vac && p >= t && !seen[cid + '|' + p]) u[P + 'clubSess/s/' + cid + '/' + p] = null; });
         });
-        var keys = Object.keys(u); if(!keys.length) return;
+        var keys = Object.keys(u); if(!keys.length){ window._cvcDone = 1; return; }
         var sig = JSON.stringify(keys.sort()); if(sig === lastSig) return; lastSig = sig;
         busy = true;
-        db.ref().update(u).catch(function(){}).then(function(){ busy = false; setTimeout(function(){ lastSig = ''; }, 15000); });
+        db.ref().update(u).catch(function(){}).then(function(){ busy = false; window._cvcDone = 1; setTimeout(function(){ lastSig = ''; }, 15000); });
     }
 
     /* ══ ③ الرسائل: الوليّ + المدرّب ══ */
