@@ -7892,6 +7892,13 @@ function pBack(title){
         + '<button onclick="parentGo(\'home\')" style="background:#fff; border:none; border-radius:12px; padding:8px 12px; font-family:Cairo; font-weight:900; color:#D31E75; cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,.06);">→ رجوع</button>'
         + '<div style="font-weight:900; color:#D31E75; font-size:16px;">'+title+'</div></div>';
 }
+/* الراس متاع الوليّ: دالّة وحدة لكلّ الصفحات (نلقاوه بالساعة اللي فيه، موش بأوّل لون: أوّل لون ساعات يطلع كارت التقرير) */
+window.parHead = function(){
+    var a = document.getElementById('parentApp'), c = a && a.querySelector('#parentClock');
+    while(c && c.parentNode !== a) c = c.parentNode;
+    if(c) return c;
+    var t = document.createElement('div'); t.innerHTML = window._parHeadH || ''; return t.firstElementChild;
+};
 function renderParentApp(){
     var box = document.getElementById('parentApp'); if(!box) return;
     var info = _parentInfo || {};
@@ -7911,6 +7918,7 @@ function renderParentApp(){
         + '<div style="margin-top:10px; background:rgba(255,255,255,.15); border-radius:12px; padding:7px; text-align:center; font-size:12px;">'
         + '📅 ' + dateStr + ' — <span id="parentClock">' + now.toLocaleTimeString('ar-TN') + '</span></div>'
         + '</div>';
+    window._parHeadH = head;
     // شاشة الترحيب و الانتظار (البيانات مازالت ما وصلتش)
     if(!_parentLoaded){
         var g = pGreet();
@@ -21732,7 +21740,7 @@ function adminLogout(){
                 /* عرض قسم المواعيد */
                 if(window._parentView==='appt' && !app._apptDrawn){
                     app._apptDrawn=true;
-                    var head=app.querySelector('div[style*="linear-gradient"]');
+                    var head=window.parHead();
                     app.innerHTML=(head?head.outerHTML:'')
                         + '<div style="padding:12px 12px 0;"><button onclick="parentGo(\'home\')" style="background:#fce4ec;color:#a3175b;border:none;border-radius:12px;padding:10px 18px;font-weight:900;font-family:Cairo;cursor:pointer;font-size:13.5px;">→ رجوع</button></div>'
                         + '<div style="text-align:center;font-weight:900;color:#D31E75;font-size:17px;margin:14px 0 6px;">📅 طلب موعد</div>'
@@ -22038,7 +22046,7 @@ function adminLogout(){
             var app=document.getElementById('parentApp'); if(!app) return;
             if(window._parentView==='rep' && !app._repDrawn){
                 app._repDrawn=true;
-                var head=app.querySelector('div[style*="linear-gradient"]');
+                var head=window.parHead();
                 app.innerHTML=(head?head.outerHTML:'')
                     + '<div style="padding:12px 12px 0;"><button onclick="parentGo(\'home\')" style="background:#e0f2f1;color:#00695c;border:none;border-radius:12px;padding:10px 18px;font-weight:900;font-family:Cairo;cursor:pointer;font-size:13.5px;">→ رجوع</button></div>'
                     + '<div style="text-align:center;font-weight:900;color:#00897b;font-size:17px;margin:14px 0 4px;">📝 تقرير اليوم</div>'
@@ -22985,7 +22993,7 @@ function adminLogout(){
                 var app=document.getElementById('parentApp'); if(!app) return;
                 if(window._parentView==='med' && !app._medDrawn){
                     app._medDrawn=true;
-                    var head=app.querySelector('div[style*="linear-gradient"]');
+                    var head=window.parHead();
                     app.innerHTML=(head?head.outerHTML:'')
                         + '<div style="padding:12px 12px 0;"><button onclick="parentGo(\'home\')" style="background:#e8f5e9;color:#2e7d32;border:none;border-radius:12px;padding:10px 18px;font-weight:900;font-family:Cairo;cursor:pointer;font-size:13.5px;">→ رجوع</button></div>'
                         + '<div style="text-align:center;font-weight:900;color:#2e7d32;font-size:17px;margin:14px 0 4px;">💊 دواء طفلي</div>'
@@ -24613,7 +24621,7 @@ function adminLogout(){
                 var app=document.getElementById('parentApp'); if(!app) return;
                 if(window._parentView==='sat' && !app._satDrawn){
                     app._satDrawn=true;
-                    var head=app.querySelector('div[style*="linear-gradient"]');
+                    var head=window.parHead();
                     app.innerHTML=(head?head.outerHTML:'')
                         + '<div style="padding:12px 12px 0;"><button onclick="parentGo(\'home\')" style="background:#f3e5f5;color:#6a1b9a;border:none;border-radius:12px;padding:10px 18px;font-weight:900;font-family:Cairo;cursor:pointer;font-size:13.5px;">→ رجوع</button></div>'
                         + '<div style="text-align:center;font-weight:900;color:#6a1b9a;font-size:17px;margin:14px 0 10px;">🗓️ حضور السبت</div>'
@@ -25215,7 +25223,7 @@ function adminLogout(){
     function header(){
         var app=document.getElementById('parentApp'); if(!app) return '';
         /* نلقاو الترويسة الأصلية */
-        var h=app.querySelector('div[style*="linear-gradient"]');
+        var h=window.parHead();
         return h?h.outerHTML:'';
     }
 
@@ -28168,7 +28176,7 @@ function adminLogout(){
             var v=window._parentView;
             if(v==='rules'){
                 var app=document.getElementById('parentApp'); if(!app) return;
-                var h=app.querySelector('div[style*="linear-gradient"]');
+                var h=window.parHead();
                 app.innerHTML=(h?h.outerHTML:'')
                     + '<div style="padding:12px 12px 0;"><button onclick="parentGo(\'home\')" style="background:#ede7f6;color:#5e35b1;border:none;border-radius:12px;padding:10px 18px;font-weight:900;font-family:Cairo;cursor:pointer;font-size:13.5px;">→ رجوع</button></div>'
                     + '<div style="text-align:center;font-weight:900;color:#5e35b1;font-size:17px;margin:14px 0 6px;">📜 النظام الداخلي</div>'
@@ -57179,6 +57187,7 @@ function boot(){
     }
     /* 🏖️ العطلة تتقرا من الرزنامة نفسها (موش كان من السجلّات): ما فماش نادي في العطلة، إلّا اللي الإدارة اختارت «▶️ يكمّل».
        الحصص اللي فاتت و اللي بدّلتهم الإدارة بيدها ما يتمسّوش */
+    function inVac(p){ var V = (S().calendar || {}).vac || {}; return Object.keys(V).some(function(k){ var v = V[k]; return v && v.from && v.to && v.mode !== 'closed' && p >= v.from && p <= v.to; }); }
     function vacRec(c, p, r){
         if(p < today() || (r && (r.vac || r.st || r.kind))) return r;
         var V = (S().calendar || {}).vac || {}, id = Object.keys(V).filter(function(k){ var v = V[k]; return v && v.from && v.to && v.mode !== 'closed' && p >= v.from && p <= v.to; })[0];
@@ -57719,7 +57728,7 @@ function boot(){
                 if(!inWin && !(origWin && (o.moved || o.st === 'cancel'))) return;
                 var d = inWin ? o.date : o.orig, kids = kidsOf(c, d).filter(isMine); if(!kids.length) return;
                 var r = o.rec || {}, why = whyTxt(r), tag = '', col = '', pop = true;
-                if(o.st === 'cancel' && r.vac && !r.comp) return;
+                if(o.st === 'cancel' && (!r.comp || r.comp === 'no') && (r.vac || inVac(o.date))) return;      /* الرزنامة تقول «النوادي في راحة»: ما نعاودوهاش */
                 if(o.st === 'cancel'){
                     var cr = r.compKey ? SESS(o.cid)[r.compKey] : null;
                     tag = '❌ ما فماش حصّة' + (why ? ' — ' + why : '') + (r.comp === 'yes' && cr ? ' • 🔁 تتعوّض ' + fD(cr.date) + (cr.time ? ' على ' + cr.time : '') : r.comp === 'later' ? ' • 🔁 تتعوّض، و نعلموكم بالموعد' : '');
@@ -69127,6 +69136,7 @@ function boot(){
         var col = c.querySelector('div[style*="flex:1"]'); if(col) col.appendChild(line);
     }
 
+    if(window.parAdd) window.parAdd(function(){ parTheme(); });      /* لون الراس يدخل مع الصفحة، ما يرمشش وردي */
     /* ════════════════════════════════════════════════════════════════
        ④ 👥 شاشة الفريق: نفس الترتيب للكلّ + التويلات الجدد
        ════════════════════════════════════════════════════════════════ */
@@ -103934,7 +103944,7 @@ function printAugustList() {
     var st = document.createElement('style');
     st.textContent = 'body.phHome #parentApp{display:flex!important;flex-direction:column}'
         + '.phOff,.phHid,.phOffV{display:none!important}'
-        + 'body.phHome #parentApp>*{order:69}body.phHome #parentApp>#calUrg{order:40}body.phHome #parentApp>#hsUrg{order:41}body.phHome #parentApp>#medBlinkTop{order:42}body.phHome #parentApp>#lvCardP{order:43}body.phHome #parentApp>#lv2Par{order:44}body.phHome #parentApp>#pfLine{order:45}body.phHome #parentApp>#repBanner{order:46}body.phHome #parentApp>#calPar{order:47}body.phHome #parentApp>#tahPar{order:48}body.phHome #parentApp>#csCard3{order:49}body.phHome #parentApp>#vzPar{order:50}body.phHome #parentApp>#evxPar{order:51}body.phHome #parentApp>:has(#parentClock){order:0}body.phHome #parentApp>#occGreet{order:210!important}#parentApp:not(:has(#parentClock))>*,#parentApp.pWait>:not(:has(#parentClock)):not(.pWel){display:none!important}body.phBar:not(.phHome) #parentApp>#occGreet{display:none!important}'
+        + 'body.phHome #parentApp>*{order:69}body.phHome #parentApp>#calUrg{order:40}body.phHome #parentApp>#hsUrg{order:41}body.phHome #parentApp>#medBlinkTop{order:42}body.phHome #parentApp>#lvCardP{order:43}body.phHome #parentApp>#lv2Par{order:44}body.phHome #parentApp>#pfLine{order:45}body.phHome #parentApp>#repBanner{order:46}body.phHome #parentApp>#calPar{order:47}body.phHome #parentApp>#tahPar{order:48}body.phHome #parentApp>#csCard3{order:49}body.phHome #parentApp>#vzPar{order:50}body.phHome #parentApp>#evxPar{order:51}body.phHome #parentApp>:has(#parentClock){order:0}body.phHome #parentApp>#occGreet{order:210!important}#parentApp:not(:has(#parentClock))>#calUrg,#parentApp:not(:has(#parentClock))>#hsUrg,#parentApp:not(:has(#parentClock))>#medBlinkTop,#parentApp:not(:has(#parentClock))>#lvCardP,#parentApp:not(:has(#parentClock))>#lv2Par,#parentApp:not(:has(#parentClock))>#pfLine,#parentApp:not(:has(#parentClock))>#repBanner,#parentApp:not(:has(#parentClock))>#calPar,#parentApp:not(:has(#parentClock))>#tahPar,#parentApp:not(:has(#parentClock))>#csCard3,#parentApp:not(:has(#parentClock))>#vzPar,#parentApp:not(:has(#parentClock))>#evxPar,#parentApp:not(:has(#parentClock))>#wxPar,#parentApp.pWait>:not(:has(#parentClock)):not(.pWel){display:none!important}body.phBar:not(.phHome) #parentApp>#occGreet{display:none!important}'
         + 'html body #pBellBtn.phBell.phBell{position:relative!important;transform:none!important;inset:auto!important;bottom:auto!important;left:auto!important;width:38px!important;height:38px!important;border-radius:11px!important;background:rgba(255,255,255,.2)!important;border:1px solid rgba(255,255,255,.5)!important;box-shadow:none!important;font-size:17px!important;flex:none;display:flex;align-items:center;justify-content:center;padding:0!important;animation:none!important}'
         + 'body.phBar #parentApp{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}'
         + 'body.phBar #pBellBtn{bottom:calc(88px + env(safe-area-inset-bottom,0px))!important}'
