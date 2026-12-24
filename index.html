@@ -75551,7 +75551,7 @@ function printAugustList() {
     }, 3000);
 })();
 </script>
-<!-- ══ 🔒 الوليّ يقرا كان صغارو (الملفّ، الغياب، الأدوية، الإضافات، الصور، المواعيد، التقرير، الحضور، الجرعات، النقل) — v1 ══ -->
+<!-- ══ 🔒 الوليّ يقرا كان صغارو (الملفّ، الغياب، الأدوية، الإضافات، الصور، المواعيد، التقرير، الحضور، الجرعات، النقل، حجوزات الوجبات و السبت) — v2 ══ -->
 <script>
 (function(){
     if(window._parentScopeV1) return;
@@ -75559,7 +75559,8 @@ function printAugustList() {
 
     var P = 'GestionPetitAnge/';
     var KID  = ['absences', 'medications', 'extras', 'photos'];                     /* العقدة/{الطفل} */
-    var DAY  = ['attendance', 'medDoses', 'transportLog', 'dailyReports'];          /* العقدة/{النهار}/{الطفل} */
+    var DAY  = ['attendance', 'medDoses', 'transportLog', 'dailyReports', 'mealOrders', 'satBookings'];   /* العقدة/{النهار}/{الطفل} */
+    var ALLD = { mealOrders:1, satBookings:1 };                                     /* نحتاجو الأيّام الكلّ (الحساب): نهار بنهار، متاع صغارو برك */
     var QRY  = ['students', 'appointments'];                                        /* طلب بـ familyId */
     var NONE = ['workShifts', 'toolRequests'];                                      /* متاع الفريق: الوليّ ما يحتاجهمش */
 
@@ -75599,6 +75600,7 @@ function printAugustList() {
         if(seg.length === 1){
             if(KID.indexOf(rel) !== -1) return { t:'kid', base:rel };
             if(rel === 'dailyReports') return { t:'tree', base:rel };
+            if(ALLD[rel]) return { t:'days', base:rel };
             if(QRY.indexOf(rel) !== -1) return { t:'qry', base:rel };
             if(NONE.indexOf(rel) !== -1) return { t:'none', base:rel };
         }
@@ -75619,6 +75621,56 @@ function printAugustList() {
     }
     function snapOf(key, v){ var o = {}; Object.keys(v).forEach(function(k){ if(v[k] != null) o[k] = v[k]; }); return one(key, Object.keys(o).length ? o : null); }
 
+    /* ══ الحجوزات: كلّ نهار × كلّ طفل من صغارو ══
+       من أوّل ترسيم (أقصى 400 يوم) لين شهرين لقدّام. آخر 45 يوم و اللي جاي = مباشر؛ القديم = قراية وحدة.
+       ما نعطيو النتيجة كان كي يوصل الكلّ (باش الحساب ما يبانش ناقص لحظة). */
+    var EPOCH = '2026-08-01', BACK = 45, AHEAD = 62;
+    function addD(i, n){ var d = new Date(i + 'T12:00:00'); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+    function mine(){ var f = fam(); return (typeof students !== 'undefined' ? students : []).filter(function(s){ return s && s.id != null && String(s.familyId || s.id) === f; }); }
+    function dayList(base){
+        var K = mine(); if(!K.length) return [];
+        var t = today(), a = addD(t, -400), z = addD(t, AHEAD), jn = K.map(function(s){ return /^\d{4}-\d{2}-\d{2}/.test(s.joinDate || '') ? String(s.joinDate).slice(0, 10) : ''; });
+        if(a < EPOCH) a = EPOCH;
+        /* كلّ الصغار عندهم تاريخ ترسيم: نبداو من شهر قبل الأقدم */
+        if(jn.every(Boolean)){ var m = addD(jn.sort()[0], -31); if(m > a && m < t) a = m; }
+        var L = [], live = addD(t, -BACK);
+        for(var d = a; d <= z; d = addD(d, 1)){
+            var w = new Date(d + 'T12:00:00').getDay(); if(w === 0 || (base === 'satBookings' && w !== 6)) continue;
+            K.forEach(function(s){ L.push({ d:d, id:String(s.id), path:P + base + '/' + d + '/' + s.id, live:d >= live }); });
+        }
+        return L;
+    }
+    function daysOut(D){ var o = {}; Object.keys(D).forEach(function(p){ var v = D[p]; if(v == null) return; var x = p.split('/'), id = x.pop(), d = x.pop(); (o[d] = o[d] || {})[id] = v; }); return o; }
+    /* قراية وحدة لكلّ عقدة، و الكتل الكلّ اللي تحبّها تاخو منها */
+    var HUB = {};
+    function hub(base){ return HUB[base] = HUB[base] || { base:base, fam:'', gs:[], subs:{}, data:{}, sig:'', ok:false }; }
+    function hubGive(g, now){ clearTimeout(g.tm); g.tm = setTimeout(function(){ if(g.dead) return; try{ g.cb.call(g.ctx || null, snapOf(g.k.base, daysOut(hub(g.k.base).data))); }catch(e){} }, now ? 0 : 40); }
+    function hubFire(h){ h.gs = h.gs.filter(function(g){ return !g.dead; }); h.gs.forEach(function(g){ hubGive(g); }); }
+    function hubStop(h){ clearTimeout(h.tmo); Object.keys(h.subs).forEach(function(p){ try{ RAW.off.call(db.ref(p), 'value', h.subs[p]); }catch(e){} }); h.subs = {}; h.data = {}; h.sig = ''; h.ok = false; h.run = (h.run || 0) + 1; }
+    function daysAttach(g){
+        var h = hub(g.k.base), f = fam();
+        if(h.fam !== f){ hubStop(h); h.fam = f; }                         /* حساب آخر: ما يقعد حتّى شي من القديم */
+        if(h.gs.indexOf(g) === -1){ h.gs.push(g); if(h.ok) hubGive(g, 1); }
+        var K = mine().map(function(s){ return s.id + '@' + (s.joinDate || ''); }).sort().join(), sig = K + '|' + today();
+        if(!K){ if(!g.t0) g.t0 = Date.now(); if(Date.now() - g.t0 > 12000 && !g.empty){ g.empty = 1; hubGive(g, 1); } return; }
+        if(sig === h.sig) return; h.sig = sig;
+        var run = h.run = (h.run || 0) + 1, L = dayList(h.base), want = {}, left = 0, all = false;
+        var ready1 = function(){ if(h.run !== run) return; clearTimeout(h.tmo); h.ok = true; hubFire(h); }, done = function(){ left--; if(all && left <= 0) ready1(); };
+        L.forEach(function(x){ want[x.path] = 1; });
+        Object.keys(h.subs).forEach(function(p){ if(want[p]) return; try{ RAW.off.call(db.ref(p), 'value', h.subs[p]); }catch(e){} delete h.subs[p]; });
+        Object.keys(h.data).forEach(function(p){ if(!want[p]) delete h.data[p]; });
+        L.forEach(function(x){
+            if(h.subs[x.path] || (!x.live && (x.path in h.data))) return;
+            left++;
+            if(!x.live){ RAW.once.call(db.ref(x.path), 'value').then(function(s){ if(h.fam === f) h.data[x.path] = s.val(); done(); }, function(){ done(); }); return; }
+            var first = true, got = function(v){ if(h.fam !== f) return; h.data[x.path] = v; if(first){ first = false; done(); } else if(h.ok) hubFire(h); };
+            var fn = function(s){ got(s.val()); }; h.subs[x.path] = fn;
+            RAW.on.call(db.ref(x.path), 'value', fn, function(){ got(null); });
+        });
+        all = true; if(left <= 0) ready1();
+        else { clearTimeout(h.tmo); h.tmo = setTimeout(function(){ if(!h.ok) ready1(); }, 15000); }   /* شبكة ضعيفة: بعد 15 ثانية نعطيو اللي وصل */
+    }
+
     /* ══ الربط المركّب ══ */
     var REG = [], RAW = {};
     function childPaths(k){
@@ -75631,6 +75683,7 @@ function printAugustList() {
         try{ g.cb.call(g.ctx || null, snapOf(g.k.base.split('/').pop(), out)); }catch(e){}
     }
     function attach(g){
+        if(g.k.t === 'days') return daysAttach(g);
         var want = childPaths(g.k), sig = want.map(function(x){ return x.path; }).join('|');
         if(sig === g.sig) return; g.sig = sig;
         Object.keys(g.subs).forEach(function(p){ if(want.every(function(x){ return x.path !== p; })){ try{ RAW.off.call(db.ref(p), 'value', g.subs[p]); }catch(e){} delete g.subs[p]; } });
@@ -75643,7 +75696,7 @@ function printAugustList() {
         Object.keys(g.data).forEach(function(id){ if(want.every(function(x){ return x.id !== id; })) delete g.data[id]; });
         if(!want.length) fire(g);
     }
-    function detach(g){ Object.keys(g.subs).forEach(function(p){ try{ RAW.off.call(db.ref(p), 'value', g.subs[p]); }catch(e){} }); g.subs = {}; g.dead = true; }
+    function detach(g){ clearTimeout(g.tm); Object.keys(g.subs).forEach(function(p){ try{ RAW.off.call(db.ref(p), 'value', g.subs[p]); }catch(e){} }); g.subs = {}; g.dead = true; }
     function qref(k){ return db.ref(P + k.base).orderByChild('familyId').equalTo(fam()); }
 
     function hook(){
@@ -75686,6 +75739,7 @@ function printAugustList() {
                 if(!isParent()) return RAW.once.apply(self, args);
                 if(k.t === 'none') return give(snapOf(k.base.split('/').pop(), {}));
                 if(k.t === 'qry') return qref(k).once('value').then(give);
+                if(k.t === 'days'){ var D = dayList(k.base), G0 = { data:{} }; return Promise.all(D.map(function(x){ return RAW.once.call(db.ref(x.path), 'value').then(function(s){ G0.data[x.path] = s.val(); }, function(){}); })).then(function(){ return give(snapOf(k.base, daysOut(G0.data))); }); }
                 var L = childPaths(k);
                 return Promise.all(L.map(function(x){ return RAW.once.call(db.ref(x.path), 'value').then(function(s){ return s.val(); }, function(){ return null; }); })).then(function(vals){
                     var v = {}; L.forEach(function(x, i){ v[x.id] = vals[i]; });
@@ -75702,6 +75756,7 @@ function printAugustList() {
     setInterval(function(){
         try{ hook(); }catch(e){}
         REG.forEach(function(g){ if(!g.dead && !g.q) try{ attach(g); }catch(e){} });
+        if(!fam()) Object.keys(HUB).forEach(function(b){ var h = HUB[b]; if(h.fam){ hubStop(h); h.fam = ''; } });   /* خرج من الحساب */
     }, 1500);
 })();
 </script>
