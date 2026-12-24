@@ -65945,7 +65945,7 @@ function boot(){
     function bind(){
         if(!uid()) return;
         if((admin() || isTv()) && !xb){ xb = true; try{ db.ref(P + 'tah/_tvx').on('value', function(s){ X = s.val() || {}; WX = X.wx || WX; wxReady = true; refresh(); }, function(){}); }catch(e){} }
-        if(!admin() && !isTv() && !wb){ wb = true; try{ db.ref(P + 'tah/_tvx/wx').on('value', function(s){ WX = s.val() || WX; wxReady = true; }, function(){}); }catch(e){} }
+        if(!admin() && !isTv() && !wb){ wb = true; try{ db.ref(P + 'tah/_tvx/wx').on('value', function(s){ var v = s.val(); if(v && !(WX && (WX.at || 0) > (v.at || 0))) WX = v; wxReady = true; }, function(){}); }catch(e){} }
     }
     function cfg(k, def){ var c = X.wxCfg || {}; return c[k] == null ? def : c[k]; }
     function music(){ return X.music || {}; }
@@ -65979,7 +65979,7 @@ function boot(){
             var hours = []; for(var i = i0; i < Math.min((H.time || []).length, i0 + 36); i++) hours.push({ t:String(H.time[i]).slice(0, 13), c:H.weather_code[i], tp:Math.round(H.temperature_2m[i]), pp:H.precipitation_probability ? H.precipitation_probability[i] : 0 });
             var days = (D.time || []).map(function(t, k){ return { d:t, c:D.weather_code[k], mx:Math.round(D.temperature_2m_max[k]), mn:Math.round(D.temperature_2m_min[k]), pp:D.precipitation_probability_max ? D.precipitation_probability_max[k] : 0, sr:String(D.sunrise[k]).slice(11, 16), ss:String(D.sunset[k]).slice(11, 16), uv:Math.round(D.uv_index_max ? D.uv_index_max[k] : 0), w:Math.round(D.wind_speed_10m_max ? D.wind_speed_10m_max[k] : 0) }; });
             WX = { at:Date.now(), c:{ tp:Math.round(c.temperature_2m), f:Math.round(c.apparent_temperature), h:Math.round(c.relative_humidity_2m), w:Math.round(c.wind_speed_10m), c:c.weather_code, day:c.is_day }, hours:hours, days:days };
-            db.ref(P + 'tah/_tvx/wx').set(WX).catch(function(){});
+            if(admin() || isTv() || E('anissaApp') || E('catApp') || E('driverApp')) db.ref(P + 'tah/_tvx/wx').set(WX).catch(function(){});   /* الوليّ يقرا برك */
             refresh();
         }).catch(function(){}).then(function(){ busy = false; });
     }
