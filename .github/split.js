@@ -13,6 +13,7 @@ const files = {};
 const out = src.replace(/<script(?![^>]*\bsrc=)([^>]*)>([\s\S]*?)<\/script>/g, (all, at, code) => {
   if (/\btype\s*=/.test(at) || Buffer.byteLength(code) < MIN) return all;
   if (code.includes('if(window._lv2V6) return;')) return all;            // البثّ الصغير v8 يقرا نصّ v6 من الصفحة → يقعد داخلها
+  if (code.includes('window.__paS = {')) return all;                      // شاشة البداية: لازم تبان قبل كلّ شي → تقعد داخل الصفحة
   const h = md5(code); files[h] = code;
   let notes = ''; const [, r2, r3] = R(); let m;
   while ((m = r2.exec(code))) notes += '/*═══ ' + m[1] + ' ═══*/\n';

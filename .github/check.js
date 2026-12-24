@@ -42,4 +42,10 @@ if (fs.existsSync('index.html')) {
   else console.log(`✓ ما نقص شي من القديم (${old.length} وظيفة و شاشة) • جديد: ${[...now].filter((x) => !old.includes(x)).length}`);
   if (process.argv.includes('--save') && !miss.length) { fs.writeFileSync(MF, JSON.stringify([...now].sort())); console.log(`💾 تسجّلو ${now.size}`); }
 }
+// 🎉 ملفّ المناسبات: سليم، و رقمو في الصفحة هو رقم الملفّ (باش التليفون ما يقعدش على القديم)
+if (fs.existsSync('occ/munasabat.js')) {
+  const m = fs.readFileSync('occ/munasabat.js', 'utf8'), v = require('crypto').createHash('md5').update(m).digest('hex').slice(0, 8), n = (fs.readFileSync('index.html', 'utf8').match(/munasabat\.js\?v=([0-9a-f]{8})/g) || []);
+  try { new Function(m); } catch (e) { console.log('❌ occ/munasabat.js: ' + e.message); bad++; }
+  if (n.length < 2 || n.some((x) => !x.endsWith(v))) { console.log('❌ رقم ملفّ المناسبات في الصفحة غالط (لازم ' + v + ')'); bad++; } else console.log('✓ occ/munasabat.js سليم (' + v + ')');
+}
 if (bad) { console.log('⛔ الـdeploy توقّف باش ما يفسدش الموقع'); process.exit(1); }
