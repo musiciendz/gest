@@ -1763,6 +1763,12 @@ button:focus-visible,[onclick]:focus-visible,a:focus-visible,summary:focus-visib
 #lkO{z-index:2147483647!important}
 #ckNav ~ #pvFab{bottom:154px!important}   /* الطبّاخ: كان يغطّي زرّ «غدوة» */
 body:has(#phAllM) #phBarB{z-index:2147483200!important}
+/* الإدارة: الشريط الفوقاني كان يخرج من الشاشة في التليفون الصغير (360) و «Petit Ange» مقصوصة */
+@media (max-width:400px){ header .top-bar{padding:12px 12px;gap:6px} header .logo-container{gap:7px} header .logo-img{max-height:42px} header .logo-text{font-size:17px;letter-spacing:0;white-space:nowrap} }
+@media (max-width:345px){ header .logo-container>div{display:none} }
+#adminNav2>button>span:last-child{font-size:var(--pa-fs-xs)!important}
+#calAdmM [style*="font-size:10.5px"],#calAdmM [style*="font-size: 10.5px"]{font-size:var(--pa-fs-xs)!important}
+:is(.section,body>div[style*="position: fixed"]:not(#tvApp):not([style*="left: -"])) :is([style*=";color:#bbb"],[style*="; color:#bbb"],[style^="color:#bbb"]){color:var(--pa-muted)!important}
 /* × صغيرة: نكبّرو بلاصة الضغط من غير ما نبدّلو الشكل */
 span[onclick*=".remove()"]{position:relative}
 span[onclick*=".remove()"]::after{content:"";position:absolute;inset:-10px -14px}
