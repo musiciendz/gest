@@ -67372,8 +67372,10 @@ function boot(){
     function readN(n, ms){ return new Promise(function(ok, no){ var tm = setTimeout(function(){ no(new Error('timeout ' + n)); }, ms || 60000); db.ref(P + n).once('value').then(function(x){ clearTimeout(tm); ok(x.val()); }, function(e){ clearTimeout(tm); no(e); }); }); }
     /* نكتبو و نعاودو نقراو: لازم نفس الشي بالحرف */
     function putCheck(path, val){
-        var want = canon(val);
-        var one = function(){ return db.ref(P + path).set(val).then(function(){ return readN(path); }).then(function(back){ return canon(back) === want; }); };
+        /* Firebase ينجّم يرجّع قائمة على شكل كائن (ولّا العكس) → نقارنو المحتوى موش الشكل */
+        var flat = function(v){ if(v === undefined || v === null) return ''; if(typeof v !== 'object') return JSON.stringify(v); var ks = Object.keys(v).filter(function(k){ return flat(v[k]) !== ''; }).sort(); return ks.length ? '{' + ks.map(function(k){ return JSON.stringify(k) + ':' + flat(v[k]); }).join(',') + '}' : ''; };
+        var want = flat(val);
+        var one = function(){ return db.ref(P + path).set(val).then(function(){ return readN(path); }).then(function(back){ return flat(back) === want; }); };
         return one().then(function(ok){ return ok || one(); });
     }
     function snapLock(){ return Promise.resolve(db.ref(P + '_bk/lock').transaction(function(c){ if(c && c.at > Date.now() - 20 * 60000 && c.uid !== uidMe()) return; return { uid:uidMe(), at:Date.now() }; })).then(function(res){ if(!res || !res.committed) throw new Error('locked'); }); }
