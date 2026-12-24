@@ -66937,7 +66937,7 @@ function boot(){
     function nextClosure(){ var g = closures(1)[0]; return g ? '🎌 ' + g.name.slice(0, 16) + ' ' + dS(g.from) : 'ما فماش عطلة جاية'; }
     function kidsOf(name){ return stu().filter(function(s){ return s && !s.archived && s.life && s.life.cls === name; }).length; }
     function activeDriver(){ try{ var L = (typeof driversList !== 'undefined' && driversList) || []; L = L.filter(function(d){ return d && d.name; }); return L.filter(function(d){ return d.payMode; })[0] || L[0] || null; }catch(e){ return null; } }
-    var BK = { idx:{}, phone:null, loaded:false };
+    var BK = { idx:{}, phone:null, loaded:false, didx:{}, fail:null };
     function wkKey(){ var t = today(); return addD(t, -dow(t)); }
     function lastAuto(){ var k = Object.keys(BK.idx).filter(function(x){ return (BK.idx[x] || {}).done; }).sort().pop(); return k ? Object.assign({ k:k }, BK.idx[k]) : null; }
     function phoneAge(){ var p = BK.phone; return p && p.at ? Math.floor((Date.now() - p.at) / 86400000) : 999; }
@@ -67274,6 +67274,8 @@ function boot(){
         if(bkBound || !admin() || !uidMe()) return; bkBound = true;
         db.ref(P + '_bk/idx').on('value', function(s){ BK.idx = s.val() || {}; BK.loaded = true; }, function(){ bkBound = false; });
         db.ref(P + '_bk/phone').on('value', function(s){ BK.phone = s.val() || null; }, function(){});
+        db.ref(P + '_bk/didx').on('value', function(s){ BK.didx = s.val() || {}; }, function(){});
+        db.ref(P + '_bk/fail').on('value', function(s){ BK.fail = s.val() || null; }, function(){});
     }
     function cnt(v){ return v && typeof v === 'object' ? Object.keys(v).length : 0; }
     function bkCards(sec){
@@ -67289,7 +67291,7 @@ function boot(){
             + '🛡️ أخطاء في الجهاز هذا: <b>' + L.length + '</b> ' + (L.length ? '<a onclick="typeof openErrLog===\'function\'&&openErrLog()" style="color:#1565c0;cursor:pointer;font-weight:900;">شوف</a>' : '✅') + '</div>');
         myCard(sec, 'stBkCard', 'mt', '<div style="font-weight:900;color:#1565c0;font-size:15px;">🛡️ النسخ الاحتياطية</div>'
             + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:8px;">'
-            + '<div style="background:' + (la && la.k >= wk ? '#e8f5e9' : '#fff8e1') + ';border-radius:12px;padding:9px;font-size:12px;"><b>🤖 أوتوماتيكية</b><br>' + (la ? dL(la.k) + ' • ' + kb((la.kb || 0) * 1024) : (BK.loaded ? 'مازالت ما تعملتش' : '…')) + '<br><span style="color:#888;">كل أحد، وحدها، آخر 4 تقعد</span></div>'
+            + '<div style="background:' + (la && la.k >= wk ? '#e8f5e9' : '#fff8e1') + ';border-radius:12px;padding:9px;font-size:12px;"><b>🤖 أوتوماتيكية</b><br>' + (la ? dL(la.k) + ' • ' + kb((la.kb || 0) * 1024) : (BK.loaded ? 'مازالت ما تعملتش' : '…')) + '<br>' + (function(){ var dk = Object.keys(BK.didx || {}).sort().pop(); return dk ? '📅 يومية: ' + dL(dk) + ((BK.didx[dk] || {}).ok ? ' ✅ مثبّتة' : ' ⚠️') + '<br>' : ''; })() + (BK.fail ? '<b style="color:#c62828;">⚠️ آخر محاولة ما كملتش: ' + esc(BK.fail.m) + '</b><br>' : '') + '<span style="color:#888;">كل أحد (4) + كل نهار (7)، وحدها</span></div>'
             + '<div style="background:' + (pa > 10 ? '#ffebee' : '#e8f5e9') + ';border-radius:12px;padding:9px;font-size:12px;"><b>📱 على التليفون</b><br>' + (BK.phone && BK.phone.at ? tsL(BK.phone.at) : 'ما فماش') + '<br><span style="color:' + (pa > 10 ? '#c62828' : '#888') + ';">' + (pa > 10 ? '⚠️ خوذ نسخة توّا' : 'كل أسبوع ضغطة وحدة') + '</span></div></div>'
             + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:9px;">'
             + btn('📥 كاملة بالتصاور', "stBkMake('full')", '#1565c0', '#fff', 'padding:11px;') + btn('📥 خفيفة بلا تصاور', "stBkMake('light')", '#e3f2fd', '#1565c0', 'padding:11px;')
@@ -67338,33 +67340,63 @@ function boot(){
         navigator.share({ files:[f], title:'نسخة Petit Ange ' + today() }).then(function(){ markPhone('share'); toast('✅ تبعثت'); }).catch(function(e){ if(e && e.name === 'AbortError') return; window.stBkDown(); });
     };
 
-    /* 🤖 النسخة الأوتوماتيكية متاع الأسبوع (من تليفون الإدارة، وحدها) */
-    var autoRun = false;
+    /* 🤖 النسخ الأوتوماتيكية (من تليفون الإدارة، وحدها):
+       • كل أحد: كلّ البيانات بلا تصاور (آخر 4)   • كل نهار: الحاجات اللي ما تتعوّضش (الأطفال، الفلوس، الحضور…) (آخر 7)
+       كل جزء يتقرا بعد ما يتكتب و يتقارن. النسخة ما تتحسب «مليحة» كان كلّ شي طابق. */
+    var autoRun = false, autoNext = 0;
+    var CRIT = ['students','payments','payLog','extras','settings','parents'];
+    var DAILY = CRIT.concat(['mealPays','expenses','incomes','staff','staffSalaries','anissas','attendance','absences']);
+    function readN(n, ms){ return new Promise(function(ok, no){ var tm = setTimeout(function(){ no(new Error('timeout ' + n)); }, ms || 60000); db.ref(P + n).once('value').then(function(x){ clearTimeout(tm); ok(x.val()); }, function(e){ clearTimeout(tm); no(e); }); }); }
+    /* نكتبو و نعاودو نقراو: لازم نفس الشي بالحرف */
+    function putCheck(path, val){
+        var want = canon(val);
+        var one = function(){ return db.ref(P + path).set(val).then(function(){ return readN(path); }).then(function(back){ return canon(back) === want; }); };
+        return one().then(function(ok){ return ok || one(); });
+    }
+    function snapLock(){ return Promise.resolve(db.ref(P + '_bk/lock').transaction(function(c){ if(c && c.at > Date.now() - 20 * 60000 && c.uid !== uidMe()) return; return { uid:uidMe(), at:Date.now() }; })).then(function(res){ if(!res || !res.committed) throw new Error('locked'); }); }
+    function snapFree(){ return db.ref(P + '_bk/lock').remove().catch(function(){}); }
+    function snapSave(base, key, idxP, nodes, miss, t0){
+        var names = Object.keys(nodes), i = 0, total = 0, bad = [];
+        var step = function(){
+            if(i >= names.length) return Promise.resolve();
+            var k = names[i++], v = nodes[k]; total += JSON.stringify(v).length;
+            return putCheck(base + '/' + key + '/' + k, v).then(function(ok){ if(!ok) bad.push(k); }).then(step);
+        };
+        return step().then(function(){
+            if(bad.some(function(k){ return CRIT.indexOf(k) !== -1; })) throw new Error('ما تطابقش: ' + bad.join(','));
+            return db.ref(P + idxP + '/' + key).set({ at:Date.now(), kb:Math.round(total / 1024), n:names.length, done:true, ok:!bad.length && !miss.length, bad:bad, miss:miss, kids:cnt(nodes.students), by:me(), ms:Date.now() - t0 });
+        });
+    }
+    function snapTrim(base, idxP, have, keep){
+        Object.keys(have).sort().reverse().slice(keep).forEach(function(k){ db.ref(P + base + '/' + k).remove().catch(function(){}); db.ref(P + idxP + '/' + k).remove().catch(function(){}); });
+    }
+    function snapFail(what, e){
+        autoRun = false; autoNext = Date.now() + 30 * 60000; if(e && e.message === 'locked') return;
+        snapFree(); db.ref(P + '_bk/fail').set({ at:Date.now(), what:what, m:String((e && (e.code || e.message)) || e).slice(0, 160), by:me() }).catch(function(){});
+    }
     function autoSnap(){
-        if(autoRun || !admin() || !uidMe() || !BK.loaded) return;
-        var wk = wkKey(); if((BK.idx[wk] || {}).done) return;
-        autoRun = true;
-        var lp; try{ lp = db.ref(P + '_bk/lock').transaction(function(c){ if(c && c.at > Date.now() - 20 * 60000 && c.uid !== uidMe()) return; return { uid:uidMe(), at:Date.now() }; }); }catch(x){ lp = Promise.reject(x); }
-        Promise.resolve(lp).then(function(res){
-            if(!res || !res.committed){ autoRun = false; return; }
-            var t0 = Date.now(), total = 0, n = 0;
-            gather('light').then(function(nodes){
-                var names = Object.keys(nodes), i = 0;
-                var step = function(){
-                    if(i >= names.length) return Promise.resolve();
-                    var k = names[i++], v = nodes[k], j = JSON.stringify(v); total += j.length; n++;
-                    return db.ref(P + '_bk/w/' + wk + '/' + k).set(v).then(step);
-                };
-                return step();
-            }).then(function(){
-                return db.ref(P + '_bk/idx/' + wk).set({ at:Date.now(), kb:Math.round(total / 1024), n:n, done:true, by:me(), ms:Date.now() - t0 });
-            }).then(function(){
-                var ks = Object.keys(BK.idx).concat([wk]).filter(function(k, i, a){ return a.indexOf(k) === i; }).sort().reverse();
-                ks.slice(4).forEach(function(k){ db.ref(P + '_bk/w/' + k).remove().catch(function(){}); db.ref(P + '_bk/idx/' + k).remove().catch(function(){}); });
-                db.ref(P + '_bk/lock').remove().catch(function(){});
-                autoRun = false;
-            }).catch(function(){ db.ref(P + '_bk/lock').remove().catch(function(){}); autoRun = false; });
-        }, function(){ autoRun = false; });
+        if(autoRun || Date.now() < autoNext || !admin() || !uidMe() || !BK.loaded) return;
+        var wk = wkKey(), needW = !(BK.idx[wk] || {}).done, needD = !(BK.didx[today()] || {}).done;
+        if(!needW && !needD) return;
+        autoRun = true; var t0 = Date.now(), d = today();
+        snapLock().then(function(){
+            if(!needW) return;
+            return gather('light').then(function(nodes){
+                var miss = (nodes._miss || []).slice(), again = miss.slice(); miss = [];
+                /* جزء ما تقراش (الأنترنت): نعاودوه مرّة. كان واحد من المهمّين ناقص → النسخة ما تتحسبش و القديمة تقعد */
+                return again.reduce(function(p, n){ return p.then(function(){ return readN(n).then(function(v){ if(v != null) nodes[n] = strip(v); }, function(){ miss.push(n); }); }); }, Promise.resolve()).then(function(){
+                    if(miss.some(function(n){ return CRIT.indexOf(n) !== -1; }) || !cnt(nodes.students)) throw new Error('ناقص: ' + miss.join(','));
+                    return snapSave('_bk/w', wk, '_bk/idx', nodes, miss, t0);
+                });
+            }).then(function(){ var h = Object.assign({}, BK.idx); h[wk] = 1; snapTrim('_bk/w', '_bk/idx', h, 4); });
+        }).then(function(){
+            if(!needD) return;
+            var nodes = {}, miss = [];
+            return DAILY.reduce(function(p, n){ return p.then(function(){ return readN(n).then(function(v){ if(v == null) return; v = strip(v); if(JSON.stringify(v).length > 4000000){ miss.push(n); return; } nodes[n] = v; }, function(){ miss.push(n); }); }); }, Promise.resolve()).then(function(){
+                if(!cnt(nodes.students) || miss.some(function(n){ return CRIT.indexOf(n) !== -1; })) throw new Error('ناقص: ' + miss.join(','));
+                return snapSave('_bk/d', d, '_bk/didx', nodes, miss, Date.now());
+            }).then(function(){ var h = Object.assign({}, BK.didx); h[d] = 1; snapTrim('_bk/d', '_bk/didx', h, 7); });
+        }).then(function(){ snapFree(); db.ref(P + '_bk/fail').remove().catch(function(){}); autoRun = false; }).catch(function(e){ snapFail(needW ? 'أسبوعية' : 'يومية', e); });
     }
     /* 📱 تذكير النسخة على التليفون (مرّة في النهار، من الأحد كي ما تعملتش هالأسبوع) */
     function phoneAsk(){
@@ -67396,6 +67428,7 @@ function boot(){
         modal('stBkLM', '☁️ النسخ الأوتوماتيكية', '#7e57c2,#4527a0', '<div style="font-size:12px;color:#777;margin-bottom:8px;">تتعمل وحدها كل أحد من تليفون الإدارة (خفيفة بلا تصاور). آخر 4 أسابيع تقعد.</div>'
             + (ks.length ? ks.map(function(k){ var x = BK.idx[k]; return '<div style="display:flex;align-items:center;gap:8px;padding:9px 4px;border-bottom:1px dashed #ede7f6;"><div style="flex:1;"><b>📦 ' + dL(k) + '</b><div style="font-size:11.5px;color:#888;">' + tsL(x.at) + ' • ' + kb((x.kb || 0) * 1024) + ' • ' + (x.n || 0) + ' جزء</div></div>' + btn('♻️ استرجاع', 'stRsSnap(' + q(k) + ')', '#ede7f6', '#5e35b1') + '</div>'; }).join('')
                : '<div style="text-align:center;color:#999;padding:16px;">مازالت ما تعملت حتّى نسخة — أوّل وحدة تتعمل وحدها اليوم</div>')
+            + (function(){ var dk = Object.keys(BK.didx || {}).sort().reverse(); return dk.length ? '<div style="font-weight:900;color:#1565c0;margin:14px 0 4px;">📅 نسخ كل نهار (الأطفال، الفلوس، الحضور، الفريق)</div>' + dk.map(function(k){ var x = BK.didx[k] || {}; return '<div style="display:flex;align-items:center;gap:8px;padding:8px 4px;border-bottom:1px dashed #e3f2fd;"><div style="flex:1;"><b>📦 ' + dL(k) + '</b><div style="font-size:11.5px;color:#888;">' + (x.ok ? '✅ تثبّتت' : '⚠️ ناقص: ' + esc((x.miss || []).concat(x.bad || []).map(function(n){ return NAMES[n] || n; }).join('، '))) + ' • ' + (x.kids || 0) + ' طفل • ' + kb((x.kb || 0) * 1024) + '</div></div>' + btn('♻️ استرجاع', 'stRsSnap(' + q(k) + ',1)', '#fff3e0', '#e65100') + '</div>'; }).join('') : ''; })()
             + btn('🤖 اعمل نسخة الأسبوع توّا', 'stBkNow()', '#5e35b1', '#fff', 'width:100%;margin-top:10px;') + '<div id="stPreL"></div>', 440, 2147483500);
         db.ref(P + '_bk/pre').once('value').then(function(s){
             var o = s.val() || {}, ks = Object.keys(o).sort().reverse(), box = E('stPreL'); if(!box || !ks.length) return;
@@ -67404,7 +67437,7 @@ function boot(){
         }).catch(function(){});
     };
     window.stRsPre = function(k){ var x = (window._stPre || {})[k]; if(!x || !x.n) return; var m = E('stBkLM'); if(m) m.remove(); RS = { src:'pre', at:new Date(x.at || +k).toISOString(), kind:'light', nodes:x.n, mode:'nodes', pick:{}, kid:'', month:'' }; Object.keys(x.n).forEach(function(t){ RS.pick[t] = 1; }); rsDraw(); };
-    window.stBkNow = function(){ var wk = wkKey(); if(BK.idx[wk]) BK.idx[wk].done = false; toast('⏳ النسخة تتعمل في الخلفية…', '#5e35b1'); var m = E('stBkLM'); if(m) m.remove(); autoSnap(); };
+    window.stBkNow = function(){ var wk = wkKey(); if(BK.idx[wk]) BK.idx[wk].done = false; autoNext = 0; toast('⏳ النسخة تتعمل في الخلفية…', '#5e35b1'); var m = E('stBkLM'); if(m) m.remove(); autoSnap(); };
 
     /* ♻️ الاسترجاع (من ملفّ ولّا من نسخة أوتوماتيكية) */
     var RS = null;
@@ -67420,9 +67453,9 @@ function boot(){
         };
         rd.readAsText(f);
     };
-    window.stRsSnap = function(k){
+    window.stRsSnap = function(k, day){
         toast('⏳ نجيبو النسخة…', '#5e35b1');
-        db.ref(P + '_bk/w/' + k).once('value').then(function(s){ var N = s.val(); if(!N) return toast('⚠️ النسخة فارغة', '#c62828'); var m = E('stBkLM'); if(m) m.remove(); RS = { src:'snap', at:(BK.idx[k] || {}).at ? new Date(BK.idx[k].at).toISOString() : k, kind:'light', nodes:N, mode:'nodes', pick:{}, kid:'', month:'' }; rsDraw(); });
+        db.ref(P + (day ? '_bk/d/' : '_bk/w/') + k).once('value').then(function(s){ var N = s.val(); if(!N) return toast('⚠️ النسخة فارغة', '#c62828'); var m = E('stBkLM'); if(m) m.remove(); RS = { src:'snap', at:((day ? BK.didx : BK.idx)[k] || {}).at ? new Date((day ? BK.didx : BK.idx)[k].at).toISOString() : k, kind:'light', nodes:N, mode:'nodes', pick:{}, kid:'', month:'' }; rsDraw(); });
     };
     function kidsIn(N){ var s = N.students || {}; return Object.keys(s).map(function(k){ return Object.assign({ _k:k }, s[k]); }).filter(function(x){ return x && x.name; }).sort(function(a, b){ return a.name < b.name ? -1 : 1; }); }
     function monthsIn(N){ var o = {}, p = N.payments || {}; Object.keys(p).forEach(function(sid){ Object.keys(p[sid] || {}).forEach(function(m){ if(/^\d{4}-\d{2}$/.test(m)) o[m] = 1; }); }); return Object.keys(o).sort().reverse(); }
@@ -68022,7 +68055,7 @@ function boot(){
         if(E('catApp')) return 'cook';
         return user() ? 'x' : '';
     }
-    function who(){ var r = role(); if(r === 'admin') return 'الإدارة'; var a = window._anissaInfo; if(a && a.name) return a.name; return RL[r] || r || '؟'; }
+    function who(){ var r = role(); if(r === 'admin'){ try{ return (window.whoName && window.whoName()) || 'الإدارة'; }catch(e){ return 'الإدارة'; } } var a = window._anissaInfo; if(a && a.name) return a.name; return RL[r] || r || '؟'; }
     var RL = { admin:'🏫 الإدارة', anissa:'👩‍🏫 أنيسة', supervisor:'👩‍💼 المسؤولة', assistant:'🤝 مساعدة', cleaner:'🧹 منظّفة', parent:'👨‍👩‍👧 وليّ', driver:'🚌 السائق', cook:'🍳 الطبّاخ', tv:'📺 التلفزة', x:'👤 حساب' };
     var DEV = ''; try{ DEV = localStorage.getItem('wgDev') || ''; if(!DEV){ DEV = 'd' + Date.now().toString(36) + Math.floor(Math.random() * 1e4); localStorage.setItem('wgDev', DEV); } }catch(e){ DEV = 'd' + Math.floor(Math.random() * 1e8); }
     function toast(t, c){
@@ -68053,9 +68086,12 @@ function boot(){
     var LINE = /^GestionPetitAnge\/extras\/([^\/]+)\/(\d{4}-\d{2})\/([^\/]+)$/;
     var PAIDK = /^GestionPetitAnge\/extras\/([^\/]+)\/(\d{4}-\d{2})\/([^\/]+)\/paid$/;
     var NEWLOG = /^GestionPetitAnge\/payLog\/[^\/]+\/[^\/]+$/;
-    var MINE = /^GestionPetitAnge\/tah\/_(werr|wlog|wlogIdx|wgLeader|wgFix|acc)/;
+    var MINE = /^GestionPetitAnge\/(tah\/_(werr|wlog|wlogIdx|wgLeader|wgFix|acc|outConf|ver)|audit|_bk)(\/|$)/;
     var IMPORTANT = /^GestionPetitAnge\/(extras|payLog|payments|mealPays|students\/[^\/]+\/registrationFee|students\/[^\/]+$)/;
-    var NODE = { extras:'➕ الإضافات', payLog:'🧾 الوصولات', payments:'📅 المعاليم', mealPays:'🍽️ خلاص الوجبات', students:'👶 ملفّ الطفل', attendance:'✅ الحضور', dailyReports:'📝 التقارير',
+    /* السجلّ: كلّ عملية مهمّة (موش الفلوس برك) */
+    var JRN = /^GestionPetitAnge\/(extras|payLog|payments|mealPays|expenses|incomes|staffSalaries|students|staff|anissas|parents|drivers|caterers|attendance|absences|medications|events|satBookings|mealOrders)\//;
+    var SECRET = /pass|pin|token|cin|cnss|rib/i, NOISE = /\/(paidAt|paidWith|by|time|timestamp|date|createdAt|history|ts|at|uid|recNo|fixedAt|seen|lastLogin|lastSeen)$/;
+    var NODE = { expenses:'💸 المصاريف', incomes:'💵 المداخيل', staffSalaries:'💼 الأجور', staff:'👥 الفريق', anissas:'👩‍🏫 حسابات الفريق', parents:'👨‍👩‍👧 حسابات الأولياء', drivers:'🚌 السوّاقة', caterers:'🍳 الطبّاخ', events:'🎉 الحفلات', extras:'➕ الإضافات', payLog:'🧾 الوصولات', payments:'📅 المعاليم', mealPays:'🍽️ خلاص الوجبات', students:'👶 ملفّ الطفل', attendance:'✅ الحضور', dailyReports:'📝 التقارير',
         mealOrders:'🍽️ حجز الوجبات', satBookings:'🗓️ حجز السبت', absences:'🚫 الغياب', parentNotifs:'🔔 إعلامات الأولياء', punch:'🖐️ البصمة', workShifts:'⏰ توقيت الفريق', settings:'⚙️ الإعدادات',
         medications:'💊 الأدوية', famChat:'💬 المحادثة', stockItems:'📦 المخزون', transportLog:'🚌 النقل', tah:'🧩 الأدوات' };
     function cidOf(p){ var m = /^GestionPetitAnge\/(extras|payLog|payments|mealPays)\/([^\/]+)/.exec(p) || /^GestionPetitAnge\/students\/([^\/]+)/.exec(p); return m ? (m[2] || m[1]) : ''; }
@@ -68068,9 +68104,27 @@ function boot(){
     function shortV(v){
         if(v === null || v === undefined) return '🗑️ تفسخ';
         if(v === true) return '✅ خالص'; if(v === false) return '✖️ موش خالص';
-        if(typeof v !== 'object') return String(v).slice(0, 40);
-        var b = []; if(v.label) b.push(String(v.label).slice(0, 30)); if(v.amount != null) b.push(f(v.amount) + ' د'); if(v.paid != null) b.push(v.paid ? '✅ خالص' : 'موش خالص'); if(v.recNo) b.push('وصل ' + v.recNo);
+        if(typeof v !== 'object') return ({ present:'✅ حاضر', absent:'🚫 غائب', late:'🕐 متأخّر' })[v] || String(v).slice(0, 40);
+        var b = []; if(({ present:1, absent:1, late:1 })[v.st]) b.push(shortV(v.st)); if(v.name || v.childName) b.push(String(v.name || v.childName).slice(0, 30)); if(v.desc) b.push(String(v.desc).slice(0, 30)); if(v.label) b.push(String(v.label).slice(0, 30)); if(v.amount != null) b.push(f(v.amount) + ' د'); if(v.paid != null) b.push(v.paid ? '✅ خالص' : 'موش خالص'); if(v.recNo) b.push('وصل ' + v.recNo);
         return b.length ? b.join(' • ') : '{' + Object.keys(v).length + ' خانة}';
+    }
+    /* القيمة اللي في التليفون قبل التبديل (بلا قراية من الأنترنت) */
+    function cached(ref){
+        var got = false, v = null, Rp0 = Object.getPrototypeOf(ref), cb = function(s){ if(!got){ got = true; v = s.val(); } }; cb._ck = 1;
+        try{ Rp0.on.call(ref, 'value', cb); Rp0.off.call(ref, 'value', cb); }catch(e){}
+        return got ? { v:v === undefined ? null : v } : null;
+    }
+    function same(a, b){
+        var c = function(v){ if(v === undefined || v === null) return 'null'; if(typeof v !== 'object') return JSON.stringify(v); var ks = Object.keys(v).filter(function(k){ return c(v[k]) !== 'null'; }).sort(); return ks.length ? '{' + ks.map(function(k){ return k + ':' + c(v[k]); }).join(',') + '}' : 'null'; };
+        return c(a) === c(b);
+    }
+    /* «قبل ← بعد»: الخانات اللي تبدّلت برك؛ كلمات السرّ و الأرقام الرسمية ما تتكتبش */
+    function diffV(p, a, b){
+        if(SECRET.test(p.split('/').pop())) return '🔒 تبدّلت (ما تتكتبش)';
+        if(!a || !b || typeof a !== 'object' || typeof b !== 'object') return '';
+        var ks = {}, L = []; Object.keys(a).concat(Object.keys(b)).forEach(function(k){ ks[k] = 1; });
+        Object.keys(ks).forEach(function(k){ if(NOISE.test('/' + k) || same(a[k], b[k])) return; L.push(SECRET.test(k) ? '🔒 حاجة سرّية' : (k === 'st' ? '' : (FLD[k] || k) + ': ') + shortV(a[k] === undefined ? null : a[k]) + ' ← ' + shortV(b[k] === undefined ? null : b[k])); });
+        return L.length ? L.slice(0, 5).join(' • ') + (L.length > 5 ? ' • +' + (L.length - 5) : '') : '';
     }
     function localLine(p){ var m = LINE.exec(p); if(!m) return undefined; try{ var X = window._extras || {}; return ((X[m[1]] || {})[m[2]] || {})[m[3]]; }catch(e){ return undefined; } }
     function readSrv(D0, p){
@@ -68093,15 +68147,16 @@ function boot(){
     function src(){
         try{
             var L = String(new Error().stack || '').split('\n').slice(3), out = [];
-            for(var i = 0; i < L.length && out.length < 2; i++){ var m = /at\s+([^\s(]+)/.exec(L[i]); if(m && !/^(Object|Promise|new|Array|eval|window\.)$/.test(m[1]) && !/wg|Rp\.|Reference/.test(m[1])) out.push(m[1].replace(/^window\./, '')); }
+            for(var i = 0; i < L.length && out.length < 2; i++){ var m = /at\s+([^\s(]+)/.exec(L[i]); if(m && !/^https?:|^file:|^<|^Array\./.test(m[1]) && !/^(Object|Promise|new|Array|eval|window\.)$/.test(m[1]) && !/wg|Rp\.|Reference/.test(m[1])) out.push(m[1].replace(/^window\./, '')); }
             return out.join(' ← ');
         }catch(e){ return ''; }
     }
 
     /* ════ ① الحارس: يحمي السطور الخالصة + يمنع الخلاص المكرّر ════ */
     var RAW = null, STATS = { blocked:0, dup:0 }, PEND = {}, pendN = 0, CONN = true;
-    function track(pr, p, op, v){
+    function track(pr, p, op, v, ob){
         if(!pr || typeof pr.then !== 'function') return pr;
+        if(ob) pr.then(function(){ outDone(ob); }, function(){ outDone(ob); });
         var id = ++pendN, isPay = /^GestionPetitAnge\/payLog\//.test(p) || (typeof v === 'object' && v && Object.keys(v).some(function(k){ return /payLog\//.test(k); }));
         PEND[id] = { t:Date.now(), p:p, pay:isPay };
         pr.then(function(){ delete PEND[id]; }, function(e){ delete PEND[id]; noteErr(op, p, e); });
@@ -68127,9 +68182,12 @@ function boot(){
             });
             var go = function(o2){
                 if(!Object.keys(o2).length){ if(typeof cb === 'function') cb(null); return Promise.resolve(); }
+                var old = {}, JK = Object.keys(o2).filter(function(k){ var fp = join(base, k); return JRN.test(fp) && !NOISE.test(fp); }).slice(0, 12);
+                JK.forEach(function(k){ old[k] = cached(D0.ref(join(base, k))); });
+                var ob = keep('update', base, o2);
                 var pr = RAW.update.call(self, o2);
-                track(pr, base || 'root', 'update', o2);
-                if(imp) pr.then(function(){ var nJ = 0; Object.keys(o2).forEach(function(k){ if(nJ >= 12) return; var fp = join(base, k); if(IMPORTANT.test(fp) && !/\/(paidAt|paidWith|by|time|timestamp|date|createdAt|history|ts|recNo|fixedAt)$/.test(fp)){ nJ++; journal('✏️', fp, o2[k]); } }); }, function(){});
+                track(pr, base || 'root', 'update', o2, ob);
+                if(JK.length) pr.then(function(){ JK.forEach(function(k){ var o0 = old[k], v0 = o2[k]; if(o0 && same(o0.v, v0)) return; journal(v0 === null ? '🗑️' : o0 && o0.v === null ? '➕' : '✏️', join(base, k), v0, '', o0); }); }, function(){});
                 if(typeof cb === 'function') pr.then(function(){ cb(null); }, function(e){ cb(e); });
                 return pr;
             };
@@ -68163,7 +68221,9 @@ function boot(){
                 return go(o2);
             });
         };
+        var setN = 0;
         Rp.set = function(v, cb){
+            setN++;
             var self = this, p = relOf(self), args = arguments;
             if(LINE.test(p) && v && typeof v === 'object' && v.paid === undefined){
                 return readSrv(D0, p).then(function(cur){
@@ -68171,13 +68231,16 @@ function boot(){
                     var pr = RAW.set.apply(self, args); track(pr, p, 'set', v); pr.then(function(){ journal('✏️', p, v); }, function(){}); return pr;
                 });
             }
+            var jr = JRN.test(p) && !NOISE.test(p), o0 = jr ? cached(D0.ref(p)) : null, ob = keep('set', p, v);
             var pr0 = RAW.set.apply(self, args);
-            if(!MINE.test(p)){ track(pr0, p, 'set', v); if(IMPORTANT.test(p)) Promise.resolve(pr0).then(function(){ journal('✏️', p, v); }, function(){}); }
+            if(!MINE.test(p)){ track(pr0, p, 'set', v, ob); if(jr && !(o0 && same(o0.v, v))) Promise.resolve(pr0).then(function(){ journal(v === null ? '🗑️' : o0 && o0.v === null ? '➕' : '✏️', p, v, '', o0); }, function(){}); }
             return pr0;
         };
         Rp.remove = function(cb){
-            var self = this, p = relOf(self), pr = RAW.remove.apply(self, arguments);
-            if(!MINE.test(p)){ track(pr, p, 'remove', null); if(IMPORTANT.test(p)) Promise.resolve(pr).then(function(){ journal('🗑️', p, null); }, function(){}); }
+            var self = this, p = relOf(self), jr = JRN.test(p), o0 = jr ? cached(D0.ref(p)) : null, ob = null, n0 = setN, pr = RAW.remove.apply(self, arguments);
+            if(setN !== n0) return pr;   /* remove في Firebase تنادي set(null) → تسجّلت غادي مرّة وحدة */
+            ob = keep('set', p, null);
+            if(!MINE.test(p)){ track(pr, p, 'remove', null, ob); if(jr && !(o0 && o0.v === null)) Promise.resolve(pr).then(function(){ journal('🗑️', p, null, '', o0); }, function(){}); }
             return pr;
         };
         if(RAW.transaction){
@@ -68216,17 +68279,77 @@ function boot(){
 
     /* ════ ③ 📒 سجلّ الكتابة (30 يوم) ════ */
     var JQ = [];
-    function journal(ic, p, v, note){
+    function journal(ic, p, v, note, old){
         var r = role(); if(!r || r === 'parent' || r === 'tv') return;
-        JQ.push({ at:Date.now(), ic:ic, who:who(), r:r, dev:DEV, p:String(p).replace(/^GestionPetitAnge\//, '').slice(0, 140), cid:cidOf(p), v:shortV(v), note:note || '', src:src() });
+        var d = old ? diffV(p, old.v, v) : '', sec = SECRET.test(String(p).split('/').pop()), one = old && old.v !== null && typeof old.v !== 'object' && !sec ? shortV(old.v) : '';
+        var x = { at:Date.now(), ic:ic, who:who(), r:r, uid:(user() || {}).uid || '', dev:DEV, p:String(p).replace(/^GestionPetitAnge\//, '').slice(0, 140), cid:cidOf(p), v:sec ? '🔒' : shortV(v), note:note || '', src:src() };
+        if(d) x.d = d.slice(0, 400); if(one) x.o = one;
+        if(v === null && old && old.v && typeof old.v === 'object') x.o = String(old.v.name || old.v.childName || old.v.label || old.v.desc || shortV(old.v)).slice(0, 60);
+        JQ.push(x);
         if(JQ.length > 300) JQ.splice(0, JQ.length - 300);
     }
     function flushJ(){
         if(!JQ.length || !RAW || !user()) return;
         var L = JQ.splice(0, JQ.length), u = {}, idx = {};
-        L.forEach(function(x){ var d = iso(new Date(x.at)), k = 'j' + x.at.toString(36) + Math.floor(Math.random() * 1e5).toString(36); u[P + 'tah/_wlog/' + d + '/' + k] = x; idx[d] = 1; });
-        Object.keys(idx).forEach(function(d){ u[P + 'tah/_wlogIdx/' + d] = true; });
-        RAW.update.call(db.ref(), u).catch(function(){ JQ = L.concat(JQ); });
+        /* البلاصة الأولى audit: القاعدة متاعها «زيد برك، ما تبدّل ما تفسخ». كان القاعدة مازالت ما تحطّتش → البلاصة القديمة */
+        var aud = ''; try{ aud = localStorage.getItem('wgAud') || ''; }catch(e){}
+        L.forEach(function(x){ var d = iso(new Date(x.at)); x._k = x._k || 'j' + x.at.toString(36) + Math.floor(Math.random() * 1e6).toString(36); x._d = d; });
+        var pack = function(base){ var o = {}; L.forEach(function(x){ var y = Object.assign({}, x); delete y._k; delete y._d; o[P + base + '/' + x._d + '/' + x._k] = y; }); return o; };
+        var old = function(){ u = pack('tah/_wlog'); L.forEach(function(x){ u[P + 'tah/_wlogIdx/' + x._d] = true; }); return RAW.update.call(db.ref(), u); };
+        var p0 = aud === today() ? old() : RAW.update.call(db.ref(), pack('audit')).catch(function(e){ if(!/permission/i.test(String((e && (e.code || e.message)) || ''))) throw e; try{ localStorage.setItem('wgAud', today()); }catch(x){} return old(); });
+        p0.catch(function(){ JQ = L.concat(JQ); });
+    }
+
+    /* ════ ③ب 📴 صندوق الأنيسات: خدمة تعملت بلا أنترنت ما تضيعش حتى كان التطبيقة تسكّرت ════
+       تتخبّى في التليفون لين السيرفر يأكّد. كي تتحلّ التطبيقة بعدها: كان حدّ آخر ما بدّلش نفس البلاصة → تتبعث.
+       كان تبدّلت في الأثناء → اللي في السيرفر يقعد (الجديد ما يتمحاش بالقديم) و الإدارة تشوف الزوز. الفلوس ما تدخلش هوني. */
+    var OUTP = /^GestionPetitAnge\/(attendance|dailyReports|absences|medDoses|transportLog|tah\/_pick|mealPrep)\//, OUTR = { anissa:1, supervisor:1, assistant:1, cleaner:1, driver:1, cook:1 };
+    var SID = Date.now().toString(36) + Math.floor(Math.random() * 1e5), OUT = {}, outN = 0, outRun = false, outDoneT = 0;
+    function outRead(){ try{ return JSON.parse(localStorage.getItem('ptaOut') || '{}') || {}; }catch(e){ return {}; } }
+    function outSave(){
+        try{
+            var all = outRead(), my = {}; Object.keys(all).forEach(function(k){ if(all[k].sid !== SID) my[k] = all[k]; });
+            Object.keys(OUT).forEach(function(k){ my[k] = OUT[k]; });
+            if(Object.keys(my).length) localStorage.setItem('ptaOut', JSON.stringify(my)); else localStorage.removeItem('ptaOut');
+        }catch(e){}
+    }
+    function keep(op, base, v){
+        if(!OUTR[role()]) return null;
+        var L = {}, n = 0;
+        if(op === 'update') Object.keys(v || {}).forEach(function(k){ L[join(base, k)] = v[k]; }); else L[base] = v;
+        var I = []; for(var fp in L){ if(!OUTP.test(fp)) continue; var c = cached(db.ref(fp)); I.push({ p:fp, v:L[fp] === undefined ? null : L[fp], b:c ? c.v : null, k:c ? 1 : 0 }); n++; }
+        if(!n) return null;
+        var id = SID + '_' + (++outN), e = { sid:SID, uid:(user() || {}).uid || '', who:who(), at:Date.now(), I:I };
+        try{ if(JSON.stringify(e).length > 150000) return null; }catch(x){ return null; }
+        OUT[id] = e;
+        /* متّصل: نستنّاو ثانية (العادة تتأكّد طول)؛ بلا أنترنت: نخبّيو طول */
+        if(!CONN) outSave(); else setTimeout(function(){ if(OUT[id]) outSave(); }, 1200);
+        return id;
+    }
+    function outDone(id){ if(!OUT[id]) return; delete OUT[id]; if(outRead()[id]) outSave(); }
+    function outLeft(){ return Object.keys(outRead()).length; }
+    window._ptaOutN = outLeft;
+    function outReplay(){
+        var u0 = user(); if(outRun || !RAW || !CONN || !u0 || !OUTR[role()] || Date.now() - outDoneT < 30000) return;
+        var all = outRead(), ids = Object.keys(all).filter(function(k){ return all[k].sid !== SID && all[k].uid === u0.uid; }).sort(function(a, b){ return all[a].at - all[b].at; });
+        if(!ids.length) return;
+        outRun = true; var sent = 0, conf = 0;
+        ids.reduce(function(p, id){ return p.then(function(){
+            var e = all[id];
+            return (e.I || []).reduce(function(q, it){ return q.then(function(){
+                return new Promise(function(ok, no){ var t = setTimeout(function(){ no(new Error('timeout')); }, 15000); db.ref(it.p).once('value').then(function(s){ clearTimeout(t); ok(s.val()); }, function(x){ clearTimeout(t); no(x); }); }).then(function(cur){
+                    if(same(cur, it.v)) return;                                    /* وصلت من قبل */
+                    var fresh = Date.now() - e.at < 48 * 3600000;
+                    if(fresh && (it.k ? same(cur, it.b) : cur === null)){ sent++; return RAW.set.call(db.ref(it.p), it.v).then(function(){ journal('📴', it.p, it.v, 'خدمة بلا أنترنت من ' + hm(e.at)); }); }
+                    conf++;
+                    return RAW.push.call(db.ref(P + 'tah/_outConf'), { at:e.at, now:Date.now(), who:e.who || '', r:role(), p:String(it.p).replace(/^GestionPetitAnge\//, ''), mine:shortV(it.v), srv:shortV(cur), mj:JSON.stringify(it.v).slice(0, 1500), sj:JSON.stringify(cur).slice(0, 1500), old:!fresh }).then(function(){}, function(){});
+                });
+            }); }, Promise.resolve()).then(function(){ var x = outRead(); delete x[id]; try{ if(Object.keys(x).length) localStorage.setItem('ptaOut', JSON.stringify(x)); else localStorage.removeItem('ptaOut'); }catch(z){} });
+        }); }, Promise.resolve()).then(function(){
+            outRun = false; outDoneT = Date.now();
+            if(sent) toast('✅ خدمتك اللي تعملت بلا أنترنت وصلت (' + sent + ')', '#2e7d32');
+            if(conf) toast('ℹ️ ' + conf + ' تبديل ما تبعثش: حدّ آخر بدّلو من بعدك — الإدارة تشوفو', '#e65100');
+        }, function(){ outRun = false; outDoneT = Date.now(); });
     }
 
     /* ════ ④ 📴 بلا أنترنت / تبديلات تستنّى ════ */
@@ -68237,7 +68360,7 @@ function boot(){
         var b = E('wgNet');
         if(!old.length && CONN){ if(b) b.remove(); return; }
         if(!old.length && !CONN && !ids.length){ if(b) b.remove(); return; }
-        var t = !CONN ? '📴 بلا أنترنت — ' + (ids.length ? ids.length + ' تبديل يستنّى، ما تسكّرش التطبيقة' : 'التبديلات تتسجّل كي يرجع') : '⏳ ' + old.length + ' تبديل مازال يتبعث…';
+        var t = !CONN ? '📴 بلا أنترنت — ' + (ids.length ? ids.length + ' تبديل يستنّى' + (OUTR[r] ? ' (محفوظ في التليفون)' : '، ما تسكّرش التطبيقة') : 'التبديلات تتسجّل كي يرجع') : '⏳ ' + old.length + ' تبديل مازال يتبعث…';
         if(!b){ b = document.createElement('div'); b.id = 'wgNet'; b.style.cssText = 'position:fixed;bottom:12px;left:50%;transform:translateX(-50%);z-index:2147483300;background:#37474f;color:#fff;border-radius:22px;padding:8px 16px;font-family:Cairo,sans-serif;font-weight:900;font-size:13px;direction:rtl;box-shadow:0 6px 18px rgba(0,0,0,.3);max-width:92vw;text-align:center;'; document.body.appendChild(b); }
         if(b.textContent !== t) b.textContent = t;
         b.style.background = !CONN ? '#c62828' : '#37474f';
@@ -68346,11 +68469,61 @@ function boot(){
         if(!LEAD || pruneDay === today()) return; pruneDay = today();
         var cut = addD(today(), -30);
         db.ref(P + 'tah/_wlogIdx').once('value').then(function(s){ var o = s.val() || {}, u = {}; Object.keys(o).forEach(function(d){ if(d < cut){ u[P + 'tah/_wlog/' + d] = null; u[P + 'tah/_wlogIdx/' + d] = null; } }); if(Object.keys(u).length) RAW.update.call(db.ref(), u).catch(function(){}); });
+        /* السجلّ الجديد: 6 شهور */
+        var ua = {}; for(var i = 181; i < 211; i++) ua[P + 'audit/' + addD(today(), -i)] = null; RAW.update.call(db.ref(), ua).catch(function(){});
         db.ref(P + 'tah/_werr').once('value').then(function(s){ var o = s.val() || {}, u = {}; Object.keys(o).forEach(function(d){ if(d < addD(today(), -14)) u[P + 'tah/_werr/' + d] = null; }); if(Object.keys(u).length) RAW.update.call(db.ref(), u).catch(function(){}); });
     }
 
+    /* ════ ⑥ب 🩺 صحّة التطبيقات الكلّ ════ */
+    function healthLoad(){
+        var g = function(p){ return db.ref(P + p).once('value').then(function(s){ return s.val(); }, function(){ return null; }); }, t0 = Date.now();
+        var ping = db.ref(P + 'tah/_hpPing/' + DEV).once('value').then(function(){ return Date.now() - t0; }, function(){ return -1; });
+        var lim = new Promise(function(ok){ setTimeout(function(){ ok(-1); }, 8000); });
+        return Promise.all([Promise.race([ping, lim]), g('tah/_ver/dev'), g('tah/_ver/cur'), g('_bk/idx'), g('_bk/didx'), g('_bk/phone'), g('_bk/fail'), g('tah/_werr/' + today()), g('tah/_outConf')])
+            .then(function(a){ return { ms:a[0], dev:a[1] || {}, cur:a[2] || {}, w:a[3] || {}, d:a[4] || {}, ph:a[5], fail:a[6], we:a[7] || {}, conf:a[8] || {} }; });
+    }
+    function healthHtml(D){
+        var now = Date.now(), H = 3600000, C = { ok:['🟢','#e8f5e9','#2e7d32'], mid:['🟠','#fff8e1','#e65100'], bad:['🔴','#ffebee','#c62828'], na:['⚪','#f5f5f5','#757575'] };
+        var row = function(st, t, sub, act){ var c = C[st]; return '<div style="display:flex;align-items:center;gap:9px;background:' + c[1] + ';border-radius:12px;padding:10px 11px;margin-bottom:7px;"><span style="font-size:15px;">' + c[0] + '</span><div style="flex:1;min-width:0;"><b style="font-size:13.5px;color:' + c[2] + ';">' + t + '</b><div style="font-size:12px;color:#555;line-height:1.6;">' + sub + '</div></div>' + (act || '') + '</div>'; };
+        var ago = function(t){ var m = Math.round((now - t) / 60000); return m < 2 ? 'توّا' : m < 60 ? 'من ' + m + ' دق' : m < 1440 ? 'من ' + Math.round(m / 60) + ' سا' : 'من ' + Math.round(m / 1440) + ' يوم'; };
+        var h = '', cur = +D.cur.n || 0, bads = 0;
+        /* 1. القاعدة */
+        h += row(!CONN || D.ms < 0 ? 'bad' : D.ms > 2500 ? 'mid' : 'ok', '🔥 Firebase و التزامن', !CONN || D.ms < 0 ? 'ما فمّاش اتّصال من الجهاز هذا' : 'متّصلة • الجواب في ' + (D.ms / 1000).toFixed(1) + ' ث' + (Object.keys(PEND).length ? ' • ⏳ ' + Object.keys(PEND).length + ' تبديل يستنّى' : ' • كلّ شي مبعوث'));
+        /* 2. التطبيقات */
+        var G = [['admin','🏫 الإدارة'],['parent','👨‍👩‍👧 الأولياء'],['staff','👩‍🏫 الأنيسات و الفريق'],['cook','🍳 الطبّاخ'],['driver','🚌 السائق'],['tv','📺 التلفاز']], by = {};
+        Object.keys(D.dev).forEach(function(k){ var x = D.dev[k]; if(!x || !x.at || now - x.at > 7 * 24 * H) return; var r = /^(anissa|sup|clean)$/.test(x.r) ? 'staff' : x.r; (by[r] = by[r] || []).push(x); });
+        h += '<div style="font-weight:900;margin:12px 0 6px;color:#37474f;">📱 التطبيقات (آخر 7 أيّام)</div>';
+        G.forEach(function(g){
+            var L = by[g[0]] || []; if(!L.length){ h += row('na', g[1], 'حتّى جهاز ما تحلّ'); return; }
+            var last = Math.max.apply(null, L.map(function(x){ return x.at; })), er = L.filter(function(x){ return (x.n || 0) === cur && x.e > 0; }), old = L.filter(function(x){ return cur && (x.n || 0) < cur; }).length;
+            var lt = L.map(function(x){ return +x.lt || 0; }).filter(function(x){ return x > 0 && x < 120000; }).sort(function(a, b){ return a - b; }), med = lt.length ? lt[Math.floor(lt.length / 2)] : 0;
+            var np = L.filter(function(x){ return x.np === 'granted'; }).length, wt = L.reduce(function(a, x){ return a + (+x.q || 0); }, 0);
+            var tvOff = g[0] === 'tv' && now - last > 26 * H, st = er.length > 1 || tvOff ? 'bad' : er.length || med > 12000 ? 'mid' : 'ok'; if(st === 'bad') bads++;
+            h += row(st, g[1] + ' — ' + L.length + ' جهاز', 'آخر دخول ' + ago(last) + (med ? ' • تتحلّ في ' + (med / 1000).toFixed(1) + ' ث' : '') + (old ? ' • ⬆️ ' + old + ' على نسخة قديمة' : ' • ✅ آخر نسخة')
+                + (er.length ? '<br><span style="color:#c62828;">❗ خطأ في ' + er.length + ' جهاز: ' + esc(String(er[0].em || '').slice(0, 90)) + '</span>' : '') + (wt ? '<br>📴 ' + wt + ' تبديل محفوظ يستنّى الأنترنت' : '')
+                + (g[0] !== 'tv' ? '<br>🔔 الإشعارات محلولة في ' + np + ' من ' + L.length : ''));
+        });
+        /* 3. النسخ */
+        var last1 = function(o){ return Object.keys(o).filter(function(k){ return o[k] && o[k].done; }).sort().pop(); }, dk = last1(D.d), wk = last1(D.w), dx = dk ? D.d[dk] : null, wx = wk ? D.w[wk] : null;
+        h += '<div style="font-weight:900;margin:12px 0 6px;color:#37474f;">💾 النسخ الاحتياطية</div>';
+        h += row(D.fail ? 'bad' : !dx ? 'na' : now - dx.at > 50 * H ? 'mid' : dx.ok ? 'ok' : 'mid', '📅 كل نهار (الأطفال، الفلوس، الحضور)', dx ? dS(dx.at) + ' ' + hm(dx.at) + ' • ' + (dx.kids || 0) + ' طفل • ' + (dx.ok ? 'تقرات و طابقت ✅' : 'ناقص: ' + esc((dx.miss || []).concat(dx.bad || []).join('، '))) : 'تتعمل وحدها دقيقتين بعد ما تتحلّ تطبيقة الإدارة')
+            + (D.fail ? row('bad', '⚠️ آخر محاولة ما كملتش', dS(D.fail.at) + ' ' + hm(D.fail.at) + ' • ' + esc(D.fail.m) + ' — تتعاود وحدها') : '');
+        h += row(!wx ? 'na' : now - wx.at > 9 * 24 * H ? 'mid' : wx.ok === undefined || wx.ok ? 'ok' : 'mid', '🗓️ كل أحد (الكلّ بلا تصاور)', wx ? dS(wx.at) + ' • ' + (wx.ok ? 'مثبّتة ✅' : wx.ok === undefined ? 'نسخة قديمة، ما تثبّتتش' : 'ناقص: ' + esc((wx.miss || []).concat(wx.bad || []).join('، '))) : 'مازالت');
+        var pa = D.ph && D.ph.at ? Math.floor((now - D.ph.at) / (24 * H)) : 999;
+        h += row(pa > 10 ? 'mid' : 'ok', '📱 نسخة برّا Firebase (التليفون / Drive)', pa === 999 ? 'ما فماش — هاذي اللي تحميك كان الحساب ضاع' : 'من ' + pa + ' يوم', btn('📥 خوذها', "document.getElementById('wgM').remove();stBkMake('light')", '#1565c0', '#fff'));
+        /* 4. العمليات اللي فشلت */
+        var we = Object.keys(D.we).map(function(k){ return D.we[k]; }).filter(function(x){ return x && x.c !== 'DUP_PAY'; }), wn = we.reduce(function(a, x){ return a + (+x.n || 0); }, 0);
+        h += '<div style="font-weight:900;margin:12px 0 6px;color:#37474f;">🧾 العمليات</div>' + row(!wn ? 'ok' : we.some(function(x){ return x.c === 'PERMISSION_DENIED'; }) ? 'bad' : 'mid', wn ? wn + ' عملية فشلت اليوم' : 'حتّى عملية ما فشلت اليوم', wn ? 'في ' + we.length + ' بلاصة' : 'كلّ الكتابات وصلت', wn ? btn('شوف', "wgTab('err')", '#fff', '#c62828') : '');
+        var cf = Object.keys(D.conf).map(function(k){ return Object.assign({ _k:k }, D.conf[k]); }).filter(function(x){ return !x.ok; }).sort(function(a, b){ return b.now - a.now; });
+        if(cf.length) h += row('mid', '🔀 ' + cf.length + ' تبديل بلا أنترنت تعارض مع تبديل أجدّ', cf.slice(0, 8).map(function(x){ return '<div style="border-top:1px dashed #ffe0b2;padding-top:5px;margin-top:5px;"><b>' + esc(x.who) + '</b> ' + dS(x.at) + ' ' + hm(x.at) + ' — ' + esc(NODE[String(x.p).split('/')[0]] || x.p) + '<br>متاعو: ' + esc(x.mine) + ' • اللي قاعد: ' + esc(x.srv) + ' ' + btn('👍 شفتها', "wgConf('" + esc(x._k) + "')", '#fff', '#e65100', 'padding:4px 9px;') + '</div>'; }).join(''));
+        return h + '<div style="font-size:11.5px;color:#757575;margin-top:6px;line-height:1.7;">الأرقام تجي من الأجهزة كي تتحلّ. جهاز ما تحلّش ما يبانش.</div>';
+    }
+    window.wgConf = function(k){ RAW.update.call(db.ref(P + 'tah/_outConf/' + k), { ok:Date.now() }).then(function(){ W.data = null; load(); }); };
+
     /* ════ ⑦ 🛡️ نافذة الإدارة ════ */
     var W = { tab:'home', day:'', qy:'', data:null };
+    var FLD = { phone:'التليفون', amount:'المبلغ', base:'الأجر', paid:'الخلاص', status:'الحالة', class:'القسم', name:'الإسم', fee:'المعلوم', price:'السوم', role:'الدور', photoConsent:'موافقة الصور', liveConsent:'موافقة البثّ', early:'خروج بكري' };
+    function fldOf(p){ var L = String(p || '').split('/'), k = L[L.length - 1]; return L.length > 2 && FLD[k] ? ' • ' + FLD[k] : ''; }
     var CODES = { PERMISSION_DENIED:'🔒 Firebase رفض (القواعد ما تسمحش)', NETWORK:'📶 الأنترنت', DUP_PAY:'⛔ خلاص مكرّر تمنع', ERR:'❓ غلطة' };
     window.wgOpen = function(tab){ if(tab) W.tab = tab; W.data = null; draw(); load(); };
     window.wgTab = function(t){ W.tab = t; W.data = null; draw(); load(); };
@@ -68360,15 +68533,17 @@ function boot(){
     function load(){
         var t = W.tab, d = W.day || today();
         var pr = t === 'err' ? db.ref(P + 'tah/_werr').once('value').then(function(s){ var o = s.val() || {}, L = []; Object.keys(o).forEach(function(dd){ if(dd >= addD(today(), -7)) Object.keys(o[dd] || {}).forEach(function(k){ var x = o[dd][k]; if(x) L.push(Object.assign({ d:dd }, x)); }); }); return L; })
-            : t === 'log' ? db.ref(P + 'tah/_wlog/' + d).once('value').then(function(s){ var o = s.val() || {}; return Object.keys(o).map(function(k){ return o[k]; }).filter(Boolean).sort(function(a, b){ return b.at - a.at; }); })
+            : t === 'hp' ? healthLoad()
+            : t === 'log' ? Promise.all(['tah/_wlog/', 'audit/'].map(function(b){ return db.ref(P + b + d).once('value').then(function(s){ return s.val() || {}; }, function(){ return {}; }); })).then(function(a){ var o = Object.assign({}, a[0], a[1]); return Object.keys(o).map(function(k){ return o[k]; }).filter(Boolean).sort(function(a, b){ return b.at - a.at; }); })
             : db.ref(P + 'tah/_wgFix/last').once('value').then(function(s){ return s.val(); });
         pr.then(function(v){ W.data = v; draw(); }, function(e){ W.data = { err:e.code || e.message }; draw(); });
     }
     function draw(){
-        var tabs = [['home','📊 الحالة'],['err','🚨 الأخطاء'],['log','📒 السجلّ']].map(function(x){ var on = W.tab === x[0]; return btn(x[1], "wgTab('" + x[0] + "')", on ? '#37474f' : '#eceff1', on ? '#fff' : '#37474f', 'flex:1;'); }).join('');
+        var tabs = [['hp','🩺 الصحّة'],['home','🔧 التصليح'],['err','🚨 الأخطاء'],['log','📒 السجلّ']].map(function(x){ var on = W.tab === x[0]; return btn(x[1], "wgTab('" + x[0] + "')", on ? '#37474f' : '#eceff1', on ? '#fff' : '#37474f', 'flex:1;'); }).join('');
         var h = '<div style="display:flex;gap:6px;margin-bottom:10px;">' + tabs + '</div>', D = W.data;
         if(D === null) h += '<div style="text-align:center;color:#999;padding:18px;">⏳</div>';
         else if(D && D.err) h += '<div style="color:#c62828;padding:14px;">❌ ' + esc(D.err) + '</div>';
+        else if(W.tab === 'hp') h += healthHtml(D);
         else if(W.tab === 'home'){
             var pend = Object.keys(PEND).length;
             h += '<div style="background:' + (CONN ? '#e8f5e9' : '#ffebee') + ';border-radius:12px;padding:10px;font-size:13px;line-height:1.9;font-weight:900;">' + (CONN ? '🟢 متّصل' : '📴 بلا أنترنت') + (pend ? ' • ⏳ ' + pend + ' تبديل يستنّى' : '') + '<br>'
@@ -68390,12 +68565,12 @@ function boot(){
             h += '<div style="display:flex;gap:6px;margin-bottom:8px;"><select onchange="wgDay(this.value)" style="flex:1;padding:8px;border:2px solid #e0e0e0;border-radius:10px;font-family:Cairo;">' + days.map(function(d){ return '<option value="' + d + '"' + (d === d0 ? ' selected' : '') + '>' + d + '</option>'; }).join('') + '</select>'
                 + '<input value="' + esc(W.qy) + '" oninput="wgQ(this.value)" placeholder="🔍 إسم طفل…" style="flex:1.4;padding:8px;border:2px solid #e0e0e0;border-radius:10px;font-family:Cairo;"></div>';
             var qn = String(W.qy || '').trim(), L2 = (D || []).filter(function(x){ if(!qn) return true; var nm = kidName(x.cid) || ''; return (nm + ' ' + x.p + ' ' + x.v + ' ' + x.who).indexOf(qn) !== -1; });
-            h += L2.length ? L2.slice(0, 200).map(function(x){ var nm = kidName(x.cid); return '<div style="padding:7px 4px;border-bottom:1px dashed #eceff1;font-size:12.5px;"><div style="display:flex;justify-content:space-between;color:#78909c;font-size:11.5px;"><span>' + x.ic + ' ' + (RL[x.r] || '') + ' ' + esc(x.who) + '</span><span>' + hm(x.at) + '</span></div>'
-                    + '<div><b>' + esc(NODE[String(x.p).split('/')[0]] || x.p.split('/')[0]) + '</b>' + (nm ? ' • ' + esc(nm) : '') + ' → ' + esc(x.v) + (x.note ? ' <span style="color:#c62828;">(' + esc(x.note) + ')</span>' : '') + '</div>'
+            h += L2.length ? L2.slice(0, 200).map(function(x){ var nm = kidName(x.cid || (/^attendance\//.test(x.p) ? x.p.split('/')[2] : '')); return '<div style="padding:7px 4px;border-bottom:1px dashed #eceff1;font-size:12.5px;"><div style="display:flex;justify-content:space-between;color:#78909c;font-size:11.5px;"><span>' + x.ic + ' ' + (RL[x.r] || '') + (String(RL[x.r] || '').indexOf(x.who) === -1 ? ' ' + esc(x.who) : '') + '</span><span>' + hm(x.at) + '</span></div>'
+                    + '<div><b>' + esc(NODE[String(x.p).split('/')[0]] || x.p.split('/')[0]) + '</b>' + (nm ? ' • ' + esc(nm) : '') + fldOf(x.p) + ': ' + (x.d ? '<span style="color:#1565c0;">' + esc(x.d) + '</span>' : (x.o ? '<span style="color:#999;">' + esc(x.o) + '</span> ← ' : '') + esc(x.v)) + (x.note ? ' <span style="color:#c62828;">(' + esc(x.note) + ')</span>' : '') + '</div>'
                     + (x.src ? '<div style="font-size:10.5px;color:#aaa;direction:ltr;text-align:left;">' + esc(x.src) + '</div>' : '') + '</div>'; }).join('')
                 : '<div style="text-align:center;color:#999;padding:16px;">ما فمّا شي</div>';
         }
-        modal('wgM', '🛡️ حارس الكتابة', '#546e7a,#263238', h, 520);
+        modal('wgM', '🩺 صحّة التطبيقات و السجلّ', '#546e7a,#263238', h, 520);
     }
     /* المدخل: ⚙️ النظام + تنبيه في الرئيسية */
     var errToday = 0, errT = 0;
@@ -68406,9 +68581,9 @@ function boot(){
             var host = g.querySelector('div[style*="padding:14px"]'), txt = g.textContent || '';
             if(host && txt.indexOf('الإعدادات') !== -1 && txt.indexOf('الصيانة') !== -1){
                 var b = document.createElement('button'); b.id = 'wgEntry';
-                b.setAttribute('onclick', "var g=document.getElementById('navGroupModal');if(g)g.remove();wgOpen('home')");
+                b.setAttribute('onclick', "var g=document.getElementById('navGroupModal');if(g)g.remove();wgOpen('hp')");
                 b.style.cssText = 'width:100%;display:flex;align-items:center;gap:13px;background:#fafafa;border:2px solid #f0f0f0;border-radius:14px;padding:14px;margin-bottom:9px;cursor:pointer;font-family:Cairo;text-align:right;';
-                b.innerHTML = '<span style="font-size:24px;">🛡️</span><span style="flex:1;font-weight:900;color:#444;font-size:14.5px;">حارس الكتابة <span style="font-size:11.5px;color:#888;">الأخطاء • السجلّ • التصليحات</span></span><span style="color:#ccc;font-size:18px;">‹</span>';
+                b.innerHTML = '<span style="font-size:24px;">🛡️</span><span style="flex:1;font-weight:900;color:#444;font-size:14.5px;">صحّة التطبيقات و السجلّ <span style="font-size:11.5px;color:#888;">الحالة • النسخ • الأخطاء • شكون بدّل شنوّة</span></span><span style="color:#ccc;font-size:18px;">‹</span>';
                 host.insertBefore(b, host.lastElementChild);
             }
         }
@@ -68428,6 +68603,7 @@ function boot(){
         try{ hook(); netBar(); }catch(e){}
         if(!user()) return;
         try{ leader(); entries(); }catch(e){}
+        try{ outReplay(); }catch(e){}
         if(admin() && LEAD && Date.now() - t0 > 40000){ try{ autoRepair(); prune(); }catch(e){} }
     }, 1500);
     setInterval(function(){ try{ flushErr(); flushJ(); }catch(e){} }, 20000);
@@ -73890,9 +74066,10 @@ function boot(){
 
     /* ══ ④ 📱 الأجهزة و النسخ (الإدارة) + الحراسة كي نسخة فيها أخطاء ══ */
     var DEV = {}, devB = false, ERR = {}, errB = '';
+    function loadMs(){ try{ var n = performance.getEntriesByType('navigation')[0]; return n ? Math.round(n.domContentLoadedEventEnd) : 0; }catch(e){ return 0; } }
     function beat(){
         var r = role(); if(!r || !uid() || !V.myN) return;
-        try{ db.ref(RV + 'dev/' + devId()).set({ r:r, nm:myName(), n:V.myN, at:Date.now(), k:devKind(), e:V.errs || 0 }).catch(function(){}); }catch(e){}
+        try{ db.ref(RV + 'dev/' + devId()).set({ r:r, nm:myName(), n:V.myN, at:Date.now(), k:devKind(), e:V.errs || 0, em:(V.errMsg || '').slice(0, 120), lt:loadMs(), np:('Notification' in window) ? Notification.permission : 'no', q:window._ptaOutN ? window._ptaOutN() : 0 }).catch(function(){}); }catch(e){}
         if(V.errs && !V.errSent){ V.errSent = 1; try{ db.ref(RV + 'err/' + V.myN + '/' + devId()).set({ c:V.errs, m:V.errMsg, r:r, at:Date.now() }).catch(function(){}); }catch(e){} }
     }
     window.addEventListener('error', function(ev){
@@ -105235,6 +105412,7 @@ function printAugustList() {
 
     window.whoClose = function(){ closeSheet(); };
     window.whoIsBoss = function(){ return isBoss(); };
+    window.whoName = function(){ return ME && U[ME] ? String(U[ME].n || '') : ''; };   /* شكون حالل الإدارة توّا (PIN) — للسجلّ */
     window.whoAuditOpen = function(){ if(isBoss()) audit(today()); else toast('👑 السجلّ عند المدير برك', '#6a1b9a'); };
     window.whoPeople = function(){ if(isBoss()) people(); };
     /* ══ التشغيل ══
