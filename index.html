@@ -1,6 +1,23 @@
 ﻿<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
+<script>
+/* 🔒 حماية النصّ اللي يكتبوه الناس (ملاحظة، سبب، اسم…) قبل ما يتحطّ في الشاشة: الخطّ العريض و السطر يبقاو، و أيّ كود يولّي كتيبة عاديّة */
+window._sx = function(v){
+    var s = String(v == null ? '' : v); if(s.indexOf('<') === -1) return s;
+    return s.replace(/<(\/?)([a-zA-Z][a-zA-Z0-9]*)?([^<>]*)(>?)/g, function(m, sl, t, at, gt){
+        return (t && gt && /^(b|br|i|u|small|strong|div|span|p)$/i.test(t) && !/\bon\w+\s*=|javascript:|url\(/i.test(at)) ? m : m.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    });
+};
+/* 📋 «نسخ» في تليفون قديم ما فيهش clipboard → ننسخو بالطريقة القديمة عوض ما يطيح الزرّ */
+try{ if(!navigator.clipboard) Object.defineProperty(navigator, 'clipboard', { configurable:true, value:{ writeText:function(t){
+    return new Promise(function(ok, no){
+        var x = document.createElement('textarea'); x.value = String(t); x.setAttribute('readonly', ''); x.style.cssText = 'position:fixed;top:0;left:-9999px;opacity:0;'; document.body.appendChild(x);
+        var y = false; try{ x.select(); x.setSelectionRange(0, x.value.length); y = document.execCommand('copy'); }catch(e){ y = false; }
+        x.remove(); if(y) ok(); else no(new Error('copy'));
+    });
+} } }); }catch(e){}
+</script>
 <style id="spdCss">
 /* ⚡ فتح الإدارة بلا «أزرار قديمة تبان و تختفي»:
    الشريط القديم (.nav-buttons) و الشريط الوسطاني (navTop) ما يتورّاوش أبداً — يطلع الشريط المجمّع (navG_) ديراكت.
@@ -3412,7 +3429,7 @@ function boot(){
         <div class="form-section" style="background:#f9fcff; border-color:#b3e5fc;">
             <h3>👦 جلب بيانات طفل مرسّم مسبقاً (اختياري)</h3>
             <div style="display:flex; gap:10px;">
-                <select id="summerExistingChild" style="flex:2; margin:0;" onclick="if(this.options.length<=1){students.forEach(s=>this.innerHTML+=`<option value='${s.id}'>${s.name}</option>`)}">
+                <select id="summerExistingChild" style="flex:2; margin:0;" onclick="if(this.options.length<=1){students.forEach(s=>this.innerHTML+=`<option value='${s.id}'>${_sx(s.name)}</option>`)}">
                     <option value="">-- اختر الطفل لسحب بياناته --</option>
                 </select>
                 <button class="btn-modal" style="flex:1; background:#00bcd4; color:white; margin:0;" onclick="fillSummerFromExisting()">⬇️ جلب</button>
@@ -3961,7 +3978,7 @@ function openSummerThankYou(student, paidAmount, remaining) {
             <h2 style="color:#00838f; margin:0 0 5px 0; font-size:20px;">تم تسجيل الدفع بنجاح!</h2>
             
             <div style="background:white; border-radius:15px; padding:12px; margin:15px 0; border:2px solid #b2ebf2; font-size:14px; font-weight:bold; color:#333; line-height:2;">
-                👶 البطل(ة): <b style="color:#00838f;">${student.name}</b><br>
+                👶 البطل(ة): <b style="color:#00838f;">${_sx(student.name)}</b><br>
                 💰 المبلغ المدفوع: <b style="color:#2e7d32;">${paidAmount} د.ت</b><br>
                 ${remaining > 0 
                     ? `⚠️ الباقي: <b style="color:#c62828;">${remaining} د.ت</b>` 
@@ -4082,7 +4099,7 @@ function extendSummerSubscription(id) {
             <h2 style="color:#1A365D; margin-top:0; text-align:center; border-bottom:2px dashed #ffe082; padding-bottom:10px;">➕ تمديد اشتراك لشهر أوت</h2>
             
             <div style="background:white; border-radius:12px; padding:12px; margin-bottom:15px; border:2px solid #e0f0ff; text-align:center; font-size:14px; font-weight:bold; color:#333;">
-                👶 <b style="color:#00838f;">${s.name}</b>
+                👶 <b style="color:#00838f;">${_sx(s.name)}</b>
             </div>
             
             <!-- ملخص جويلية أوتوماتيكي -->
@@ -4518,7 +4535,7 @@ function renderSummerFinance() {
             return `
             <div style="display:flex; justify-content:space-between; align-items:center; background:#fafafa; padding:12px; border-radius:12px; border:1px solid #ffcdd2; border-right:5px solid #e53935; margin-bottom:8px;">
                 <div>
-                    <div style="font-size:14px; font-weight:900; color:#c62828;">${icons[subType] || '💸'} ${e.desc}</div>
+                    <div style="font-size:14px; font-weight:900; color:#c62828;">${icons[subType] || '💸'} ${_sx(e.desc)}</div>
                     <div style="font-size:11px; color:#888; font-weight:bold; margin-top:3px;">📅 ${e.date}</div>
                 </div>
                 <div style="text-align:left;">
@@ -4574,7 +4591,7 @@ function printSummerExpenses() {
     let netProfit = totalIn - totalOut;
     let validLogo = (settings.logo && settings.logo.includes('data:image')) ? settings.logo : '';
     
-    let rows = summerExps.map(e => `<tr><td style="border:1px solid #000; padding:6px; text-align:center;">${e.date}</td><td style="border:1px solid #000; padding:6px;">${e.subType || 'مصروف يومي'}</td><td style="border:1px solid #000; padding:6px;">${e.desc}</td><td style="border:1px solid #000; padding:6px; font-weight:bold; color:#c62828; text-align:center;">${e.amount} د.ت</td></tr>`).join('');
+    let rows = summerExps.map(e => `<tr><td style="border:1px solid #000; padding:6px; text-align:center;">${e.date}</td><td style="border:1px solid #000; padding:6px;">${e.subType || 'مصروف يومي'}</td><td style="border:1px solid #000; padding:6px;">${_sx(e.desc)}</td><td style="border:1px solid #000; padding:6px; font-weight:bold; color:#c62828; text-align:center;">${e.amount} د.ت</td></tr>`).join('');
     
     let staffHtml = Object.keys(staffDetails).map(name => `<div style="display:flex; justify-content:space-between; border-bottom:1px dashed #ccc; padding:4px 0;"><span>${name}</span><b>${staffDetails[name]} د.ت</b></div>`).join('');
     let coachHtml = Object.keys(coachDetails).map(name => `<div style="display:flex; justify-content:space-between; border-bottom:1px dashed #ccc; padding:4px 0;"><span>${name}</span><b>${coachDetails[name]} د.ت</b></div>`).join('');
@@ -4794,7 +4811,7 @@ function renderSummerList() {
             actionsHtml = `
             <div style="background:#fff3e0; border:2px dashed #FFB300; padding:10px; border-radius:10px; text-align:center; flex:1; margin-bottom:12px;">
                 <div style="font-size:12px; color:#e65100; font-weight:900; margin-bottom:2px;">📞 هاتف الولي للاتصال السريع:</div>
-                <div style="font-size:22px; font-weight:900; color:#1A365D; letter-spacing:2px; margin-bottom:8px;">${s.phone}</div>
+                <div style="font-size:22px; font-weight:900; color:#1A365D; letter-spacing:2px; margin-bottom:8px;">${_sx(s.phone)}</div>
                 <div style="display:flex; gap:5px;">
                     <button onclick="window.location.href='tel:${s.phone}'" style="flex:1; background:#1A365D; color:#FFB300; border:none; padding:8px; border-radius:8px; font-weight:bold; cursor:pointer;">📞 اتصال</button>
                     <button onclick="sendSummerMessage('${s.phone}', '${s.name}', 0, 'wa')" style="flex:1; background:#25D366; color:white; border:none; padding:8px; border-radius:8px; font-weight:bold; cursor:pointer;">💬 واتساب</button>
@@ -4822,8 +4839,8 @@ function renderSummerList() {
         <div style="background:${cardBg}; border:2px solid ${cardBorder}; border-right:5px solid ${statusColor}; border-radius:15px; padding:15px; margin-bottom:10px; box-shadow:0 4px 10px rgba(0,0,0,0.03);">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
                 <div style="font-weight:900; color:#00838f; font-size:16px;">
-                    <span style="background:var(--secondary-color); color:var(--primary-color); padding:2px 8px; border-radius:50%; margin-left:8px; font-size:14px; font-weight:900;">${index + 1}</span> ${namePrefix} ${s.name || '---'} 
-                    ${!isPass ? `<br><a href="tel:${s.phone}" style="font-size:12px; color:#1A365D; text-decoration:none; display:inline-block; margin-top:4px;">📞 ${s.phone || 'بدون هاتف'}</a>` : ''}
+                    <span style="background:var(--secondary-color); color:var(--primary-color); padding:2px 8px; border-radius:50%; margin-left:8px; font-size:14px; font-weight:900;">${index + 1}</span> ${namePrefix} ${_sx(s.name || '---')} 
+                    ${!isPass ? `<br><a href="tel:${s.phone}" style="font-size:12px; color:#1A365D; text-decoration:none; display:inline-block; margin-top:4px;">📞 ${_sx(s.phone || 'بدون هاتف')}</a>` : ''}
                 </div>
                 <div style="font-weight:bold; color:${statusColor}; text-align:center;">
                     <span style="background:${statusColor}20; padding:4px 8px; border-radius:8px;">${statusText}</span>
@@ -4939,7 +4956,7 @@ function printSummerReceipt(id, monthNum) {
                 <div style="font-size:12px; color:#555; line-height:1.6;">روضة أطفال الملاك الصغير — P'tit Ange<br>📍 طريق سيدي منصور كلم 6، بجانب قاعة الأفراح آية &nbsp;|&nbsp; 📞 ${settings.instPhone || '20273210'}</div>
             </div>
             <div style="font-size:14px; line-height:2;">
-                <b>الطفل(ة):</b> ${s.name}<br>
+                <b>الطفل(ة):</b> ${_sx(s.name)}<br>
                 <b>الشهر:</b> <span style="color:#00838f; font-weight:900;">${monthLabel}</span><br>
                 <b>معلوم الشهر:</b> ${mFee} د.ت<br>
                 <b>المبلغ المدفوع:</b> <span style="color:#2e7d32;">${mPaid} د.ت</span><br>
@@ -4955,7 +4972,7 @@ function printSummerReceipt(id, monthNum) {
 // طباعة القائمة كاملة
 function printSummerList() {
     let w = window.open('', '_blank');
-    let rows = summerClubStudents.map((s, i) => `<tr><td style="border:1px solid #000; padding:5px;">${i+1}</td><td style="border:1px solid #000; padding:5px;">${s.name}</td><td style="border:1px solid #000; padding:5px;">${s.phone}</td><td style="border:1px solid #000; padding:5px;">${s.feePaid} / ${s.feeTotal}</td></tr>`).join('');
+    let rows = summerClubStudents.map((s, i) => `<tr><td style="border:1px solid #000; padding:5px;">${i+1}</td><td style="border:1px solid #000; padding:5px;">${_sx(s.name)}</td><td style="border:1px solid #000; padding:5px;">${_sx(s.phone)}</td><td style="border:1px solid #000; padding:5px;">${s.feePaid} / ${s.feeTotal}</td></tr>`).join('');
     w.document.write(`<html dir="rtl"><head><style>table{width:100%; border-collapse:collapse;} th{background:#00bcd4; color:white; padding:8px; border:1px solid #000;}</style></head><body><h2>قائمة مشاركي النادي الصيفي - P'tit Ange</h2><table><thead><tr><th>الرقم</th><th>الاسم</th><th>الهاتف</th><th>الخلاص</th></tr></thead><tbody>${rows}</tbody></table><script>
     window.onload = function() {
         try {
@@ -5474,7 +5491,7 @@ function viewProfile(id) {
     let childActivitiesStr = "لا يوجد";
     let childSiblingsStr = '';
     if(s.familyId){
-        childSiblingsStr = students.filter(function(x){ return x.familyId === s.familyId && x.id !== s.id; }).map(function(x){ return `<span onclick="viewProfile(${x.id})" style="color:#7e57c2; font-weight:900; cursor:pointer; background:#f3e5f5; padding:3px 10px; border-radius:12px; display:inline-block; margin:2px; border:1px solid #ce93d8;">👤 ${x.name} ↗</span>`; }).join(' ');
+        childSiblingsStr = students.filter(function(x){ return x.familyId === s.familyId && x.id !== s.id; }).map(function(x){ return `<span onclick="viewProfile(${x.id})" style="color:#7e57c2; font-weight:900; cursor:pointer; background:#f3e5f5; padding:3px 10px; border-radius:12px; display:inline-block; margin:2px; border:1px solid #ce93d8;">👤 ${_sx(x.name)} ↗</span>`; }).join(' ');
     }
     let childMealsStr = '';
     if(s.mealsExtra){
@@ -5504,14 +5521,14 @@ function viewProfile(id) {
     }
     
     let html = `
-        <div style="text-align:center; margin-bottom:20px;">${photoHtml}<h3 style="margin-top:15px; color:var(--primary-color); font-size:22px; font-weight:900;">${s.name}</h3></div>
+        <div style="text-align:center; margin-bottom:20px;">${photoHtml}<h3 style="margin-top:15px; color:var(--primary-color); font-size:22px; font-weight:900;">${_sx(s.name)}</h3></div>
         <div id="pfHd"></div><div id="pfTabs"></div>
         <div id="pfBox" style="font-size:15px; line-height:1.8; background:#f4faff; padding:16px; border-radius:20px; border:2px solid #e0f0ff;">
             <div data-pf="i">
             <div style="display:flex; justify-content:space-between; margin-bottom:8px;"><b>القسم:</b> <span class="badge">${s.life.cls}</span></div>
             <div style="display:flex; justify-content:space-between; margin-bottom:8px;"><b>الجنس:</b> <span>${s.gen}</span></div>
             <div style="display:flex; justify-content:space-between; margin-bottom:8px;"><b>تاريخ الولادة:</b> <span>${String(s.dob || '---').split('-').reverse().join('/')}</span></div>
-            <div style="display:flex; justify-content:space-between; margin-bottom:8px;"><b>العنوان:</b> <span>${s.address || '---'}</span></div>
+            <div style="display:flex; justify-content:space-between; margin-bottom:8px;"><b>العنوان:</b> <span>${_sx(s.address || '---')}</span></div>
             
             <hr style="border:0; border-top:2px dashed #bce0fd; margin:15px 0;">
             
@@ -5907,7 +5924,7 @@ function printFullStudentData(id) {
         <div style="display:flex; align-items:center; gap:20px; background:#f4faff; padding:15px 20px; border-bottom:3px solid #FFB300;">
             ${photoHtml}
             <div>
-                <div style="font-size:22px; font-weight:900; color:${pc};">${s.name}</div>
+                <div style="font-size:22px; font-weight:900; color:${pc};">${_sx(s.name)}</div>
                 <div style="font-size:14px; color:#666; font-weight:bold; margin-top:4px;">القسم: ${s.life.cls} | العمر: ${ageStr}</div>
             </div>
         </div>
@@ -6005,7 +6022,7 @@ function printContract(id) {
                     ${validLogo ? `<img src="${validLogo}" style="max-height:120px; margin-bottom:20px;">` : ''}
                     <h2 style="color:#1A365D; border-bottom:3px solid #FFB300; display:inline-block; padding-bottom:10px; font-size:26px;">ترخيص أبوي في حق الصورة</h2>
                 </div>
-                <p style="font-size:20px; line-height:2.2; text-align:justify;">إني الممضي(ة) أسفله السيد(ة): <b>${guardianName || '..............................'}</b>${cinText}، ${legalTitle}: <b>${s.name}</b>.</p>
+                <p style="font-size:20px; line-height:2.2; text-align:justify;">إني الممضي(ة) أسفله السيد(ة): <b>${guardianName || '..............................'}</b>${cinText}، ${legalTitle}: <b>${_sx(s.name)}</b>.</p>
                 <p style="font-size:20px; line-height:2.2; text-align:justify;">أرخص صراحة للمؤسسة التربوية: <b>"${settings.instName || "روضة P'tit Ange"}"</b>، الكائن مقرها بـ: <b>${settings.instAddr || '.......'}</b>، بالتقاط صور وفيديوهات <b>${sonOrDaughter}</b> خلال الأنشطة التربوية والترفيهية ونشرها في الوسائط الرسمية للمؤسسة.</p>
                 <div class="signatures" style="margin-top:120px; font-size:18px;">
                     <span>حرر في: ${new Date().toLocaleDateString('ar-TN')}</span>
@@ -6146,7 +6163,7 @@ function printRegistrationReceipt(id) {
         <div style="background:var(--pink-lighter); border-bottom:2px solid var(--pink); padding:8px 20px; display:flex; gap:15px; flex-wrap:wrap; z-index:2;">
             <div style="flex:1; min-width:210px;">
                 <div style="font-size:11px; color:var(--pink); margin-bottom:3px; font-weight:900;">👼 بيانات الطفل</div>
-                <div style="font-size:12px; font-weight:bold; line-height:1.7; color:#333;">الاسم: <b style="color:var(--pink-dark);">${s.name}</b> | الجنس: <b>${s.gen}</b><br>الالتحاق: <b style="color:#2e7d32;">${joinDateDisplay}</b> | الترسيم: ${regDateOriginal}<br>القسم: <b style="color:var(--pink-dark);">${s.life.cls}</b></div>
+                <div style="font-size:12px; font-weight:bold; line-height:1.7; color:#333;">الاسم: <b style="color:var(--pink-dark);">${_sx(s.name)}</b> | الجنس: <b>${s.gen}</b><br>الالتحاق: <b style="color:#2e7d32;">${joinDateDisplay}</b> | الترسيم: ${regDateOriginal}<br>القسم: <b style="color:var(--pink-dark);">${s.life.cls}</b></div>
                 ${healthWarningHtml}
             </div>
             <div style="flex:1; min-width:210px;">
@@ -6330,7 +6347,7 @@ function renderActivitiesInSettings() {
             box.innerHTML += `
                 <div style="display: flex; justify-content: space-between; align-items: center; background: #fdfdfd; padding: 15px; margin-bottom: 12px; border-radius: 12px; border: 2px solid #eef5fb; border-right: 6px solid var(--secondary-color);">
                     <div style="flex: 1;">
-                        <div style="font-weight: 900; color: var(--primary-color); font-size: 16px; margin-bottom: 5px;">${a.name}</div>
+                        <div style="font-weight: 900; color: var(--primary-color); font-size: 16px; margin-bottom: 5px;">${_sx(a.name)}</div>
                         <div style="font-size: 13px; color: #555; font-weight: bold; line-height: 1.5;">
                             💰 المعلوم: <span style="color:var(--primary-color);">${a.price} د.ت</span> | ${timeDetails}
                         </div>
@@ -6423,16 +6440,16 @@ function openWeeklyTransport(weekKey){
 function openDriversModal(){
     var old = document.getElementById('driversModal'); if(old) old.remove();
     var rows = (driversList||[]).slice().sort(function(a,b){return (a.name||'').localeCompare(b.name||'','ar');}).map(function(d){
-        var waMsg = encodeURIComponent('مرحبا '+(d.name||'')+' 👋\nهاذي بيانات الدخول لتطبيق النقل P\'tit Ange:\n📧 الإيميل: '+d.email+'\n🔑 كلمة السرّ: '+d.password+'\nالرابط: https://ptit-ange-admin.web.app');
+        var waMsg = encodeURIComponent('مرحبا '+(d.name||'')+' 👋\nهاذي بيانات الدخول لتطبيق النقل P\'tit Ange:\n📧 الإيميل: '+d.email+''+(d.password?'\n🔑 كلمة السرّ: '+d.password:'')+'\nالرابط: https://ptit-ange-admin.web.app');
         var waPhone = (d.phone||'').replace(/[^0-9]/g,''); if(waPhone && waPhone.length===8) waPhone='216'+waPhone;
         return '<div style="border:2px solid #e3f2fd; border-radius:12px; padding:12px; margin-bottom:10px; background:#f8fbff;">'
-            + '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;"><div style="font-weight:900; color:#1565c0; font-size:15px;">🧑‍✈️ '+(d.name||'—')+'</div>'
+            + '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;"><div style="font-weight:900; color:#1565c0; font-size:15px;">🧑‍✈️ '+_sx(d.name||'—')+'</div>'
             + '<button onclick="deleteDriverEntry(\''+d.uid+'\',\''+(d.name||'')+'\')" style="background:#ffebee; color:#c62828; border:none; border-radius:8px; padding:5px 10px; cursor:pointer; font-weight:bold; font-size:12px;">🗑️ حذف</button></div>'
-            + (d.phone?'<div style="font-size:12px; color:#555;">📞 '+d.phone+'</div>':'')
+            + (d.phone?'<div style="font-size:12px; color:#555;">📞 '+_sx(d.phone)+'</div>':'')
             + '<div style="font-size:12px; color:#555; margin-top:4px;">📧 <b>'+d.email+'</b></div>'
             + '<div style="font-size:12px; color:#555;">🔑 <b>'+d.password+'</b></div>'
             + '<div style="display:flex; gap:6px; margin-top:8px;">'
-            + '<button onclick="navigator.clipboard.writeText(\''+d.email+' | '+d.password+'\'); showAlert(\'تم النسخ\',\'بيانات الدخول تنسختلك\',\'📋\');" style="background:#eef5fb; color:#1A365D; border:none; border-radius:8px; padding:6px 10px; cursor:pointer; font-size:12px; font-weight:bold;">📋 نسخ</button>'
+            + '<button onclick="navigator.clipboard.writeText(\''+d.email+(d.password ? ' | ' + d.password : '') + '\'); showAlert(\'تم النسخ\',\'بيانات الدخول تنسختلك\',\'📋\');" style="background:#eef5fb; color:#1A365D; border:none; border-radius:8px; padding:6px 10px; cursor:pointer; font-size:12px; font-weight:bold;">📋 نسخ</button>'
             + '<button onclick="changeDriverPassword(\''+d.uid+'\')" style="background:#fff8e1; color:#b78103; border:none; border-radius:8px; padding:6px 10px; cursor:pointer; font-size:12px; font-weight:bold;">🔑 كلمة السرّ</button>'
             + '<button onclick="changeDriverEmail(\''+d.uid+'\')" style="background:#f3e5f5; color:#6a1b9a; border:none; border-radius:8px; padding:6px 10px; cursor:pointer; font-size:12px; font-weight:bold;">📧 تبديل الدخول</button>'
             + (waPhone?'<a href="https://wa.me/'+waPhone+'?text='+waMsg+'" target="_blank" style="background:#e8f5e9; color:#2e7d32; text-decoration:none; border-radius:8px; padding:6px 10px; font-size:12px; font-weight:bold;">💬 إرسال واتساب</a>':'')
@@ -6645,11 +6662,11 @@ function openParentsModal(){
         var kids = famChildren(pp.familyId);
         var kidNames = kids.map(function(k){ return k.name; }).join(' • ') || '—';
         return '<div style="background:#faf5fc; border:1px solid #e1bee7; border-radius:12px; padding:10px; margin-bottom:8px;">'
-            + '<div style="font-weight:900; color:#6a1b9a;">'+(pp.name||'ولي')+'</div>'
+            + '<div style="font-weight:900; color:#6a1b9a;">'+_sx(pp.name||'ولي')+'</div>'
             + '<div style="font-size:12px; color:#777; margin:3px 0;">👶 '+kidNames+'</div>'
-            + '<div style="font-size:12px; color:#555; direction:ltr; text-align:left;">'+pp.email+' — '+pp.password+'</div>'
+            + '<div style="font-size:12px; color:#555; direction:ltr; text-align:left;">'+pp.email+(pp.password ? ' — ' + pp.password : ' — 🔑 كلمة السرّ ما هيش مسجّلة هوني')+'</div>'
             + '<div style="display:flex; gap:6px; margin-top:8px; flex-wrap:wrap;">'
-            + '<button onclick="navigator.clipboard.writeText(\''+pp.email+' | '+pp.password+'\'); showAlert(\'تم النسخ\',\'بيانات الدخول تنسختلك\',\'📋\');" style="background:#f3e5f5; color:#6a1b9a; border:none; border-radius:8px; padding:6px 10px; cursor:pointer; font-size:12px; font-weight:bold;">📋 نسخ</button>'
+            + '<button onclick="navigator.clipboard.writeText(\''+pp.email+(pp.password ? ' | ' + pp.password : '') + '\'); showAlert(\'تم النسخ\',\'بيانات الدخول تنسختلك\',\'📋\');" style="background:#f3e5f5; color:#6a1b9a; border:none; border-radius:8px; padding:6px 10px; cursor:pointer; font-size:12px; font-weight:bold;">📋 نسخ</button>'
             + '<button onclick="changeParentPassword(\''+pp.uid+'\')" style="background:#fff8e1; color:#b78103; border:none; border-radius:8px; padding:6px 10px; cursor:pointer; font-size:12px; font-weight:bold;">🔑 كلمة السرّ</button>'
             + '<button onclick="changeParentEmail(\''+pp.uid+'\')" style="background:#e3f2fd; color:#1565c0; border:none; border-radius:8px; padding:6px 10px; cursor:pointer; font-size:12px; font-weight:bold;">📧 تبديل الدخول</button>'
             + (pp.phone ? '<a href="https://wa.me/216'+String(pp.phone).replace(/[^0-9]/g,'').slice(-8)+'?text='+encodeURIComponent('السلام. بيانات الدخول لتطبيقة الروضة:\nالدخول: '+pp.email+'\nكلمة السرّ: '+pp.password)+'" target="_blank" style="background:#25D366; color:#fff; border-radius:8px; padding:6px 10px; font-size:12px; font-weight:bold; text-decoration:none;">💬 إرسال</a>' : '')
@@ -6669,7 +6686,7 @@ function openParentsModal(){
     var missRows = missing.map(function(m){
         var resp = famResponsible(m.kids[0]);
         return '<div style="display:flex; justify-content:space-between; align-items:center; background:#fffdf5; border:1px dashed #ffd54f; border-radius:10px; padding:8px; margin-bottom:6px;">'
-            + '<div style="font-size:13px;"><b>'+(resp.name||'ولي')+'</b><div style="font-size:11px; color:#888;">'+m.kids.map(function(k){return k.name;}).join(' • ')+'</div></div>'
+            + '<div style="font-size:13px;"><b>'+_sx(resp.name||'ولي')+'</b><div style="font-size:11px; color:#888;">'+m.kids.map(function(k){return k.name;}).join(' • ')+'</div></div>'
             + '<button onclick="createParentAccount(\''+m.key+'\')" style="background:#6a1b9a; color:#fff; border:none; border-radius:8px; padding:6px 10px; cursor:pointer; font-size:12px; font-weight:bold;">➕ إنشاء</button>'
             + '</div>';
     }).join('');
@@ -6959,8 +6976,8 @@ function parentNewsHTML(){
         var today = (n.date === iso);
         return '<div style="background:'+(today?'linear-gradient(135deg,#fff3e0,#ffe0b2)':'#fff')+'; border:'+(today?'2px solid #ffb74d':'none')+'; border-radius:16px; padding:14px; margin-bottom:12px; box-shadow:0 3px 14px rgba(211,30,117,.07);">'
             + (today ? '<div style="display:inline-block; background:#e65100; color:#fff; font-size:10px; font-weight:900; padding:3px 10px; border-radius:10px; margin-bottom:6px;">اليوم</div>' : '')
-            + '<div style="font-weight:900; color:'+(today?'#e65100':'#D31E75')+'; font-size:15px;">'+n.title+'</div>'
-            + (n.text ? '<div style="color:#555; font-size:13px; margin-top:6px; line-height:1.7;">'+n.text+'</div>' : '')
+            + '<div style="font-weight:900; color:'+(today?'#e65100':'#D31E75')+'; font-size:15px;">'+_sx(n.title)+'</div>'
+            + (n.text ? '<div style="color:#555; font-size:13px; margin-top:6px; line-height:1.7;">'+_sx(n.text)+'</div>' : '')
             + '<div style="color:#aaa; font-size:11px; margin-top:8px;">📅 '+n.date+'</div>'
             + '</div>';
     }).join('');
@@ -6990,7 +7007,7 @@ function parentActsHTML(s){
             return '<div style="background:#fff; border-radius:16px; padding:14px; margin-bottom:12px; box-shadow:0 3px 14px rgba(211,30,117,.07);">'
                 + '<div style="display:flex; align-items:center; gap:12px;">' + photo
                 + '<div style="flex:1; min-width:0;">'
-                + '<div style="font-weight:900; color:#D31E75; font-size:15px;">🎭 '+c.name+'</div>'
+                + '<div style="font-weight:900; color:#D31E75; font-size:15px;">🎭 '+_sx(c.name)+'</div>'
                 + (c.coach ? '<div style="font-size:12px; color:#666; margin-top:2px;">🧑‍🏫 المدرب: <b>'+c.coach+'</b></div>' : '')
                 + '</div></div>'
                 + pRow('الحصة', (c.day||'') + (c.time ? ' — ' + c.time : ''))
@@ -7207,7 +7224,7 @@ function renderMealOrders(){
         }
         return '<div style="background:' + st.bg + '; border:1px solid #eee; border-radius:12px; padding:12px; margin-bottom:8px;">'
             + '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">'
-            + '<div><b style="color:#1A365D;">' + (x.o.childName || '') + '</b>'
+            + '<div><b style="color:#1A365D;">' + _sx(x.o.childName || '') + '</b>'
             + '<div style="font-size:12px; color:#666; margin-top:2px;">' + (MEAL_LABELS[x.key] || x.key) + ' — 📅 ' + x.iso + '</div>' + late + '</div>'
             + '<div style="text-align:left;"><div style="font-weight:900; color:' + st.c + '; font-size:13px;">' + st.t + '</div>'
             + '<div style="font-size:13px; font-weight:900; color:#b78103;">' + (parseFloat(x.o.price)||0) + ' د.ت</div></div>'
@@ -7305,7 +7322,7 @@ function renderMealsFinance(monthKey, monthLabel){
     var rows = Object.keys(per).sort(function(a,b){ return per[a].name.localeCompare(per[b].name,'ar'); }).map(function(cid){
         var x = per[cid];
         return '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 0; border-bottom:1px dashed #ffe082; flex-wrap:wrap;">'
-            + '<span style="font-size:13px; font-weight:900; color:#1A365D;">' + x.name + ' <span style="color:#aaa; font-weight:400; font-size:11px;">(' + x.n + ' وجبة)</span></span>'
+            + '<span style="font-size:13px; font-weight:900; color:#1A365D;">' + _sx(x.name) + ' <span style="color:#aaa; font-weight:400; font-size:11px;">(' + x.n + ' وجبة)</span></span>'
             + '<span style="display:flex; align-items:center; gap:8px;">'
             + '<b style="color:' + (x.rem>0?'#c62828':'#2e7d32') + '; font-size:13px;">' + (x.rem>0 ? ('متبقّي ' + x.rem + ' د.ت') : 'خالص ✅') + '</b>'
             + (x.rem>0 ? '<button onclick="settleChildMeals(\'' + monthKey + '\',\'' + cid + '\')" style="background:#2e7d32; color:#fff; border:none; border-radius:8px; padding:6px 12px; font-weight:900; font-family:Cairo; cursor:pointer; font-size:12px;">💰 خلّص</button>' : '')
@@ -7502,7 +7519,7 @@ function pMealZoom(day, key){
         title: (MEAL_LABELS[key] || key) + ' — ' + day,
         icon: '🍽️',
         message: '<img src="' + m.photo + '" style="width:100%; border-radius:16px; display:block; margin-bottom:10px;">'
-               + (m.text ? '<div style="font-weight:900; color:#333; font-size:15px;">' + m.text + '</div>' : ''),
+               + (m.text ? '<div style="font-weight:900; color:#333; font-size:15px;">' + _sx(m.text) + '</div>' : ''),
         buttons: [{ text:'غلق', bg:'#f4f4f4', color:'#666' }]
     });
 }
@@ -7720,7 +7737,7 @@ function renderParentApp(){
         + '<img src="'+logo+'" style="width:52px; height:52px; border-radius:14px; background:#fff; object-fit:cover;">'
         + '<div style="flex:1; min-width:0;">'
         + '<div style="font-weight:900; font-size:16px;">Les Petits Anges</div>'
-        + '<div style="font-size:12px; opacity:.9;">👤 '+(info.name||'ولي الأمر')+'</div>'
+        + '<div style="font-size:12px; opacity:.9;">👤 '+_sx(info.name||'ولي الأمر')+'</div>'
         + '</div>'
         + '<button onclick="parentLogout()" style="background:rgba(255,255,255,.2); color:#fff; border:1px solid rgba(255,255,255,.5); border-radius:10px; padding:7px 10px; font-family:Cairo; font-weight:900; font-size:12px; cursor:pointer;">🚪 خروج</button>'
         + '</div>'
@@ -7735,7 +7752,7 @@ function renderParentApp(){
             + '<img src="'+logo+'" style="width:110px; height:110px; border-radius:28px; box-shadow:0 8px 26px rgba(211,30,117,.22);">'
             + '<div style="font-size:26px; margin-top:16px;">'+g.icon+'</div>'
             + '<div style="font-weight:900; color:#D31E75; font-size:20px; margin-top:6px;">'+g.txt+'</div>'
-            + '<div style="font-weight:900; color:#a3175b; font-size:16px; margin-top:4px;">'+(info.name||'ولي الأمر')+' 👋</div>'
+            + '<div style="font-weight:900; color:#a3175b; font-size:16px; margin-top:4px;">'+_sx(info.name||'ولي الأمر')+' 👋</div>'
             + '<div style="color:#9c8791; font-size:13px; margin-top:10px;">مرحباً بيك في فضاء أولياء<br><b style="color:#D31E75;">Les Petits Anges</b></div>'
             + '<div style="width:38px; height:38px; margin:22px auto 0; border:4px solid #f3d7e4; border-top-color:#D31E75; border-radius:50%; animation: ptSpin 1s linear infinite;"></div>'
             + '<div style="color:#bba9b3; font-size:12px; margin-top:12px;">⏳ جاري تحميل بيانات طفلك... ثنية برك</div>'
@@ -7772,9 +7789,9 @@ function renderParentApp(){
             : '<div style="width:96px; height:96px; border-radius:50%; background:#f3d7e4; display:flex; align-items:center; justify-content:center; font-size:44px; border:4px solid #fff; margin:0 auto;">👶</div>';
         var g2 = pGreet();
         var hero = '<div style="text-align:center; padding:14px 14px 10px;">'
-            + '<div style="color:#a3175b; font-size:13px; font-weight:900; margin-bottom:10px;">'+g2.icon+' '+g2.txt+'، '+(info.name||'ولي الأمر')+'</div>'
+            + '<div style="color:#a3175b; font-size:13px; font-weight:900; margin-bottom:10px;">'+g2.icon+' '+g2.txt+'، '+_sx(info.name||'ولي الأمر')+'</div>'
             +photo
-            + '<div style="font-weight:900; font-size:19px; color:#D31E75; margin-top:8px;">'+(s.name||'')+'</div>'
+            + '<div style="font-weight:900; font-size:19px; color:#D31E75; margin-top:8px;">'+_sx(s.name||'')+'</div>'
             + '<div style="font-size:13px; color:#888;">'+((s.life&&s.life.cls)||'—')+'</div></div>';
         var mealsOn = ['breakfast','morning','evening'].filter(function(k){ return me[k] && me[k].on; }).length;
         var _due = parentNextDue(s);
@@ -7966,13 +7983,13 @@ function driverChildCard(s){
     var contacts = driverContacts(s).map(function(c){
         var ph = (c.phone||'').replace(/\s/g,'');
         return '<div style="display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-top:1px dashed #eee;">'
-          + '<span style="font-size:13px;">👤 '+c.name+' <span style="color:#888;">('+c.role+')</span></span>'
-          + '<a href="tel:'+ph+'" style="background:#e8f5e9; color:#2e7d32; text-decoration:none; padding:5px 12px; border-radius:8px; font-weight:bold; font-size:13px;">📞 '+c.phone+'</a></div>';
+          + '<span style="font-size:13px;">👤 '+_sx(c.name)+' <span style="color:#888;">('+c.role+')</span></span>'
+          + '<a href="tel:'+ph+'" style="background:#e8f5e9; color:#2e7d32; text-decoration:none; padding:5px 12px; border-radius:8px; font-weight:bold; font-size:13px;">📞 '+_sx(c.phone)+'</a></div>';
     }).join('');
-    var go = showGo ? '<div style="background:#fff8e1; border-radius:8px; padding:8px; margin-top:6px;"><b style="color:#b78103;">🚗 ذهاب</b>'+(t.depart?' — ⏰ '+t.depart:'')+'<div style="font-size:13px; color:#555; margin-top:3px;">📍 '+(t.departAddr||'—')+'</div></div>' : '';
-    var back = showBack ? '<div style="background:#e3f2fd; border-radius:8px; padding:8px; margin-top:6px;"><b style="color:#1565c0;">🏠 إياب</b>'+(t.ret?' — ⏰ '+t.ret:'')+'<div style="font-size:13px; color:#555; margin-top:3px;">📍 '+(t.returnAddr||'—')+'</div></div>' : '';
+    var go = showGo ? '<div style="background:#fff8e1; border-radius:8px; padding:8px; margin-top:6px;"><b style="color:#b78103;">🚗 ذهاب</b>'+(t.depart?' — ⏰ '+t.depart:'')+'<div style="font-size:13px; color:#555; margin-top:3px;">📍 '+_sx(t.departAddr||'—')+'</div></div>' : '';
+    var back = showBack ? '<div style="background:#e3f2fd; border-radius:8px; padding:8px; margin-top:6px;"><b style="color:#1565c0;">🏠 إياب</b>'+(t.ret?' — ⏰ '+t.ret:'')+'<div style="font-size:13px; color:#555; margin-top:3px;">📍 '+_sx(t.returnAddr||'—')+'</div></div>' : '';
     return '<div style="background:#fff; border-radius:14px; padding:14px; margin-bottom:12px; box-shadow:0 3px 8px rgba(0,0,0,.06); border:2px solid #e3f2fd;">'
-        + '<div style="font-weight:900; font-size:16px; color:#1A365D;">🧒 '+s.name+'</div>'+go+back
+        + '<div style="font-weight:900; font-size:16px; color:#1A365D;">🧒 '+_sx(s.name)+'</div>'+go+back
         + (contacts?'<div style="margin-top:8px;">'+contacts+'</div>':'')
         + driverStepBtns(s) + '</div>';
 }
@@ -8067,7 +8084,7 @@ function driverShowWeek(weekKey){
     var head = '<tr><th style="padding:8px; border:1px solid #ddd; background:#1565c0; color:#fff;">الطفل</th>'+WT_DAYS.map(function(d){return '<th style="padding:8px; border:1px solid #ddd; background:#1565c0; color:#fff; font-size:12px;">'+d+'</th>';}).join('')+'</tr>';
     var rows = kids.map(function(s){
         var cells = WT_DAYS.map(function(d){ return '<td style="padding:7px; border:1px solid #ddd; text-align:center; font-size:15px;">'+((plan[s.id]&&plan[s.id][d])?'✅':'')+'</td>'; }).join('');
-        return '<tr><td style="padding:7px; border:1px solid #ddd; font-weight:bold; font-size:13px;">'+s.name+'</td>'+cells+'</tr>';
+        return '<tr><td style="padding:7px; border:1px solid #ddd; font-weight:bold; font-size:13px;">'+_sx(s.name)+'</td>'+cells+'</tr>';
     }).join('');
     box.innerHTML = '<div style="background:#fff; border-radius:14px; padding:14px; margin-top:12px; box-shadow:0 3px 8px rgba(0,0,0,.06); overflow-x:auto;">'
         + '<div style="font-weight:900; color:#1A365D; margin-bottom:10px;">📅 برنامج الأسبوع</div>'
@@ -8118,7 +8135,7 @@ function openNotifPanel(){
         if(x.type === 'meal'){
             return '<div style="background:#fffbf0; border:1px solid #ffe082; border-radius:10px; padding:10px; margin-bottom:8px;">'
                 + '<div style="display:flex; justify-content:space-between; align-items:center;">'
-                + '<div style="font-size:14px; color:#b78103;">🍽️ <b>'+x.childName+'</b> — '+((MEAL_LABELS&&MEAL_LABELS[x.key])||x.key)+'</div>'
+                + '<div style="font-size:14px; color:#b78103;">🍽️ <b>'+_sx(x.childName)+'</b> — '+((MEAL_LABELS&&MEAL_LABELS[x.key])||x.key)+'</div>'
                 + '<span style="font-size:12px; color:#888;">'+x.time+'</span></div>'
                 + '<div style="font-size:12px; color:#666; margin-top:3px;">📅 '+x.iso+' — <b style="color:#b78103;">'+x.price+' د.ت</b></div>'
                 + '<div style="display:flex; gap:6px; margin-top:8px;">'
@@ -8130,7 +8147,7 @@ function openNotifPanel(){
         if(!x.step && !x.body && !x.title) return '';
         return '<div style="background:#f8fbff; border:1px solid #e3f2fd; border-radius:10px; padding:10px; margin-bottom:8px;">'
             + '<div style="display:flex; justify-content:space-between; align-items:center;">'
-            + '<div style="font-size:14px; color:#1A365D;">'+info.icon+' <b>'+x.childName+'</b> — '+info.txt+'</div>'
+            + '<div style="font-size:14px; color:#1A365D;">'+info.icon+' <b>'+_sx(x.childName)+'</b> — '+info.txt+'</div>'
             + '<span style="font-size:12px; color:#888;">'+x.time+'</span></div>'
             + '<button onclick="ackNotif(\''+x.childId+'\',\''+x.step+'\')" style="margin-top:8px; background:#e8f5e9; color:#2e7d32; border:none; border-radius:8px; padding:6px 14px; font-weight:bold; font-family:Cairo; cursor:pointer; font-size:13px;">✔️ علمت</button>'
             + '</div>';
@@ -8180,7 +8197,7 @@ function renderWeekTransBody(weekKey){
     WT_DAYS.forEach(d => { h += `<th style="padding:6px; border-bottom:2px solid #eee; color:#D31E75;">${d}</th>`; });
     h += '</tr></thead><tbody>';
     kids.forEach(s => {
-        h += `<tr><td style="padding:6px; border-bottom:1px solid #f0f0f0; font-weight:bold;">${s.name}</td>`;
+        h += `<tr><td style="padding:6px; border-bottom:1px solid #f0f0f0; font-weight:bold;">${_sx(s.name)}</td>`;
         WT_DAYS.forEach(d => {
             let ck = (saved[s.id] && saved[s.id][d]) ? 'checked' : '';
             h += `<td style="padding:6px; text-align:center; border-bottom:1px solid #f0f0f0;"><input type="checkbox" class="wt-check" data-kid="${s.id}" data-day="${d}" ${ck} style="width:18px; height:18px; cursor:pointer;"></td>`;
@@ -8251,7 +8268,7 @@ function printWeeklyTransport(weekKey){
     let saved = (settings.weeklyTransport && settings.weeklyTransport[weekKey]) || {};
     let rows = kids.map(s => {
         let cells = WT_DAYS.map(d => `<td style="border:1px solid #ccc; text-align:center; padding:7px; font-size:16px;">${(saved[s.id] && saved[s.id][d]) ? '✅' : ''}</td>`).join('');
-        return `<tr><td style="border:1px solid #ccc; padding:7px; font-weight:bold;">${s.name}</td>${cells}</tr>`;
+        return `<tr><td style="border:1px solid #ccc; padding:7px; font-weight:bold;">${_sx(s.name)}</td>${cells}</tr>`;
     }).join('');
     let w = window.open('', '_blank');
     w.document.write(`<html dir="rtl"><head><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet"><style>@page{size:A4 landscape; margin:10mm;} body{font-family:Cairo;} table{width:100%; border-collapse:collapse;} th{background:#D31E75; color:#fff; padding:9px; border:1px solid #ccc;}</style></head><body>
@@ -8329,7 +8346,7 @@ function renderClassesInSettings() {
             box.innerHTML += `
                 <div style="display: flex; justify-content: space-between; align-items: center; background: #fdfdfd; padding: 12px; margin-bottom: 10px; border-radius: 10px; border: 2px solid #eef5fb; border-right: 4px solid var(--secondary-color); flex-wrap:wrap; gap:10px;">
                     <div style="flex:1; min-width:150px;">
-                        <span style="font-weight:900; color:var(--primary-color);">${c.name}</span><br>
+                        <span style="font-weight:900; color:var(--primary-color);">${_sx(c.name)}</span><br>
                         <span style="font-size:13px; color:#666;">الانسة: ${c.teacher}</span>
                     </div>
                     <select onchange="setClassAgeTier(${c.id}, this.value)" style="margin:0; width:auto; padding:8px; border-radius:10px; font-size:13px; background:#fff;">
@@ -8520,7 +8537,7 @@ function adminLogout(){
         var m = (mealMenu[day] && mealMenu[day][key]) || {};
         if(!m.photo) return;
         pModal({ title:(MEAL_LABELS[key]||key) + ' — ' + day, icon:'🍽️',
-            message:'<img src="' + m.photo + '" style="width:100%; border-radius:16px; display:block; margin-bottom:10px;">' + (m.text ? '<div style="font-weight:900; color:#333; font-size:15px;">' + m.text + '</div>' : ''),
+            message:'<img src="' + m.photo + '" style="width:100%; border-radius:16px; display:block; margin-bottom:10px;">' + (m.text ? '<div style="font-weight:900; color:#333; font-size:15px;">' + _sx(m.text) + '</div>' : ''),
             buttons:[{ text:'غلق', bg:'#f4f4f4', color:'#666' }] });
     }
     window._pmZoom = mZoom;
@@ -8618,7 +8635,7 @@ function adminLogout(){
                     + '</div>';
                 var b = MEAL_KEYS.map(function(k){
                     var menu = (mealMenu[d2] || {})[k] || {};
-                    var desc = menu.text ? '<div style="font-size:10px; color:#999; margin-top:2px;">' + menu.text + '</div>' : '';
+                    var desc = menu.text ? '<div style="font-size:10px; color:#999; margin-top:2px;">' + _sx(menu.text) + '</div>' : '';
                     var ord = getMealOrder(op.i, s.id, k);
                     if(ord){
                         var st = stat(op.i, ord);
@@ -8910,19 +8927,19 @@ function adminLogout(){
         var old = document.getElementById('driversModal'); if(old) old.remove();
         var rows = (driversList || []).slice().sort(function(a,b){ return (a.name||'').localeCompare(b.name||'','ar'); }).map(function(d){
             var wp = String(d.phone||'').replace(/[^0-9]/g,''); if(wp.length === 8) wp = '216' + wp;
-            var wm = encodeURIComponent('مرحبا ' + (d.name||'') + ' 👋\nبيانات الدخول لتطبيق النقل:\n📧 ' + d.email + '\n🔑 ' + d.password + '\nhttps://ptit-ange-admin.web.app');
+            var wm = encodeURIComponent('مرحبا ' + (d.name||'') + ' 👋\nبيانات الدخول لتطبيق النقل:\n📧 ' + d.email + '' + (d.password ? '\n🔑 ' + d.password : '') + '\nhttps://ptit-ange-admin.web.app');
             var pay = d.payMode ? (PAY_LBL[d.payMode] + (d.payMode === 'fixed' ? ' — ' + (d.salary||0) + ' د.ت/شهر' : (d.payMode === 'child' ? ' — ' + (d.ratePerChild||0) + ' د.ت/طفل' : ' — ' + (d.ratePerDay||0) + ' د.ت/يوم'))) : '';
             return '<div style="border:2px solid #e3f2fd; border-radius:14px; padding:12px; margin-bottom:10px; background:#f8fbff;">'
-                + '<div style="font-weight:900; color:#1565c0; font-size:16px;">🧑‍✈️ ' + (d.name||'—') + '</div>'
-                + (d.phone ? '<div style="font-size:12px; color:#555; margin-top:4px;">📞 ' + d.phone + '</div>' : '')
-                + (d.address ? '<div style="font-size:12px; color:#555;">📍 ' + d.address + '</div>' : '')
+                + '<div style="font-weight:900; color:#1565c0; font-size:16px;">🧑‍✈️ ' + _sx(d.name||'—') + '</div>'
+                + (d.phone ? '<div style="font-size:12px; color:#555; margin-top:4px;">📞 ' + _sx(d.phone) + '</div>' : '')
+                + (d.address ? '<div style="font-size:12px; color:#555;">📍 ' + _sx(d.address) + '</div>' : '')
                 + (d.cin ? '<div style="font-size:12px; color:#555;">🪪 ب.ت.و ' + d.cin + (d.cinDate ? ' — صادرة في ' + d.cinDate : '') + '</div>' : '')
                 + (d.license ? '<div style="font-size:12px; color:#555;">🚗 رخصة السياقة: ' + d.license + '</div>' : '')
                 + (pay ? '<div style="font-size:12px; color:#2e7d32; font-weight:900; margin-top:4px;">💰 ' + pay + '</div>' : '')
-                + '<div style="background:#fff; border-radius:8px; padding:6px 8px; margin-top:8px; font-size:12px; color:#555; direction:ltr; text-align:left;">' + d.email + ' — ' + d.password + '</div>'
+                + '<div style="background:#fff; border-radius:8px; padding:6px 8px; margin-top:8px; font-size:12px; color:#555; direction:ltr; text-align:left;">' + d.email + (d.password ? ' — ' + d.password : ' — 🔑 كلمة السرّ ما هيش مسجّلة هوني') + '</div>'
                 + '<div style="display:flex; gap:6px; margin-top:8px; flex-wrap:wrap;">'
                 + '<button onclick="editDriverInfo(\'' + d.uid + '\')" style="background:#e8f5e9; color:#2e7d32; border:none; border-radius:8px; padding:6px 10px; cursor:pointer; font-size:12px; font-weight:bold;">✏️ تحيين البيانات</button>'
-                + '<button onclick="navigator.clipboard.writeText(\'' + d.email + ' | ' + d.password + '\'); showAlert(\'تم النسخ\',\'بيانات الدخول تنسختلك\',\'📋\');" style="background:#eef5fb; color:#1A365D; border:none; border-radius:8px; padding:6px 10px; cursor:pointer; font-size:12px; font-weight:bold;">📋 نسخ</button>'
+                + '<button onclick="navigator.clipboard.writeText(\'' + d.email + (d.password ? ' | ' + d.password : '') + '\'); showAlert(\'تم النسخ\',\'بيانات الدخول تنسختلك\',\'📋\');" style="background:#eef5fb; color:#1A365D; border:none; border-radius:8px; padding:6px 10px; cursor:pointer; font-size:12px; font-weight:bold;">📋 نسخ</button>'
                 + '<button onclick="changeDriverPassword(\'' + d.uid + '\')" style="background:#fff8e1; color:#b78103; border:none; border-radius:8px; padding:6px 10px; cursor:pointer; font-size:12px; font-weight:bold;">🔑 كلمة السرّ</button>'
                 + '<button onclick="changeDriverEmail(\'' + d.uid + '\')" style="background:#f3e5f5; color:#6a1b9a; border:none; border-radius:8px; padding:6px 10px; cursor:pointer; font-size:12px; font-weight:bold;">📧 الدخول</button>'
                 + (wp ? '<a href="https://wa.me/' + wp + '?text=' + wm + '" target="_blank" style="background:#e8f5e9; color:#2e7d32; text-decoration:none; border-radius:8px; padding:6px 10px; font-size:12px; font-weight:bold;">💬 واتساب</a>' : '')
@@ -9129,7 +9146,7 @@ function adminLogout(){
         var head = d
             ? '<div style="background:#fff; border-radius:12px; padding:12px; margin-bottom:12px;">'
                 + '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">'
-                + '<div><div style="font-weight:900; color:#1565c0; font-size:15px;">🧑‍✈️ ' + (d.name||'') + '</div>'
+                + '<div><div style="font-weight:900; color:#1565c0; font-size:15px;">🧑‍✈️ ' + _sx(d.name||'') + '</div>'
                 + '<div style="font-size:12px; color:#666; margin-top:3px;">' + (LBL[mode]||'') + ' — <b>' + calc + '</b></div></div>'
                 + '<button onclick="editDriverInfo(\'' + d.uid + '\')" style="background:#e8f5e9; color:#2e7d32; border:none; border-radius:8px; padding:8px 12px; font-weight:900; font-family:Cairo; cursor:pointer; font-size:12px;">✏️ بدّل طريقة الخلاص</button>'
                 + '</div></div>'
@@ -9230,7 +9247,7 @@ function adminLogout(){
             tRev += fee; tCost += cost;
             var prof = fee - cost;
             return '<tr>'
-                + '<td style="padding:6px; border:1px solid #ddd; font-size:13px; font-weight:bold;">' + s.name + '</td>'
+                + '<td style="padding:6px; border:1px solid #ddd; font-size:13px; font-weight:bold;">' + _sx(s.name) + '</td>'
                 + '<td style="padding:6px; border:1px solid #ddd; text-align:center; font-size:13px;">' + wd + '</td>'
                 + '<td style="padding:6px; border:1px solid #ddd; text-align:center; font-size:13px;">' + md + '</td>'
                 + '<td style="padding:6px; border:1px solid #ddd; text-align:center; font-size:13px; color:#2e7d32;">' + fee + '</td>'
@@ -9300,10 +9317,10 @@ function adminLogout(){
         var old = document.getElementById('tvModal'); if(old) old.remove();
         var rows = (tvList||[]).map(function(t){
             return '<div style="border:2px solid #ede7f6; background:#faf8ff; border-radius:14px; padding:12px; margin-bottom:10px;">'
-                + '<div style="font-weight:900; color:#4527a0; font-size:15px;">📺 ' + (t.name||'شاشة') + '</div>'
-                + '<div style="background:#fff; border-radius:8px; padding:6px 8px; margin-top:8px; font-size:12px; color:#555; direction:ltr; text-align:left;">' + t.email + ' — ' + t.password + '</div>'
+                + '<div style="font-weight:900; color:#4527a0; font-size:15px;">📺 ' + _sx(t.name||'شاشة') + '</div>'
+                + '<div style="background:#fff; border-radius:8px; padding:6px 8px; margin-top:8px; font-size:12px; color:#555; direction:ltr; text-align:left;">' + t.email + (t.password ? ' — ' + t.password : ' — 🔑 كلمة السرّ ما هيش مسجّلة هوني') + '</div>'
                 + '<div style="display:flex; gap:6px; margin-top:8px; flex-wrap:wrap;">'
-                + '<button onclick="navigator.clipboard.writeText(\'' + t.email + ' | ' + t.password + '\'); showAlert(\'تم النسخ\',\'بيانات الدخول تنسختلك\',\'📋\');" style="background:#ede7f6; color:#4527a0; border:none; border-radius:8px; padding:6px 10px; cursor:pointer; font-size:12px; font-weight:bold;">📋 نسخ</button>'
+                + '<button onclick="navigator.clipboard.writeText(\'' + t.email + (t.password ? ' | ' + t.password : '') + '\'); showAlert(\'تم النسخ\',\'بيانات الدخول تنسختلك\',\'📋\');" style="background:#ede7f6; color:#4527a0; border:none; border-radius:8px; padding:6px 10px; cursor:pointer; font-size:12px; font-weight:bold;">📋 نسخ</button>'
                 + '<button onclick="deleteTvEntry(\'' + t.uid + '\',\'' + (t.name||'') + '\')" style="background:#ffebee; color:#c62828; border:none; border-radius:8px; padding:6px 10px; cursor:pointer; font-size:12px; font-weight:bold;">🗑️</button>'
                 + '</div></div>';
         }).join('') || '<p style="text-align:center; color:#888; padding:15px;">ما فماش شاشات. زيد وحدة.</p>';
@@ -9720,7 +9737,7 @@ function adminLogout(){
         var tomo = '';
         if(nxAny){
             tomo = '<div style="margin-top:2vh;">'
-                + '<div style="text-align:center; margin-bottom:1vh;"><span style="background:rgba(255,179,0,.22); color:#FFD54F; padding:.6vh 2vh; border-radius:3vh; font-size:1.9vh; font-weight:900;">🌅 وجبات ' + nx.label + ' (' + nx.name + ')</span></div>'
+                + '<div style="text-align:center; margin-bottom:1vh;"><span style="background:rgba(255,179,0,.22); color:#FFD54F; padding:.6vh 2vh; border-radius:3vh; font-size:1.9vh; font-weight:900;">🌅 وجبات ' + nx.label + ' (' + _sx(nx.name) + ')</span></div>'
                 + '<div style="display:flex; gap:1.2vh; align-items:stretch; opacity:.92;">'
                 + KEYS.map(function(k){ return card(k, nm[k], false); }).join('') + '</div></div>';
         }
@@ -9846,7 +9863,7 @@ function adminLogout(){
         var nx = nextSchoolDay(), nm = nx ? (menu[nx.name] || {}) : {};
         var nxAny = nx && KEYS.some(function(k){ var x = nm[k]; return x && (x.text || x.photo); });
         var tomo = nxAny ? ('<div style="margin-top:1.8vh;">'
-            + '<div class="tvTitle" style="text-align:center; margin-bottom:1vh;"><span style="background:rgba(255,179,0,.22); color:#FFD54F; padding:.6vh 2vh; border-radius:3vh; font-size:1.9vh; font-weight:900;">🌅 وجبات ' + nx.label + ' (' + nx.name + ')</span></div>'
+            + '<div class="tvTitle" style="text-align:center; margin-bottom:1vh;"><span style="background:rgba(255,179,0,.22); color:#FFD54F; padding:.6vh 2vh; border-radius:3vh; font-size:1.9vh; font-weight:900;">🌅 وجبات ' + nx.label + ' (' + _sx(nx.name) + ')</span></div>'
             + '<div style="display:flex; gap:1.2vh; align-items:stretch; opacity:.9;">'
             + KEYS.map(function(k,i){ return card(k, nm[k], false, i+3); }).join('') + '</div></div>') : '';
         var tip = '<div class="tvTip" style="margin-top:1.8vh; text-align:center; border-radius:1.8vh; padding:1.3vh 2vh; font-size:1.95vh; font-weight:900;">'
@@ -9900,7 +9917,7 @@ function adminLogout(){
         return '<div class="tvSlide" style="animation-delay:' + (i*0.18) + 's; display:flex; align-items:center; gap:2.4vh; background:rgba(255,255,255,.11); border-radius:2.4vh; padding:2vh 2.6vh; margin-bottom:1.6vh; backdrop-filter:blur(4px);">'
             + coachImg(c, true)
             + '<div style="flex:1; min-width:0;">'
-            + '<div style="font-size:4vh; font-weight:900; line-height:1.2;">🎭 ' + (c.name||'') + '</div>'
+            + '<div style="font-size:4vh; font-weight:900; line-height:1.2;">🎭 ' + _sx(c.name||'') + '</div>'
             + (c.coach ? '<div style="font-size:2.2vh; opacity:.85; margin-top:.7vh;">🧑‍🏫 المدرّب: <b style="color:#FFD54F;">' + c.coach + '</b></div>' : '')
             + '</div>'
             + (c.time ? '<div style="text-align:center; background:rgba(255,213,79,.18); border-radius:2vh; padding:1.4vh 2.4vh;">'
@@ -9912,7 +9929,7 @@ function adminLogout(){
         return '<div class="tvSlide" style="animation-delay:' + (0.5 + i*0.09) + 's; flex:1; min-width:0; display:flex; align-items:center; gap:1.2vh; background:rgba(255,255,255,.08); border-radius:1.6vh; padding:1.1vh 1.4vh;">'
             + coachImg(c, false)
             + '<div style="flex:1; min-width:0;">'
-            + '<div style="font-size:1.9vh; font-weight:900; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">' + (c.name||'') + '</div>'
+            + '<div style="font-size:1.9vh; font-weight:900; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">' + _sx(c.name||'') + '</div>'
             + '<div style="font-size:1.5vh; opacity:.75;">' + (c.day||'—') + (c.time ? ' • ' + c.time : '') + '</div>'
             + '</div></div>';
     }
@@ -10147,7 +10164,7 @@ function adminLogout(){
         d.style.cssText = 'margin:0 3vw 1.4vh; background:' + bg + '; border-radius:2vh; padding:1.4vh 2.4vh; display:flex; align-items:center; gap:2vh; box-shadow:0 1vh 3vh rgba(0,0,0,.3);';
         d.innerHTML = '<span style="font-size:4.4vh;" class="tvBlink">' + ev.icon + '</span>'
             + '<div style="flex:1; min-width:0;">'
-            + '<div style="font-size:2.9vh; font-weight:900;">' + ev.name + '</div>'
+            + '<div style="font-size:2.9vh; font-weight:900;">' + _sx(ev.name) + '</div>'
             + '<div style="font-size:1.9vh; opacity:.92;">' + fmt(ev.date) + (ev.by ? ' — ' + ev.by : '') + '</div></div>'
             + '<span style="background:rgba(255,255,255,.22); border-radius:2vh; padding:1vh 2.2vh; font-size:2.4vh; font-weight:900; white-space:nowrap;">' + whenTxt(ev.n) + '</span>';
         body.parentNode.insertBefore(d, body);
@@ -10440,7 +10457,7 @@ function adminLogout(){
             var a = ageOn(s);
             return '<div class="bdPop" style="animation-delay:' + (i*0.18) + 's; text-align:center; flex:1; min-width:0;">'
                 + '<div class="bdFloat" style="display:inline-block;">' + pic(s, big.length > 1 ? '20vh' : '28vh') + '</div>'
-                + '<div style="font-size:' + (big.length > 1 ? '3.2vh' : '4.6vh') + '; font-weight:900; margin-top:1.4vh;">' + (s.name||'') + '</div>'
+                + '<div style="font-size:' + (big.length > 1 ? '3.2vh' : '4.6vh') + '; font-weight:900; margin-top:1.4vh;">' + _sx(s.name||'') + '</div>'
                 + (a ? '<div style="display:inline-block; margin-top:1vh; background:#FFD54F; color:#1A365D; border-radius:2vh; padding:.8vh 2.2vh; font-size:2.2vh; font-weight:900;">🎂 ' + a + ' سنوات</div>' : '')
                 + '</div>';
         }).join('');
@@ -10451,7 +10468,7 @@ function adminLogout(){
             + soon.slice(0,5).map(function(x, i){
                 return '<div class="bdPop" style="animation-delay:' + (0.6 + i*0.08) + 's; display:flex; align-items:center; gap:1vh; background:rgba(255,255,255,.10); border-radius:1.6vh; padding:.9vh 1.4vh;">'
                     + pic(x.s, '6vh')
-                    + '<div><div style="font-size:1.9vh; font-weight:900;">' + (x.s.name||'') + '</div>'
+                    + '<div><div style="font-size:1.9vh; font-weight:900;">' + _sx(x.s.name||'') + '</div>'
                     + '<div style="font-size:1.5vh; opacity:.75;">' + (x.n === 1 ? 'غدوة' : 'باقي ' + x.n + ' أيام') + '</div></div></div>';
               }).join('')
             + '</div></div>') : '';
@@ -10633,7 +10650,7 @@ function adminLogout(){
             + pic
             + '<div style="flex:1; min-width:0;">'
             + '<div style="font-size:15px; font-weight:900; line-height:1.5;"><span class="pbCake">🎂</span> نحتفل اليوم بعيد ميلاد الملاك الصغير</div>'
-            + '<div style="font-size:20px; font-weight:900; color:#FFD54F; margin-top:3px;">' + (s.name || '') + '</div>'
+            + '<div style="font-size:20px; font-weight:900; color:#FFD54F; margin-top:3px;">' + _sx(s.name || '') + '</div>'
             + (a ? '<div style="display:inline-block; margin-top:6px; background:rgba(255,255,255,.22); border-radius:14px; padding:4px 12px; font-size:13px; font-weight:900;">🎉 ' + a + ' سنوات</div>' : '')
             + '</div></div>'
             + '<div style="position:relative; z-index:2; text-align:center; margin-top:12px; font-size:13px; font-weight:900; background:rgba(255,255,255,.16); border-radius:14px; padding:8px;">'
@@ -10706,7 +10723,7 @@ function adminLogout(){
                 box.id = 'bdayNotifBox';
                 box.innerHTML = list.map(function(s){
                     return '<div style="background:linear-gradient(135deg,#fce4ec,#f3e5f5); border:1px solid #f8bbd0; border-radius:10px; padding:10px; margin-bottom:8px;">'
-                        + '<div style="font-size:14px; color:#ad1457; font-weight:900;">🎂 عيد ميلاد <b>' + s.name + '</b>' + (s.gen === 'أنثى' ? ' — تكمّل ' : ' — يكمّل ') + ageOf(s) + ' سنوات</div>'
+                        + '<div style="font-size:14px; color:#ad1457; font-weight:900;">🎂 عيد ميلاد <b>' + _sx(s.name) + '</b>' + (s.gen === 'أنثى' ? ' — تكمّل ' : ' — يكمّل ') + ageOf(s) + ' سنوات</div>'
                         + '<button onclick="ackBday(\'' + s.id + '\')" style="margin-top:8px; background:#e8f5e9; color:#2e7d32; border:none; border-radius:8px; padding:6px 14px; font-weight:bold; font-family:Cairo; cursor:pointer; font-size:13px;">✔️ علمت</button>'
                         + '</div>';
                 }).join('');
@@ -10746,7 +10763,7 @@ function adminLogout(){
             c.innerHTML += '<div style="display:flex; align-items:center; gap:8px; padding:9px; border-bottom:1px solid #f0f0f0;">'
                 + '<input type="checkbox" class="activity-check" value="' + a.id + '" data-price="' + a.price + '" data-name="' + a.name + '" onchange="calculateTotalFee()" style="width:20px; height:20px; margin:0; flex-shrink:0;">'
                 + '<div style="flex:1; min-width:0;">'
-                + '<div style="color:var(--primary-color); font-size:14px; font-weight:bold;">' + a.name + '</div>'
+                + '<div style="color:var(--primary-color); font-size:14px; font-weight:bold;">' + _sx(a.name) + '</div>'
                 + '<div style="font-size:11px; color:#777;">' + t + '</div></div>'
                 + '<input type="number" id="actPrice_' + a.id + '" value="' + (a.price || 0) + '" oninput="calculateTotalFee()" title="تنجّم تبدّل السعر (تخفيض)" style="width:78px; padding:7px; border:2px solid #ffe082; border-radius:8px; font-family:Cairo; font-weight:900; text-align:center; color:var(--primary-color); margin:0;">'
                 + '<span style="font-size:12px; color:#999;">د.ت</span></div>';
@@ -11013,7 +11030,7 @@ function adminLogout(){
           + '<div style="flex-shrink:0;">' + pic + '</div>'
           + '<div style="flex:1; min-width:0;">'
           + '<div class="cpIn" style="display:inline-block; background:rgba(255,255,255,.16); border-radius:3vh; padding:.8vh 2.4vh; font-size:2.2vh; font-weight:900;">🎭 نوادي روضة الملاك الصغير</div>'
-          + '<div class="cpIn" style="animation-delay:.12s; font-size:7.5vh; font-weight:900; line-height:1.1; margin-top:1.6vh;">' + (c.name || '') + '</div>'
+          + '<div class="cpIn" style="animation-delay:.12s; font-size:7.5vh; font-weight:900; line-height:1.1; margin-top:1.6vh;">' + _sx(c.name || '') + '</div>'
           + (c.coach ? '<div class="cpIn" style="animation-delay:.2s; font-size:4vh; font-weight:900; color:#FFD54F; margin-top:1.2vh;">🧑‍🏫 ' + c.coach + '</div>' : '')
           + (meta.length ? '<div class="cpIn" style="animation-delay:.3s; font-size:2.6vh; opacity:.9; margin-top:1.4vh;">' + meta.join(' &nbsp;•&nbsp; ') + '</div>' : '')
           + note
@@ -11098,7 +11115,7 @@ function adminLogout(){
                 : '<div style="width:' + ps + '; height:' + ps + '; border-radius:50%; background:rgba(255,255,255,.14); display:flex; align-items:center; justify-content:center; font-size:calc(' + ps + ' / 2.4); border:.5vh solid rgba(255,255,255,.85);">🧑‍🏫</div>';
             return '<div class="cgIn" style="animation-delay:' + (i*0.08).toFixed(2) + 's; text-align:center;">'
                 + pic
-                + '<div style="font-size:' + ns + '; font-weight:900; margin-top:1vh; line-height:1.25;">' + (c.name || '') + '</div>'
+                + '<div style="font-size:' + ns + '; font-weight:900; margin-top:1vh; line-height:1.25;">' + _sx(c.name || '') + '</div>'
                 + (c.coach ? '<div style="font-size:calc(' + ns + ' * .78); color:#FFD54F; font-weight:900; margin-top:.4vh;">' + c.coach + '</div>' : '')
                 + '</div>';
         }).join('');
@@ -11655,7 +11672,7 @@ function adminLogout(){
 
         var html = '<div style="font-family:Cairo,sans-serif; direction:rtl;">'
             + '<div style="background:linear-gradient(135deg,#D31E75,#7e57c2); color:#fff; padding:14px 18px; border-radius:14px; margin-bottom:14px;">'
-            + '<div style="font-weight:900; font-size:19px;">🔎 كشف حساب — ' + (s.name || '') + '</div>'
+            + '<div style="font-weight:900; font-size:19px;">🔎 كشف حساب — ' + _sx(s.name || '') + '</div>'
             + '<div style="font-size:12px; opacity:.9; margin-top:3px;">تاريخ الالتحاق: ' + (s.joinDate || '—') + ' &nbsp;|&nbsp; المعلوم الشهري: ' + (free ? 'مجاني' : fee + ' د.ت') + '</div></div>'
 
             + '<div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin-bottom:14px; text-align:center;">'
@@ -11788,7 +11805,7 @@ function adminLogout(){
         m.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,.55); z-index:100055; display:flex; align-items:center; justify-content:center; font-family:Cairo,sans-serif; padding:12px;';
         m.innerHTML = '<div style="background:#fff; border-radius:18px; width:520px; max-width:100%; max-height:92vh; overflow:auto;">'
             + '<div style="background:linear-gradient(135deg,#2e7d32,#1b5e20); color:#fff; padding:14px 18px; display:flex; justify-content:space-between; align-items:center;">'
-            + '<h3 style="margin:0;">💵 تسجيل خلاص — ' + (s.name||'') + '</h3>'
+            + '<h3 style="margin:0;">💵 تسجيل خلاص — ' + _sx(s.name||'') + '</h3>'
             + '<span onclick="document.getElementById(\'smartPayModal\').remove()" style="cursor:pointer; font-size:24px;">×</span></div>'
             + '<div style="padding:16px;" data-sid="' + id + '">'
             + '<div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; text-align:center; margin-bottom:14px;">'
@@ -12035,10 +12052,10 @@ function adminLogout(){
               + '<div style="font-size:12px; font-weight:900; margin-top:4px;">' + rec.no + '</div></div></div>'
               + '<div style="padding:10px 14px;">'
               + '<div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:8px;">'
-              + '<span>👶 <b>' + (s.name||'') + '</b> — ' + ((s.life&&s.life.cls)||'') + '</span>'
+              + '<span>👶 <b>' + _sx(s.name||'') + '</b> — ' + ((s.life&&s.life.cls)||'') + '</span>'
               + '<span>📅 ' + (rec.date || '') + '</span></div>'
               + '<div style="display:flex; justify-content:space-between; font-size:12px; color:#666; margin-bottom:8px;">'
-              + '<span>👤 الولي: ' + (resp.name||'') + '</span>'
+              + '<span>👤 الولي: ' + _sx(resp.name||'') + '</span>'
               + '<span>💰 المبلغ المدفوع: <b style="color:#2e7d32; font-size:15px;">' + rec.amount + ' د.ت</b></span></div>'
               + '<table style="width:100%; border-collapse:collapse; font-size:12px;">'
               + '<tr><th style="border:1px solid #eee; padding:5px; background:#fafafa;">البيان</th><th style="border:1px solid #eee; padding:5px; background:#fafafa;">تخلّص</th><th style="border:1px solid #eee; padding:5px; background:#fafafa;">متبقّي</th></tr>'
@@ -12184,7 +12201,7 @@ function adminLogout(){
         d.style.cssText = 'margin:12px 14px 0; background:linear-gradient(135deg,#ef5350,#b71c1c); color:#fff; border-radius:18px; padding:14px; box-shadow:0 6px 20px rgba(198,40,40,.3);';
         d.innerHTML = '<div style="font-weight:900; font-size:15px; margin-bottom:6px;">❌ طلب وجبة تمّ رفضه</div>'
             + list.slice(0,3).map(function(x){
-                return '<div style="font-size:13px; opacity:.95; padding:3px 0;">• ' + (L[x.key]||x.key) + ' — ' + x.name + ' — 📅 ' + x.iso + '</div>';
+                return '<div style="font-size:13px; opacity:.95; padding:3px 0;">• ' + (L[x.key]||x.key) + ' — ' + _sx(x.name) + ' — 📅 ' + x.iso + '</div>';
               }).join('')
             + '<div style="font-size:11.5px; opacity:.85; margin-top:6px;">للتوضيح اتصل بالإدارة 📞</div>'
             + '<button onclick="pMealSeen()" style="width:100%; margin-top:10px; background:rgba(255,255,255,.22); color:#fff; border:none; border-radius:12px; padding:9px; font-weight:900; font-family:Cairo; cursor:pointer;">✔️ علمت</button>';
@@ -12444,7 +12461,7 @@ function adminLogout(){
                     ? '<img src="' + c.coachPhoto + '" style="width:' + ps + '; height:' + ps + '; border-radius:50%; object-fit:cover; border:.5vh solid rgba(255,255,255,.92);">'
                     : '<div style="width:' + ps + '; height:' + ps + '; border-radius:50%; background:rgba(255,255,255,.14); display:flex; align-items:center; justify-content:center; font-size:calc(' + ps + '/2.4); border:.5vh solid rgba(255,255,255,.8);">🧑‍🏫</div>';
                 return '<div class="cgIn" style="animation-delay:' + (i*0.08).toFixed(2) + 's; text-align:center;">' + pic
-                    + '<div style="font-size:' + ns + '; font-weight:900; margin-top:1vh; line-height:1.25;">' + (c.name||'') + '</div>'
+                    + '<div style="font-size:' + ns + '; font-weight:900; margin-top:1vh; line-height:1.25;">' + _sx(c.name||'') + '</div>'
                     + (c.coach ? '<div style="font-size:calc(' + ns + '*.78); color:#FFD54F; font-weight:900; margin-top:.4vh;">' + c.coach + '</div>' : '') + '</div>';
               }).join('')
             + '</div>';
@@ -12465,7 +12482,7 @@ function adminLogout(){
             + '<div style="flex-shrink:0;">' + pic + '</div>'
             + '<div style="flex:1; min-width:0;">'
             + '<div class="cgIn" style="display:inline-block; background:rgba(255,255,255,.16); border-radius:3vh; padding:.9vh 2.6vh; font-size:2.3vh; font-weight:900;">🎭 نوادي الروضة</div>'
-            + '<div class="cgIn" style="animation-delay:.1s; font-size:7.5vh; font-weight:900; line-height:1.1; margin-top:1.6vh;">' + (c.name||'') + '</div>'
+            + '<div class="cgIn" style="animation-delay:.1s; font-size:7.5vh; font-weight:900; line-height:1.1; margin-top:1.6vh;">' + _sx(c.name||'') + '</div>'
             + (c.coach ? '<div class="cgIn" style="animation-delay:.18s; font-size:4.2vh; font-weight:900; color:#FFD54F; margin-top:1.2vh;">🧑‍🏫 ' + c.coach + '</div>' : '')
             + (meta.length ? '<div class="cgIn" style="animation-delay:.26s; font-size:2.7vh; opacity:.9; margin-top:1.4vh;">' + meta.join(' &nbsp;•&nbsp; ') + '</div>' : '')
             + '<div class="cgIn" style="animation-delay:.34s; margin-top:2vh; font-size:2vh; opacity:.6;">' + ((i % list.length)+1) + ' / ' + list.length + '</div>'
@@ -13057,12 +13074,12 @@ function adminLogout(){
         var rows = (caterersList||[]).map(function(c){
             var wp = String(c.phone||'').replace(/[^0-9]/g,''); if(wp.length === 8) wp = '216' + wp;
             return '<div style="border:2px solid #ffe0b2; background:#fffaf3; border-radius:14px; padding:12px; margin-bottom:10px;">'
-                + '<div style="font-weight:900; color:#e65100; font-size:15px;">🍳 ' + (c.name||'') + '</div>'
-                + (c.phone ? '<div style="font-size:12px; color:#666; margin-top:3px;">📞 ' + c.phone + '</div>' : '')
-                + '<div style="background:#fff; border-radius:8px; padding:6px 8px; margin-top:8px; font-size:12px; color:#555; direction:ltr; text-align:left;">' + c.email + ' — ' + c.password + '</div>'
+                + '<div style="font-weight:900; color:#e65100; font-size:15px;">🍳 ' + _sx(c.name||'') + '</div>'
+                + (c.phone ? '<div style="font-size:12px; color:#666; margin-top:3px;">📞 ' + _sx(c.phone) + '</div>' : '')
+                + '<div style="background:#fff; border-radius:8px; padding:6px 8px; margin-top:8px; font-size:12px; color:#555; direction:ltr; text-align:left;">' + c.email + (c.password ? ' — ' + c.password : ' — 🔑 كلمة السرّ ما هيش مسجّلة هوني') + '</div>'
                 + '<div style="display:flex; gap:6px; margin-top:8px; flex-wrap:wrap;">'
-                + '<button onclick="navigator.clipboard.writeText(\'' + c.email + ' | ' + c.password + '\'); showAlert(\'تم النسخ\',\'بيانات الدخول تنسختلك\',\'📋\');" style="background:#fff3e0; color:#e65100; border:none; border-radius:8px; padding:6px 10px; cursor:pointer; font-size:12px; font-weight:bold;">📋 نسخ</button>'
-                + (wp ? '<a href="https://wa.me/' + wp + '?text=' + encodeURIComponent('بيانات الدخول لتطبيقة المطبخ:\n' + c.email + '\n' + c.password + '\nhttps://ptit-ange-admin.web.app') + '" target="_blank" style="background:#e8f5e9; color:#2e7d32; text-decoration:none; border-radius:8px; padding:6px 10px; font-size:12px; font-weight:bold;">💬 واتساب</a>' : '')
+                + '<button onclick="navigator.clipboard.writeText(\'' + c.email + (c.password ? ' | ' + c.password : '') + '\'); showAlert(\'تم النسخ\',\'بيانات الدخول تنسختلك\',\'📋\');" style="background:#fff3e0; color:#e65100; border:none; border-radius:8px; padding:6px 10px; cursor:pointer; font-size:12px; font-weight:bold;">📋 نسخ</button>'
+                + (wp ? '<a href="https://wa.me/' + wp + '?text=' + encodeURIComponent('بيانات الدخول لتطبيقة المطبخ:\n' + c.email + (c.password ? '\n' + c.password : '') + '\nhttps://ptit-ange-admin.web.app') + '" target="_blank" style="background:#e8f5e9; color:#2e7d32; text-decoration:none; border-radius:8px; padding:6px 10px; font-size:12px; font-weight:bold;">💬 واتساب</a>' : '')
                 + '<button onclick="delCaterer(\'' + c.uid + '\',\'' + (c.name||'') + '\')" style="background:#ffebee; color:#c62828; border:none; border-radius:8px; padding:6px 10px; cursor:pointer; font-size:12px; font-weight:bold;">🗑️</button>'
                 + '</div></div>';
         }).join('') || '<p style="text-align:center; color:#888; padding:14px;">ما فماش حسابات. زيد واحد.</p>';
@@ -13200,7 +13217,7 @@ function adminLogout(){
                 + '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">'
                 + '<div style="font-weight:900; color:#e65100; font-size:17px;">' + MLBL[k] + '</div>'
                 + '<div style="background:#fff3e0; color:#e65100; border-radius:14px; padding:6px 16px; font-weight:900; font-size:20px;">' + total + '</div></div>'
-                + (menu.text ? '<div style="font-size:14px; color:#555; margin-top:8px;">🍽️ ' + menu.text + '</div>' : '')
+                + (menu.text ? '<div style="font-size:14px; color:#555; margin-top:8px;">🍽️ ' + _sx(menu.text) + '</div>' : '')
                 + (menu.photo ? '<img src="' + menu.photo + '" style="width:100%; max-height:150px; object-fit:cover; border-radius:12px; margin-top:8px;">' : '')
                 + '<div style="font-size:12.5px; color:#888; margin-top:8px;">👥 مشتركين دائمين: <b>' + subs[k] + '</b>'
                 + (extra.length ? ' &nbsp;|&nbsp; ➕ حجوزات: <b style="color:#2e7d32;">' + extra.length + '</b>' : '') + '</div>'
@@ -13216,7 +13233,7 @@ function adminLogout(){
           + '<div style="display:flex; align-items:center; gap:10px;">'
           + '<img src="' + logo + '" style="width:48px; height:48px; border-radius:14px; background:#fff; object-fit:cover;">'
           + '<div style="flex:1; min-width:0;"><div style="font-weight:900; font-size:16px;">🍳 مطبخ Les Petits Anges</div>'
-          + '<div style="font-size:12px; opacity:.9;">' + (info.name||'') + '</div></div>'
+          + '<div style="font-size:12px; opacity:.9;">' + _sx(info.name||'') + '</div></div>'
           + '<button onclick="catLogout()" style="background:rgba(255,255,255,.2); color:#fff; border:1px solid rgba(255,255,255,.5); border-radius:10px; padding:7px 10px; font-family:Cairo; font-weight:900; font-size:12px; cursor:pointer;">🚪 خروج</button></div>'
           + '<div style="margin-top:10px; display:flex; gap:8px;">'
           + [0,1].map(function(i){
@@ -13401,7 +13418,7 @@ function adminLogout(){
 
         var payRows = pays.length ? pays.map(function(p){
             return '<div style="display:flex; align-items:center; gap:8px; padding:8px 0; border-bottom:1px dashed #eee;">'
-                + '<div style="flex:1;"><div style="font-size:13px; font-weight:900;">' + (p.note || 'خلاص') + '</div>'
+                + '<div style="flex:1;"><div style="font-size:13px; font-weight:900;">' + _sx(p.note || 'خلاص') + '</div>'
                 + '<div style="font-size:11px; color:#aaa;">' + (p.date||'') + ' ' + (p.time||'') + (p.recNo ? ' • ' + p.recNo : '') + '</div></div>'
                 + '<b style="color:#2e7d32;">' + (parseFloat(p.amount)||0) + ' د.ت</b>'
                 + '<button onclick="catPrintRec(\'' + p.id + '\')" style="background:#e8f5e9; color:#2e7d32; border:none; border-radius:7px; padding:4px 9px; cursor:pointer;">🖨️</button>'
@@ -13493,11 +13510,11 @@ function adminLogout(){
                 + '<div style="text-align:left;"><div style="background:rgba(255,255,255,.22); border-radius:10px; padding:3px 10px; font-size:11px; font-weight:900;">' + tag + '</div>'
                 + '<div style="font-size:12px; font-weight:900; margin-top:4px;">' + (p.recNo||'') + '</div></div></div>'
                 + '<div style="padding:12px 14px; font-size:13px;">'
-                + '<div style="display:flex; justify-content:space-between; margin-bottom:8px;"><span>🍳 المزوّد: <b>' + (c.name||'—') + '</b></span><span>📅 ' + (p.date||'') + ' ' + (p.time||'') + '</span></div>'
+                + '<div style="display:flex; justify-content:space-between; margin-bottom:8px;"><span>🍳 المزوّد: <b>' + _sx(c.name||'—') + '</b></span><span>📅 ' + (p.date||'') + ' ' + (p.time||'') + '</span></div>'
                 + '<div style="background:#fff3e0; border-radius:10px; padding:12px; text-align:center; margin-bottom:8px;">'
                 + '<div style="font-size:11px; color:#888;">المبلغ المدفوع</div>'
                 + '<div style="font-size:26px; font-weight:900; color:#e65100;">' + (parseFloat(p.amount)||0) + ' د.ت</div></div>'
-                + '<div style="color:#666;">📝 ' + (p.note||'') + '</div>'
+                + '<div style="color:#666;">📝 ' + _sx(p.note||'') + '</div>'
                 + '<div style="display:flex; justify-content:space-between; margin-top:14px; font-size:11px; color:#888;">'
                 + '<span>إمضاء الإدارة: ..........</span><span>إمضاء المزوّد: ..........</span></div>'
                 + '</div></div>';
@@ -13691,7 +13708,7 @@ function adminLogout(){
             + '<div style="font-weight:900; color:#555; font-size:13px; margin-bottom:6px;">🧾 المقبوضات</div>'
             + (pays.length ? pays.map(function(p){
                 return '<div style="display:flex; justify-content:space-between; align-items:center; padding:7px 0; border-bottom:1px dashed #eee;">'
-                    + '<div><div style="font-size:13px; font-weight:900;">' + (p.note||'خلاص') + '</div><div style="font-size:11px; color:#aaa;">' + (p.date||'') + ' • ' + (p.recNo||'') + '</div></div>'
+                    + '<div><div style="font-size:13px; font-weight:900;">' + _sx(p.note||'خلاص') + '</div><div style="font-size:11px; color:#aaa;">' + (p.date||'') + ' • ' + (p.recNo||'') + '</div></div>'
                     + '<b style="color:#2e7d32;">' + (parseFloat(p.amount)||0) + ' د.ت</b></div>';
               }).join('') : '<div style="text-align:center; color:#888; font-size:13px; padding:8px;">ما فماش مقبوضات</div>')
             + '</div>';
@@ -13758,9 +13775,9 @@ function adminLogout(){
                     + '<div style="font-weight:900; color:#e65100;">📅 ' + d + ' — ' + (ML[k]||k) + '</div>'
                     + '<div style="display:flex; gap:10px; margin-top:8px; align-items:center;">'
                     + (p.photo ? '<img src="' + p.photo + '" style="width:70px; height:70px; border-radius:12px; object-fit:cover;">' : '')
-                    + '<div style="flex:1;"><div style="font-size:12px; color:#888;">قديم: ' + (cur.text || '—') + '</div>'
-                    + '<div style="font-size:14px; font-weight:900; color:#2e7d32; margin-top:3px;">جديد: ' + (p.text || '—') + '</div>'
-                    + '<div style="font-size:11px; color:#aaa; margin-top:3px;">✍️ ' + (p.by||'') + '</div></div></div>'
+                    + '<div style="flex:1;"><div style="font-size:12px; color:#888;">قديم: ' + _sx(cur.text || '—') + '</div>'
+                    + '<div style="font-size:14px; font-weight:900; color:#2e7d32; margin-top:3px;">جديد: ' + _sx(p.text || '—') + '</div>'
+                    + '<div style="font-size:11px; color:#aaa; margin-top:3px;">✍️ ' + _sx(p.by||'') + '</div></div></div>'
                     + '<div style="display:flex; gap:8px; margin-top:10px;">'
                     + '<button onclick="propAccept(\'' + d + '\',\'' + k + '\')" style="flex:1; background:#2e7d32; color:#fff; border:none; border-radius:10px; padding:9px; font-weight:900; font-family:Cairo; cursor:pointer;">✅ قبول</button>'
                     + '<button onclick="propReject(\'' + d + '\',\'' + k + '\')" style="flex:1; background:#ffebee; color:#c62828; border:none; border-radius:10px; padding:9px; font-weight:900; font-family:Cairo; cursor:pointer;">❌ رفض</button></div></div>';
@@ -13901,7 +13918,7 @@ function adminLogout(){
                 if(t){
                     var opts = suggest(u, pref);
                     var html = '<div style="text-align:right; line-height:2;">'
-                        + 'اسم الدخول <b style="color:#c62828;">' + u + '</b> مستعمل من قبل عند: <b>' + t.role + ' ' + (t.name||'') + '</b>.<br>'
+                        + 'اسم الدخول <b style="color:#c62828;">' + u + '</b> مستعمل من قبل عند: <b>' + t.role + ' ' + _sx(t.name||'') + '</b>.<br>'
                         + '<span style="color:#666; font-size:13px;">اختار اسم آخر:</span><br>'
                         + opts.map(function(o){
                             return '<span onclick="pickUser(\'' + inputId + '\',\'' + o + '\')" style="display:inline-block; background:#e8f5e9; color:#2e7d32; border-radius:10px; padding:7px 14px; margin:4px 3px; font-weight:900; cursor:pointer;">' + o + '</span>';
@@ -13933,7 +13950,7 @@ function adminLogout(){
             return '<div style="display:flex; align-items:center; gap:10px; padding:9px 0; border-bottom:1px dashed #eee;">'
                 + '<span style="font-size:12px; background:#f4f4f4; border-radius:9px; padding:4px 10px; font-weight:900; white-space:nowrap;">' + a.role + '</span>'
                 + '<span style="flex:1; min-width:0; font-size:13px; direction:ltr; text-align:left; color:#333; font-weight:900;">' + a.email + '</span>'
-                + '<span style="font-size:12px; color:#888;">' + (a.name||'') + '</span></div>';
+                + '<span style="font-size:12px; color:#888;">' + _sx(a.name||'') + '</span></div>';
           }).join('') : '<div style="text-align:center; color:#888; padding:20px;">ما فماش حسابات</div>';
         var old = document.getElementById('accModal'); if(old) old.remove();
         var m = document.createElement('div'); m.id = 'accModal';
@@ -14006,7 +14023,7 @@ function adminLogout(){
             + '<div style="position:relative; z-index:2; display:flex; align-items:center; gap:12px;">'
             + '<img src="' + logo + '" style="width:52px; height:52px; border-radius:16px; background:#fff; object-fit:cover; box-shadow:0 6px 16px rgba(0,0,0,.2);">'
             + '<div style="flex:1; min-width:0;"><div style="font-weight:900; font-size:18px;">🍳 مطبخ Les Petits Anges</div>'
-            + '<div style="font-size:12.5px; opacity:.92; margin-top:2px;">' + (info.name||'') + '</div></div>'
+            + '<div style="font-size:12.5px; opacity:.92; margin-top:2px;">' + _sx(info.name||'') + '</div></div>'
             + '<button onclick="catLogout()" style="background:rgba(255,255,255,.22); color:#fff; border:1px solid rgba(255,255,255,.5); border-radius:12px; padding:8px 12px; font-family:Cairo; font-weight:900; font-size:12px; cursor:pointer;">🚪</button>'
             + '</div></div>';
     }
@@ -14077,7 +14094,7 @@ function adminLogout(){
                 + media
                 + '<div style="flex:1; min-width:0;">'
                 + '<div style="font-weight:900; color:#e65100; font-size:15px;">' + ML[k] + '</div>'
-                + '<div style="font-size:12.5px; color:#888; margin-top:2px;">' + (menu.text || 'ما تحدّدتش') + '</div></div>'
+                + '<div style="font-size:12.5px; color:#888; margin-top:2px;">' + _sx(menu.text || 'ما تحدّدتش') + '</div></div>'
                 + '<div style="background:#fff3e0; color:#e65100; border-radius:14px; padding:8px 16px; text-align:center; min-width:52px;">'
                 + '<div style="font-size:20px; font-weight:900; line-height:1;">' + total + '</div>'
                 + '<div style="font-size:9.5px; font-weight:900; opacity:.75;">وجبة</div></div></div>'
@@ -14164,7 +14181,7 @@ function adminLogout(){
         }).join('');
         var payRows = pays.length ? pays.map(function(pp){
             return '<div style="display:flex; align-items:center; gap:8px; padding:8px 0; border-bottom:1px dashed #eee;">'
-                + '<div style="flex:1;"><div style="font-size:12.5px; font-weight:900;">' + (pp.note||'خلاص') + '</div><div style="font-size:10.5px; color:#aaa;">' + (pp.date||'') + ' • ' + (pp.recNo||'') + '</div></div>'
+                + '<div style="flex:1;"><div style="font-size:12.5px; font-weight:900;">' + _sx(pp.note||'خلاص') + '</div><div style="font-size:10.5px; color:#aaa;">' + (pp.date||'') + ' • ' + (pp.recNo||'') + '</div></div>'
                 + '<b style="color:#2e7d32; font-size:13px;">' + (parseFloat(pp.amount)||0) + ' د.ت</b></div>';
           }).join('') : '<div style="text-align:center; color:#bbb; font-size:12.5px; padding:10px;">ما فماش مقبوضات في الفترة</div>';
 
@@ -14282,7 +14299,7 @@ function adminLogout(){
             + '<div style="display:flex; align-items:center; gap:10px;">'
             + '<img src="'+logo+'" style="width:52px; height:52px; border-radius:14px; background:#fff; object-fit:cover;">'
             + '<div style="flex:1; min-width:0;"><div style="font-weight:900; font-size:16px;">🍳 مطبخ Les Petits Anges</div>'
-            + '<div style="font-size:12px; opacity:.9;">👤 '+(info.name||'')+'</div></div>'
+            + '<div style="font-size:12px; opacity:.9;">👤 '+_sx(info.name||'')+'</div></div>'
             + '<button onclick="catLogout()" style="background:rgba(255,255,255,.2); color:#fff; border:1px solid rgba(255,255,255,.5); border-radius:10px; padding:7px 10px; font-family:Cairo; font-weight:900; font-size:12px; cursor:pointer;">🚪 خروج</button></div>'
             + '<div style="margin-top:10px; background:rgba(255,255,255,.15); border-radius:12px; padding:7px; text-align:center; font-size:12px;">📅 '+dateStr+'</div></div>';
     }
@@ -14372,7 +14389,7 @@ function adminLogout(){
                   pRow('التاريخ', e.date || 'يتحدّد لاحقاً')
                 + (e.by ? pRow('المنشّط', e.by) : '')
                 + '<label style="font-size:11px; font-weight:900; color:#666; display:block; margin:8px 0 4px;">🍽️ ما يلزم تحضيره</label>'
-                + '<textarea id="ev_'+e.id+'" rows="2" style="width:100%; box-sizing:border-box; padding:8px; border:2px solid #eee; border-radius:9px; font-family:Cairo; font-size:12.5px;">'+(cur.note||'')+'</textarea>'
+                + '<textarea id="ev_'+e.id+'" rows="2" style="width:100%; box-sizing:border-box; padding:8px; border:2px solid #eee; border-radius:9px; font-family:Cairo; font-size:12.5px;">'+_sx(cur.note||'')+'</textarea>'
                 + '<div style="display:flex; gap:8px; margin-top:8px;">'
                 + '<button onclick="catEvSave(\''+e.id+'\')" style="flex:1; background:#2e7d32; color:#fff; border:none; border-radius:9px; padding:9px; font-weight:900; font-family:Cairo; cursor:pointer;">💾 حفظ</button>'
                 + '<button onclick="catEvReady(\''+e.id+'\')" style="flex:1; background:'+(cur.ready?'#e8f5e9':'#fff3e0')+'; color:'+(cur.ready?'#2e7d32':'#e65100')+'; border:none; border-radius:9px; padding:9px; font-weight:900; font-family:Cairo; cursor:pointer;">'+(cur.ready?'✅ جاهز':'⏳ علّم كجاهز')+'</button></div>');
@@ -14675,7 +14692,7 @@ function adminLogout(){
                 box.innerHTML = list.map(function(x){
                     var meds = (x.r.meds||[]).map(function(m){ return m.name+' ('+m.qty+', '+m.freq+'×/يوم)'; }).join('، ');
                     return '<div style="background:linear-gradient(135deg,#fce4ec,#f3e5f5); border:1px solid #f8bbd0; border-radius:10px; padding:10px; margin-bottom:8px;">'
-                        + '<div style="font-size:13.5px; color:#ad1457; font-weight:900;">💊 دواء <b>'+x.r.childName+'</b></div>'
+                        + '<div style="font-size:13.5px; color:#ad1457; font-weight:900;">💊 دواء <b>'+_sx(x.r.childName)+'</b></div>'
                         + '<div style="font-size:12px; color:#666; margin-top:4px;">'+meds+'</div>'
                         + '<button onclick="ackMed(\''+x.childId+'\',\''+x.id+'\')" style="margin-top:8px; background:#e8f5e9; color:#2e7d32; border:none; border-radius:8px; padding:6px 14px; font-weight:bold; font-family:Cairo; cursor:pointer; font-size:13px;">✔️ علمت</button></div>';
                 }).join('');
@@ -14832,7 +14849,7 @@ function adminLogout(){
                         + '<div style="display:flex; gap:10px; align-items:flex-start;">'
                         + (x.r.photo ? '<img src="'+x.r.photo+'" onclick="medAdminZoom(\''+x.r.photo+'\')" style="width:52px; height:52px; border-radius:10px; object-fit:cover; cursor:zoom-in; flex-shrink:0; border:2px solid #fff; box-shadow:0 2px 8px rgba(0,0,0,.15);">' : '')
                         + '<div style="flex:1; min-width:0;">'
-                        + '<div style="font-size:13.5px; color:#ad1457; font-weight:900;">💊 دواء <b>'+x.r.childName+'</b></div>'
+                        + '<div style="font-size:13.5px; color:#ad1457; font-weight:900;">💊 دواء <b>'+_sx(x.r.childName)+'</b></div>'
                         + '<div style="font-size:12px; color:#666; margin-top:4px;">'+meds+'</div>'
                         + (x.r.photo ? '<div style="font-size:10.5px; color:#ad1457; margin-top:3px; text-decoration:underline; cursor:pointer;" onclick="medAdminZoom(\''+x.r.photo+'\')">📄 شوف الوصفة كاملة</div>' : '<div style="font-size:10.5px; color:#c62828; margin-top:3px;">⚠️ بلا وصفة مرفقة</div>')
                         + '</div></div>'
@@ -14944,7 +14961,7 @@ function adminLogout(){
         d.style.cssText = 'position:fixed; top:14px; left:50%; transform:translateX(-50%) translateY(-30px); opacity:0; z-index:' + (TOPZ+3) + '; background:linear-gradient(135deg,#D31E75,#a3175b); color:#fff; padding:14px 20px; border-radius:16px; box-shadow:0 12px 30px rgba(0,0,0,.35); font-family:Cairo,sans-serif; direction:rtl; max-width:88vw; transition:.35s ease; cursor:pointer;';
         d.innerHTML = '<div style="display:flex; align-items:center; gap:10px;">'
             + '<span style="font-size:24px;">' + (v.icon||'🔔') + '</span>'
-            + '<div><div style="font-weight:900; font-size:14px;">' + (v.title||'') + '</div>'
+            + '<div><div style="font-weight:900; font-size:14px;">' + _sx(v.title||'') + '</div>'
             + (v.body ? '<div style="font-size:12px; opacity:.9; margin-top:2px;">' + v.body + '</div>' : '') + '</div></div>';
         document.body.appendChild(d);
         d.onclick = function(){ markSeen(fam, key); d.remove(); };
@@ -15222,7 +15239,7 @@ function adminLogout(){
             var html = rows.length ? rows.map(function(r){
                 var meds = (r.meds||[]).map(function(x){ return x.name+' ('+x.qty+', '+x.freq+'×/يوم، '+x.days+' أيام)'; }).join('<br>');
                 return '<div style="background:#fdf7fa; border:1px solid #f3d7e4; border-radius:12px; padding:11px; margin-bottom:9px;">'
-                    + '<div style="font-weight:900; color:#D31E75; font-size:13.5px;">👶 ' + (r.childName||'') + ' — ' + (r.date||'') + ' ' + (r.time||'') + '</div>'
+                    + '<div style="font-weight:900; color:#D31E75; font-size:13.5px;">👶 ' + _sx(r.childName||'') + ' — ' + (r.date||'') + ' ' + (r.time||'') + '</div>'
                     + '<div style="font-size:12.5px; color:#555; margin-top:5px;">' + meds + '</div>'
                     + (r.photo ? '<img src="'+r.photo+'" onclick="medAdminZoom(\''+r.photo+'\')" style="width:52px; height:52px; border-radius:9px; object-fit:cover; margin-top:7px; cursor:zoom-in;">' : '')
                     + '</div>';
@@ -15421,7 +15438,7 @@ function adminLogout(){
                 + '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">'
                 + '<div style="font-weight:900; color:#a3175b; font-size:13.5px;">'+(r.needCert?'🩺 ':'')+ (r.reasonType||'غياب')+'</div>'+statusBadge(r)+'</div>'
                 + '<div style="font-size:12.5px; color:#333; line-height:1.9;">📅 من <b>'+fmtDate(r.from)+'</b> إلى <b>'+fmtDate(r.to)+'</b> — <b style="color:#D31E75;">'+(r.days||daysBetween(r.from,r.to))+' أيام</b></div>'
-                + (r.note ? '<div style="font-size:12px; color:#666; margin-top:3px;">📝 '+r.note+'</div>' : '')
+                + (r.note ? '<div style="font-size:12px; color:#666; margin-top:3px;">📝 '+_sx(r.note)+'</div>' : '')
                 + (r.needCert ? '<div style="font-size:11.5px; color:#c62828; margin-top:5px;">🩺 الرجوع يتطلّب شهادة طبية تثبت التعافي</div>' : '')
                 + (canEdit ? ('<div style="display:flex; gap:8px; margin-top:8px;">'
                     + '<button onclick="absEdit(\''+kid.id+'\',\''+r._id+'\')" style="flex:1; background:#e3f2fd; color:#1565c0; border:none; border-radius:9px; padding:8px; font-weight:900; font-family:Cairo; cursor:pointer; font-size:12.5px;">✏️ تعديل</button>'
@@ -15433,7 +15450,7 @@ function adminLogout(){
         var reasonOpts = REASONS.map(function(x){ return '<option value="'+x+'" '+(d.reasonType===x?'selected':'')+'>'+x+'</option>'; }).join('');
         var computed = (d.from && d.to) ? daysBetween(d.from,d.to) : 0;
 
-        box.innerHTML='<div style="font-weight:900; color:#D31E75; margin-bottom:8px; font-size:14px;">📋 غيابات '+(kid.name||'')+'</div>' + listHtml
+        box.innerHTML='<div style="font-weight:900; color:#D31E75; margin-bottom:8px; font-size:14px;">📋 غيابات '+_sx(kid.name||'')+'</div>' + listHtml
             + '<div style="font-weight:900; color:#D31E75; margin:14px 0 8px; font-size:14px;">'+(d.id?'✏️ تعديل الغياب':'➕ إعلان غياب جديد')+'</div>'
             + '<div style="background:#faf5fc; border-radius:14px; padding:12px;">'
             + '<label style="font-size:12px; font-weight:900; color:#a3175b; display:block; margin-bottom:4px;">سبب الغياب *</label>'
@@ -15450,7 +15467,7 @@ function adminLogout(){
             + '<span id="absDaysOut" style="font-size:15px; font-weight:900; color:#D31E75;">'+(computed||'—')+'</span>'
             + '<span style="font-size:11px; color:#bba9b3;">(يتحسب وحدو من التواريخ)</span></div>'
             + '<label style="font-size:12px; font-weight:900; color:#a3175b; display:block; margin-bottom:4px;">تفاصيل / ملاحظة</label>'
-            + '<textarea id="absNote" placeholder="تفاصيل إضافية (إجبارية كان السبب «أخرى»)" style="width:100%; box-sizing:border-box; min-height:60px; padding:9px; border:2px solid #eee; border-radius:9px; font-family:Cairo; font-size:12.5px; resize:vertical;">'+(d.note||'')+'</textarea>'
+            + '<textarea id="absNote" placeholder="تفاصيل إضافية (إجبارية كان السبب «أخرى»)" style="width:100%; box-sizing:border-box; min-height:60px; padding:9px; border:2px solid #eee; border-radius:9px; font-family:Cairo; font-size:12.5px; resize:vertical;">'+_sx(d.note||'')+'</textarea>'
             + '<div id="absCertHint" style="display:'+(d.reasonType==='مرض'?'block':'none')+'; margin-top:8px; font-size:11.5px; color:#c62828; background:#ffebee; border-radius:9px; padding:8px;">🩺 غياب مرضي: طفلك ما يرجعش للروضة كان بشهادة طبية تثبت تعافيه.</div>'
             + '<div style="font-size:11.5px; color:#2e7d32; margin-top:8px; background:#e8f5e9; border-radius:9px; padding:8px;">💰 هالأيام ما تنقصش من المعلوم الشهري.</div>'
             + '</div>'
@@ -15527,7 +15544,7 @@ function adminLogout(){
                     message:'<div style="text-align:right; line-height:2;">'
                         + '📅 الفترة: <b>'+fmtDate(rec.from)+'</b> → <b>'+fmtDate(rec.to)+'</b><br>'
                         + '🔢 عدد الأيام: <b>'+days+'</b><br>'
-                        + '📋 السبب: <b>'+rec.reasonType+'</b><br>'
+                        + '📋 السبب: <b>'+_sx(rec.reasonType)+'</b><br>'
                         + '💰 <span style="color:#2e7d32;">هالأيام ما تنقصش من المعلوم.</span>'
                         + (rec.needCert?'<br>🩺 <span style="color:#c62828;">الرجوع يتطلّب شهادة طبية تثبت التعافي.</span>':'')
                         + '<br>🔔 الإدارة تنبّهت.</div>',
@@ -15598,9 +15615,9 @@ function adminLogout(){
                 var box=document.createElement('div'); box.id='absNotifBox';
                 box.innerHTML=list.map(function(x){
                     return '<div style="background:linear-gradient(135deg,#fff3e0,#ffe0b2); border:1px solid #ffcc80; border-radius:10px; padding:10px; margin-bottom:8px;">'
-                        + '<div style="font-size:13.5px; color:#e65100; font-weight:900;">'+(x.needCert?'🩺 ':'🤒 ')+'غياب <b>'+(x.childName||'طفل')+'</b> — '+(x.reasonType||'')+'</div>'
+                        + '<div style="font-size:13.5px; color:#e65100; font-weight:900;">'+(x.needCert?'🩺 ':'🤒 ')+'غياب <b>'+_sx(x.childName||'طفل')+'</b> — '+_sx(x.reasonType||'')+'</div>'
                         + '<div style="font-size:12px; color:#666; margin-top:4px;">📅 '+fmtDate(x.from)+' → '+fmtDate(x.to)+' — <b>'+(x.days||daysBetween(x.from,x.to))+' أيام</b></div>'
-                        + (x.note?'<div style="font-size:11.5px; color:#888; margin-top:3px;">📝 '+x.note+'</div>':'')
+                        + (x.note?'<div style="font-size:11.5px; color:#888; margin-top:3px;">📝 '+_sx(x.note)+'</div>':'')
                         + '<button onclick="ackAbs(\''+x._cid+'\',\''+x._id+'\')" style="margin-top:8px; background:#e8f5e9; color:#2e7d32; border:none; border-radius:8px; padding:6px 14px; font-weight:bold; font-family:Cairo; cursor:pointer; font-size:13px;">✔️ علمت</button></div>';
                 }).join('');
                 if(body.firstChild) body.insertBefore(box, body.firstChild); else body.appendChild(box);
@@ -15629,9 +15646,9 @@ function adminLogout(){
         box.innerHTML='<div style="font-weight:900; color:#e65100; margin-bottom:8px;">🤒 غيابات مسجّلة</div>'
             + list.map(function(r){
                 return '<div style="font-size:12.5px; margin-bottom:6px; padding-bottom:6px; border-bottom:1px dashed #eee;">'
-                    + (r.needCert?'🩺 ':'')+'<b>'+(r.reasonType||'غياب')+'</b> — '+statusBadge(r)
+                    + (r.needCert?'🩺 ':'')+'<b>'+_sx(r.reasonType||'غياب')+'</b> — '+statusBadge(r)
                     + '<div style="color:#666;">📅 '+fmtDate(r.from)+' → '+fmtDate(r.to)+' ('+(r.days||daysBetween(r.from,r.to))+' أيام)</div>'
-                    + (r.note?'<div style="color:#888; font-size:11.5px;">📝 '+r.note+'</div>':'')
+                    + (r.note?'<div style="color:#888; font-size:11.5px;">📝 '+_sx(r.note)+'</div>':'')
                     + (r.needCert?'<div style="color:#c62828; font-size:11px;">الرجوع بشهادة طبية</div>':'')
                     + '</div>';
             }).join('')
@@ -15764,7 +15781,7 @@ function adminLogout(){
                 + '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">'
                 + '<div style="font-weight:900; color:#a3175b; font-size:13.5px;">'+(r.needCert?'🩺 ':'')+ (r.reasonType||'غياب')+'</div>'+statusBadge(r)+'</div>'
                 + '<div style="font-size:12.5px; color:#333; line-height:1.9;">📅 من <b>'+fmtDate(r.from)+'</b> إلى <b>'+fmtDate(r.to)+'</b> — <b style="color:#D31E75;">'+(r.days||daysBetween(r.from,r.to))+' أيام</b></div>'
-                + (r.note ? '<div style="font-size:12px; color:#666; margin-top:3px;">📝 '+r.note+'</div>' : '')
+                + (r.note ? '<div style="font-size:12px; color:#666; margin-top:3px;">📝 '+_sx(r.note)+'</div>' : '')
                 + (r.needCert ? '<div style="font-size:11.5px; color:#c62828; margin-top:5px;">🩺 الرجوع يتطلّب شهادة طبية تثبت التعافي</div>' : '')
                 + (canEdit ? ('<div style="display:flex; gap:8px; margin-top:8px;">'
                     + '<button onclick="absEdit(\''+kid.id+'\',\''+r._id+'\')" style="flex:1; background:#e3f2fd; color:#1565c0; border:none; border-radius:9px; padding:8px; font-weight:900; font-family:Cairo; cursor:pointer; font-size:12.5px;">✏️ تعديل</button>'
@@ -15776,7 +15793,7 @@ function adminLogout(){
         var reasonOpts = REASONS.map(function(x){ return '<option value="'+x+'" '+(d.reasonType===x?'selected':'')+'>'+x+'</option>'; }).join('');
         var endIso = (d.start && parseInt(d.days)>0) ? addDays(d.start, parseInt(d.days)) : '';
 
-        box.innerHTML='<div style="font-weight:900; color:#D31E75; margin-bottom:8px; font-size:14px;">📋 غيابات '+(kid.name||'')+'</div>' + listHtml
+        box.innerHTML='<div style="font-weight:900; color:#D31E75; margin-bottom:8px; font-size:14px;">📋 غيابات '+_sx(kid.name||'')+'</div>' + listHtml
             + '<div style="font-weight:900; color:#D31E75; margin:14px 0 8px; font-size:14px;">'+(d.id?'✏️ تعديل الغياب':'➕ إعلان غياب جديد')+'</div>'
             + '<div style="background:#faf5fc; border-radius:14px; padding:12px;">'
             + '<label style="font-size:12px; font-weight:900; color:#a3175b; display:block; margin-bottom:4px;">سبب الغياب *</label>'
@@ -15791,7 +15808,7 @@ function adminLogout(){
             + '<div style="background:#fff; border:2px dashed #f3d7e4; border-radius:9px; padding:8px 12px; margin-bottom:10px; font-size:12.5px; font-weight:900; color:#a3175b;">'
             + '📆 آخر يوم غياب: <span id="absEndOut" style="color:#D31E75;">'+(endIso?fmtDate(endIso):'—')+'</span></div>'
             + '<label style="font-size:12px; font-weight:900; color:#a3175b; display:block; margin-bottom:4px;">تفاصيل / ملاحظة</label>'
-            + '<textarea id="absNote" placeholder="تفاصيل إضافية (إجبارية كان السبب «أخرى»)" style="width:100%; box-sizing:border-box; min-height:60px; padding:9px; border:2px solid #eee; border-radius:9px; font-family:Cairo; font-size:12.5px; resize:vertical;">'+(d.note||'')+'</textarea>'
+            + '<textarea id="absNote" placeholder="تفاصيل إضافية (إجبارية كان السبب «أخرى»)" style="width:100%; box-sizing:border-box; min-height:60px; padding:9px; border:2px solid #eee; border-radius:9px; font-family:Cairo; font-size:12.5px; resize:vertical;">'+_sx(d.note||'')+'</textarea>'
             + '<div id="absCertHint" style="display:'+(d.reasonType==='مرض'?'block':'none')+'; margin-top:8px; font-size:11.5px; color:#c62828; background:#ffebee; border-radius:9px; padding:8px;">🩺 غياب مرضي: طفلك ما يرجعش للروضة كان بشهادة طبية تثبت تعافيه.</div>'
             + '<div style="font-size:11.5px; color:#2e7d32; margin-top:8px; background:#e8f5e9; border-radius:9px; padding:8px;">💰 هالأيام ما تنقصش من المعلوم الشهري.</div>'
             + '</div>'
@@ -16669,7 +16686,7 @@ function adminLogout(){
             + '<div style="background:linear-gradient(135deg,#128c7e,#25D366); color:#fff; padding:15px 18px; display:flex; justify-content:space-between; align-items:center;">'
             + '<h3 style="margin:0;">📤 بعث الوثائق</h3><span onclick="document.getElementById(\'pDocsModal\').remove()" style="cursor:pointer; font-size:24px;">×</span></div>'
             + '<div style="padding:16px;">'
-            + '<div style="background:#f5f5f5; border-radius:12px; padding:10px 12px; margin-bottom:14px; font-size:13px;">👤 <b>'+(p.name||'')+'</b>'+(p.childName?(' — 👶 '+p.childName):'')+'<br>📞 '+(p.phone||'')+'</div>'
+            + '<div style="background:#f5f5f5; border-radius:12px; padding:10px 12px; margin-bottom:14px; font-size:13px;">👤 <b>'+_sx(p.name||'')+'</b>'+(p.childName?(' — 👶 '+p.childName):'')+'<br>📞 '+_sx(p.phone||'')+'</div>'
             + '<div style="font-weight:900; color:#a3175b; margin-bottom:8px;">اختار الوثائق:</div>'
             + '<label style="display:block; padding:9px 12px; border:2px solid #eee; border-radius:10px; margin-bottom:8px; cursor:pointer; font-weight:900; font-size:13.5px;"><input type="checkbox" id="pd_rules" checked> 📜 النظام الداخلي</label>'
             + '<label style="display:block; padding:9px 12px; border:2px solid #eee; border-radius:10px; margin-bottom:8px; cursor:pointer; font-weight:900; font-size:13.5px;"><input type="checkbox" id="pd_photo" checked> 📸 ترخيص استعمال الصورة</label>'
@@ -16869,7 +16886,7 @@ function adminLogout(){
             + '<div style="background:linear-gradient(135deg,#128c7e,#25D366); color:#fff; padding:15px 18px; display:flex; justify-content:space-between; align-items:center;">'
             + '<h3 style="margin:0;">📤 بعث الوثائق</h3><span onclick="document.getElementById(\'pDocsModal\').remove()" style="cursor:pointer; font-size:24px;">×</span></div>'
             + '<div style="padding:16px;">'
-            + '<div style="background:#f5f5f5; border-radius:12px; padding:10px 12px; margin-bottom:14px; font-size:13px;">👤 <b>'+(t.name||'')+'</b>'+(t.childName?(' — 👶 '+t.childName):'')+'<br>📞 '+(t.phone||'—')+'</div>'
+            + '<div style="background:#f5f5f5; border-radius:12px; padding:10px 12px; margin-bottom:14px; font-size:13px;">👤 <b>'+_sx(t.name||'')+'</b>'+(t.childName?(' — 👶 '+t.childName):'')+'<br>📞 '+_sx(t.phone||'—')+'</div>'
             + '<div style="font-weight:900; color:#a3175b; margin-bottom:8px;">اختار الوثائق:</div>'
             + '<label style="display:block; padding:9px 12px; border:2px solid #eee; border-radius:10px; margin-bottom:8px; cursor:pointer; font-weight:900; font-size:13.5px;"><input type="checkbox" id="pd_rules" checked> 📜 النظام الداخلي</label>'
             + '<label style="display:block; padding:9px 12px; border:2px solid #eee; border-radius:10px; margin-bottom:8px; cursor:pointer; font-weight:900; font-size:13.5px;"><input type="checkbox" id="pd_photo" checked> 📸 ترخيص استعمال الصورة</label>'
@@ -17125,7 +17142,7 @@ function adminLogout(){
                 if(s && absOn(s.id, isoStr())){
                     var r=absInfo(s.id, isoStr());
                     var until = r ? (' حتى '+ new Date(r.to+'T00:00:00').toLocaleDateString('ar-TN')) : '';
-                    return '<div style="background:#f5f5f5; border:1px dashed #bbb; border-radius:14px; padding:14px; margin-bottom:10px; opacity:.8; text-align:center; color:#777; font-weight:900;">🚫 '+(s.name||'')+' — غائب اليوم'+until+'<br><span style="font-size:12px; font-weight:normal;">ما تعدّيش عليه</span></div>';
+                    return '<div style="background:#f5f5f5; border:1px dashed #bbb; border-radius:14px; padding:14px; margin-bottom:10px; opacity:.8; text-align:center; color:#777; font-weight:900;">🚫 '+_sx(s.name||'')+' — غائب اليوم'+until+'<br><span style="font-size:12px; font-weight:normal;">ما تعدّيش عليه</span></div>';
                 }
             }catch(e){}
             return _dcc.apply(this, arguments);
@@ -24989,7 +25006,7 @@ function adminLogout(){
                 + '<button onclick="editStaff('+s.id+');document.getElementById(\'staffProModal\').remove();" style="flex:1;min-width:70px;background:#ede7f6;color:#5e35b1;border:none;border-radius:9px;padding:8px;font-weight:900;font-family:Cairo;cursor:pointer;font-size:12px;">✏️ تعديل</button>'
                 + (A?('<button onclick="anEditShift(\''+A.uid+'\')" style="flex:1;min-width:70px;background:#f3e5f5;color:#6a1b9a;border:none;border-radius:9px;padding:8px;font-weight:900;font-family:Cairo;cursor:pointer;font-size:12px;">⏰ توقيت</button>')
                     :('<button onclick="staffMakeAcc('+s.id+')" style="flex:1;min-width:100px;background:#fff3e0;color:#e65100;border:none;border-radius:9px;padding:8px;font-weight:900;font-family:Cairo;cursor:pointer;font-size:12px;">🔑 اعمل حساب</button>'))
-                + '<button onclick="printStaffCard('+s.id+')" style="flex:1;min-width:70px;background:#e0f2f1;color:#00695c;border:none;border-radius:9px;padding:8px;font-weight:900;font-family:Cairo;cursor:pointer;font-size:12px;">🖨️ بطاقة</button>'
+                + '<button onclick="printStaffCard(\''+s.id+'\')" style="flex:1;min-width:70px;background:#e0f2f1;color:#00695c;border:none;border-radius:9px;padding:8px;font-weight:900;font-family:Cairo;cursor:pointer;font-size:12px;">🖨️ بطاقة</button>'
                 + '</div></div>';
         }).join(''):'<div style="text-align:center;color:#bbb;padding:30px;">ما فماش موظّفين</div>';
 
@@ -25955,8 +25972,8 @@ function adminLogout(){
                         ? '<button onclick="doAck(\''+x.ackK+'\')" style="background:#e8f5e9;color:#2e7d32;border:none;border-radius:8px;padding:6px 14px;font-weight:900;font-family:Cairo;cursor:pointer;font-size:12.5px;">✔️ علمت</button>'
                         : '<button onclick="'+x.act+';document.getElementById(\'notifPanel\').remove();" style="background:'+x.color+';color:#fff;border:none;border-radius:8px;padding:6px 14px;font-weight:900;font-family:Cairo;cursor:pointer;font-size:12.5px;">👁️ شوف</button>';
                     return '<div style="background:'+x.bg+';border:1px solid '+x.color+'33;border-radius:10px;padding:10px;margin-bottom:8px;">'
-                        + '<div style="font-size:13.5px;color:'+x.color+';font-weight:900;">'+x.icon+' '+x.title+'</div>'
-                        + '<div style="font-size:12px;color:#666;margin-top:4px;">'+x.body+'</div>'
+                        + '<div style="font-size:13.5px;color:'+x.color+';font-weight:900;">'+x.icon+' '+_sx(x.title)+'</div>'
+                        + '<div style="font-size:12px;color:#666;margin-top:4px;">'+_sx(x.body)+'</div>'
                         + '<div style="margin-top:8px;">'+btn+'</div></div>';
                 }).join('');
                 if(body.firstChild) body.insertBefore(box, body.firstChild); else body.appendChild(box);
@@ -30425,7 +30442,7 @@ function generateSearchCard(s){
         : '<div style="width:44px; height:44px; border-radius:50%; background:#f4faff; color:var(--primary-color); text-align:center; line-height:44px; font-size:22px; border:2px solid #e0e0e0;">' + (s.gen==='ذكر'?'👦':'👧') + '</div>';
     return '<div style="display:flex; justify-content:space-between; align-items:center; padding:12px; border:1px solid #eee; border-radius:12px; background:#fff; margin-bottom:8px; box-shadow:0 2px 5px rgba(0,0,0,0.04);">'
         + '<div style="display:flex; align-items:center; gap:10px;">' + avatar
-        + '<div><div style="font-size:15px; font-weight:900; color:var(--primary-color);">' + s.name + '</div>'
+        + '<div><div style="font-size:15px; font-weight:900; color:var(--primary-color);">' + _sx(s.name) + '</div>'
         + '<div style="font-size:12px; color:#777; margin-top:3px;">🏫 ' + cls + ' ' + sibBadge + '</div></div></div>'
         + '<div style="display:flex; gap:8px;">'
         + '<button onclick="window._profileFromChildren=true; closeChildrenModal(); viewProfile(' + s.id + ');" style="background:#e0f0ff; color:var(--primary-color); border:none; padding:8px 12px; border-radius:8px; cursor:pointer; font-size:14px; font-weight:bold;" title="فتح الملف">👁️ ملف</button>'
@@ -30446,7 +30463,7 @@ function renderActivitiesInRegistration() {
                 <label style="display:flex; align-items:center; gap:10px; padding:10px; border-bottom:1px solid #f0f0f0; cursor:pointer; border-radius:8px; transition:0.2s;">
                     <input type="checkbox" class="activity-check" value="${a.id}" data-price="${a.price}" data-name="${a.name}" onchange="calculateTotalFee()" style="width:20px; height:20px; margin:0;">
                     <div style="flex:1;">
-                        <span style="color:var(--primary-color); font-size:14px; font-weight:bold;">${a.name}</span>
+                        <span style="color:var(--primary-color); font-size:14px; font-weight:bold;">${_sx(a.name)}</span>
                         <span style="font-size:11px; color:#777; margin-right:5px;">(${timeStr})</span>
                     </div>
                     <span style="color:var(--primary-color); font-size:14px; font-weight:900;">+${a.price}د.ت</span>
@@ -30507,7 +30524,7 @@ function renderTransDrivers(keep){
     var cur = (keep !== undefined) ? keep : sel.value;
     var list = (driversList || []).slice().sort(function(a,b){ return (a.name||'').localeCompare(b.name||'','ar'); });
     sel.innerHTML = '<option value="">-- اختر السائق --</option>'
-        + list.map(function(d){ return '<option value="' + (d.name||'') + '" data-phone="' + (d.phone||'') + '">' + (d.name||'') + (d.phone ? ' — ' + d.phone : '') + '</option>'; }).join('');
+        + list.map(function(d){ return '<option value="' + String(d.name||'').replace(/"/g, '&quot;') + '" data-phone="' + String(d.phone||'').replace(/"/g, '&quot;') + '">' + _sx(d.name) + (d.phone ? ' — ' + _sx(d.phone) : '') + '</option>'; }).join('');
     if(cur) sel.value = cur;
     if(!sel.value && list.length === 1) sel.value = list[0].name || '';
     onTransDriverChange();
@@ -30520,7 +30537,7 @@ function onTransDriverChange(){
     var opt = sel.options[sel.selectedIndex];
     var phone = (opt && opt.getAttribute('data-phone')) || '';
     if(ph) ph.value = phone;
-    if(info) info.innerHTML = sel.value ? ('🧑‍✈️ ' + sel.value + (phone ? ' — 📞 ' + phone : '')) : ((driversList||[]).length ? '' : '⚠️ ما فماش سائقين مسجّلين — زيدهم من 🚚 السائقين');
+    if(info) info.innerHTML = sel.value ? ('🧑‍✈️ ' + _sx(sel.value) + (phone ? ' — 📞 ' + _sx(phone) : '')) : ((driversList||[]).length ? '' : '⚠️ ما فماش سائقين مسجّلين — زيدهم من 🚚 السائقين');
 }
 
 function toggleTransport(val){
@@ -30775,8 +30792,8 @@ function renderNewsManager(){
     if(!list.length){ box.innerHTML = '<p style="text-align:center; color:#888; font-size:13px; margin:0;">ما فماش أخبار منشورة.</p>'; return; }
     box.innerHTML = list.map(function(n){
         return '<div style="display:flex; justify-content:space-between; align-items:center; background:#fdfdfd; border:1px solid #eee; border-right:4px solid var(--secondary-color); border-radius:10px; padding:10px; margin-bottom:6px;">'
-            + '<div style="flex:1;"><b style="color:var(--primary-color);">'+n.title+'</b>'
-            + (n.text?'<div style="font-size:12px; color:#666; margin-top:3px;">'+n.text+'</div>':'')
+            + '<div style="flex:1;"><b style="color:var(--primary-color);">'+_sx(n.title)+'</b>'
+            + (n.text?'<div style="font-size:12px; color:#666; margin-top:3px;">'+_sx(n.text)+'</div>':'')
             + '<div style="font-size:11px; color:#aaa; margin-top:3px;">📅 '+n.date+'</div></div>'
             + '<button onclick="deleteNews('+n.id+')" style="background:#ffebee; color:#c62828; border:none; border-radius:8px; padding:6px 10px; cursor:pointer; font-weight:bold;">🗑️</button></div>';
     }).join('');
@@ -30871,7 +30888,7 @@ function renderIncludedClubs() {
             box.innerHTML += `<div style="display:flex; justify-content:space-between; align-items:center; background:#f4faff; padding:10px; margin-bottom:5px; border-radius:10px; border-right:4px solid var(--success-color);">
                 <div style="display:flex; align-items:center; gap:8px;">
                 ${c.coachPhoto ? `<img src="${c.coachPhoto}" style="width:36px; height:36px; border-radius:50%; object-fit:cover;">` : ''}
-                <div><b>${c.name}</b> <span style="font-size:11px; color:#666;">(${c.coach ? 'المدرب: '+c.coach : 'بدون مدرب'})</span>
+                <div><b>${_sx(c.name)}</b> <span style="font-size:11px; color:#666;">(${c.coach ? 'المدرب: '+c.coach : 'بدون مدرب'})</span>
                 ${(c.day||c.time) ? `<div style="font-size:11px; color:#1565c0; font-weight:bold;">📅 ${c.day||''} ${c.time?'⏰ '+c.time:''}</div>` : ''}
                 </div></div>
                 <div style="display:flex; gap:5px;"><button onclick="editIncludedClub(${c.id})" style="background:#e0f0ff; color:var(--primary-color); border:none; padding:5px; border-radius:5px; cursor:pointer;">✏️</button><button onclick="deleteIncludedClub(${c.id})" style="background:#ffebee; color:red; border:none; padding:5px; border-radius:5px; cursor:pointer;">🗑️</button></div>
@@ -30915,7 +30932,7 @@ function renderIncludedEvents() {
     if(settings.includedEvents && settings.includedEvents.length > 0) {
         settings.includedEvents.forEach(e => {
             box.innerHTML += `<div style="display:flex; justify-content:space-between; align-items:center; background:#fdfdfd; padding:10px; margin-bottom:5px; border-radius:10px; border-right:4px solid var(--success-color); border:1px solid #eee;">
-                <div><b>${e.name}</b> <span style="font-size:11px; color:#666;">(${e.date || 'تاريخ غير محدد'})</span></div>
+                <div><b>${_sx(e.name)}</b> <span style="font-size:11px; color:#666;">(${e.date || 'تاريخ غير محدد'})</span></div>
                 <div style="display:flex; gap:5px;"><button onclick="editIncludedEvent(${e.id})" style="background:#e0f0ff; color:var(--primary-color); border:none; padding:5px; border-radius:5px; cursor:pointer;">✏️</button><button onclick="deleteIncludedEvent(${e.id})" style="background:#ffebee; color:red; border:none; padding:5px; border-radius:5px; cursor:pointer;">🗑️</button></div>
             </div>`;
         });
@@ -30956,7 +30973,7 @@ function renderExtraEvents() {
     if(settings.extraEvents && settings.extraEvents.length > 0) {
         settings.extraEvents.forEach(e => {
             box.innerHTML += `<div style="display:flex; justify-content:space-between; align-items:center; background:#fffcf0; padding:10px; margin-bottom:5px; border-radius:10px; border-right:4px solid var(--accent-color); border:1px solid #ffe082;">
-                <div><b style="color:var(--accent-color);">${e.name}</b> <span style="font-weight:900;">(+${e.fee} د.ت)</span></div>
+                <div><b style="color:var(--accent-color);">${_sx(e.name)}</b> <span style="font-weight:900;">(+${e.fee} د.ت)</span></div>
                 <div style="display:flex; gap:5px;"><button onclick="editExtraEvent(${e.id})" style="background:#e0f0ff; color:var(--primary-color); border:none; padding:5px; border-radius:5px; cursor:pointer;">✏️</button><button onclick="deleteExtraEvent(${e.id})" style="background:#ffebee; color:red; border:none; padding:5px; border-radius:5px; cursor:pointer;">🗑️</button></div>
             </div>`;
         });
@@ -30972,7 +30989,7 @@ function renderIncludedPerksInRegistration() {
     if(settings.includedClubs && settings.includedClubs.length > 0) {
         container.innerHTML += `<div style="font-weight:900; color:var(--secondary-color); font-size:13px;">🎭 النوادي:</div>`;
         settings.includedClubs.forEach(c => {
-            container.innerHTML += `<label style="display:flex; align-items:center; gap:8px; font-size:14px; font-weight:bold; cursor:pointer;"><input type="checkbox" class="perk-club-check" value="${c.name}" checked style="width:18px; height:18px; margin:0;"> ${c.name}</label>`;
+            container.innerHTML += `<label style="display:flex; align-items:center; gap:8px; font-size:14px; font-weight:bold; cursor:pointer;"><input type="checkbox" class="perk-club-check" value="${c.name}" checked style="width:18px; height:18px; margin:0;"> ${_sx(c.name)}</label>`;
         });
         hasPerks = true;
     }
@@ -30980,7 +30997,7 @@ function renderIncludedPerksInRegistration() {
     if(settings.includedEvents && settings.includedEvents.length > 0) {
         container.innerHTML += `<div style="font-weight:900; color:var(--secondary-color); font-size:13px; margin-top:5px;">🎊 التظاهرات والحفلات:</div>`;
         settings.includedEvents.forEach(e => {
-            container.innerHTML += `<label style="display:flex; align-items:center; gap:8px; font-size:14px; font-weight:bold; cursor:pointer;"><input type="checkbox" class="perk-event-check" value="${e.name}" checked style="width:18px; height:18px; margin:0;"> ${e.name}</label>`;
+            container.innerHTML += `<label style="display:flex; align-items:center; gap:8px; font-size:14px; font-weight:bold; cursor:pointer;"><input type="checkbox" class="perk-event-check" value="${e.name}" checked style="width:18px; height:18px; margin:0;"> ${_sx(e.name)}</label>`;
         });
         hasPerks = true;
     }
@@ -31002,7 +31019,7 @@ function generateMiniCard(s) {
         <div style="display:flex; align-items:center; gap:10px;">
             ${s.photo ? `<img src="${s.photo}" style="width:40px; height:40px; border-radius:50%; object-fit:cover; border:2px solid #e0e0e0;">` : `<div style="width:40px; height:40px; border-radius:50%; background:#f4faff; color:var(--primary-color); text-align:center; line-height:40px; font-size:20px; border:2px solid #e0e0e0;">${s.gen==='ذكر'?'👦':'👧'}</div>`}
             <div>
-                <div style="font-size:15px; font-weight:bold; color:var(--primary-color);">${s.name} ${transIcon} ${missingDocs}</div>
+                <div style="font-size:15px; font-weight:bold; color:var(--primary-color);">${_sx(s.name)} ${transIcon} ${missingDocs}</div>
             </div>
         </div>
         <div style="display:flex; gap:8px;">
@@ -31041,7 +31058,7 @@ function renderChildrenModalData() {
         // 1. تعبئة لوحة القيادة المستقلة
         dashContainer.innerHTML += `
             <div style="display:flex; justify-content:space-between; margin-bottom:12px; font-size:15px; border-bottom:1px dashed #e0f0ff; padding-bottom:8px;">
-                <span style="font-weight:bold; color:var(--primary-color);">🏫 ${c.name}:</span> 
+                <span style="font-weight:bold; color:var(--primary-color);">🏫 ${_sx(c.name)}:</span> 
                 <span><span style="color:#0277bd; font-weight:bold;">👦 ${boys.length}</span> | <span style="color:#c2185b; font-weight:bold;">👧 ${girls.length}</span> | <b style="background:#FFB300; color:#1A365D; padding:2px 8px; border-radius:8px;">المجموع: ${classStudents.length}</b></span>
             </div>
         `;
@@ -31155,7 +31172,7 @@ function executePrintClassList(className, type) {
         let rows = list.map((s, i) => `
             <tr>
                 <td style="text-align:center; width:30px; font-weight:bold;">${i+1}</td>
-                <td style="font-weight:900; width:22%; font-size:13px;">${s.name}</td>
+                <td style="font-weight:900; width:22%; font-size:13px;">${_sx(s.name)}</td>
                 <td style="width:12%;"></td><td style="width:12%;"></td><td style="width:12%;"></td><td style="width:12%;"></td><td style="width:12%;"></td><td style="width:12%;"></td>
             </tr>`).join('');
         
@@ -31352,21 +31369,21 @@ function renderProspects() {
 
             <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:10px;">
                 <div>
-                    <div style="font-size:17px; font-weight:900; color:var(--primary-color);">${p.name}</div>
-                    ${p.childName ? `<div style="font-size:13px; color:var(--success-color); font-weight:900; margin-bottom:3px;">👶 الطفل: ${p.childName}</div>` : ''}
-                    <a href="tel:${p.phone}" style="color:#555; font-weight:bold; text-decoration:none; font-size:14px;">📞 ${p.phone}</a>
+                    <div style="font-size:17px; font-weight:900; color:var(--primary-color);">${_sx(p.name)}</div>
+                    ${p.childName ? `<div style="font-size:13px; color:var(--success-color); font-weight:900; margin-bottom:3px;">👶 الطفل: ${_sx(p.childName)}</div>` : ''}
+                    <a href="tel:${p.phone}" style="color:#555; font-weight:bold; text-decoration:none; font-size:14px;">📞 ${_sx(p.phone)}</a>
                 </div>
                 <span style="background:${sc.bg}; color:${sc.text}; border:1px solid ${sc.border}; padding:4px 10px; border-radius:12px; font-size:13px; font-weight:900;">${sc.icon} ${p.status}</span>
             </div>
 
             <div style="font-size:13px; color:#666; font-weight:bold; margin-bottom:10px; display:flex; flex-wrap:wrap; gap:8px;">
                 <span style="background:#f4f4f4; padding:4px 10px; border-radius:8px;">${genderIcon} ${p.gender || 'غير محدد'} ${ageText}</span>
-                ${p.reason ? `<span style="background:#fff3e0; padding:4px 10px; border-radius:8px; color:#e65100;">⚠️ ${p.reason}</span>` : ''}
+                ${p.reason ? `<span style="background:#fff3e0; padding:4px 10px; border-radius:8px; color:#e65100;">⚠️ ${_sx(p.reason)}</span>` : ''}
                 ${p.source ? `<span style="background:#ede7f6; padding:4px 10px; border-radius:8px; color:#5e35b1;">📣 ${p.source === 'أخرى' && p.sourceOther ? p.sourceOther : p.source}</span>` : ''}
                 <span style="background:#f4faff; padding:4px 10px; border-radius:8px;">📅 ${p.visitDate} — 🕐 ${p.visitTime || ''}</span>
             </div>
 
-            ${p.note ? `<div style="background:#f9f9f9; padding:8px 12px; border-radius:10px; font-size:13px; color:#555; margin-bottom:10px; border-right:3px solid #e0e0e0;">📝 ${p.note}</div>` : ''}
+            ${p.note ? `<div style="background:#f9f9f9; padding:8px 12px; border-radius:10px; font-size:13px; color:#555; margin-bottom:10px; border-right:3px solid #e0e0e0;">📝 ${_sx(p.note)}</div>` : ''}
 
             <!-- أزرار تغيير الحالة -->
             <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;">
@@ -31450,7 +31467,7 @@ function printProspectDevis(id) {
             let daysStr = a.days && a.days.length > 0 ? a.days.join('، ') : '';
             activitiesHtml += `
             <tr>
-                <td style="padding:10px 15px; font-size:14px; font-weight:bold; border-bottom:1px solid #f0f0f0;">${a.name}</td>
+                <td style="padding:10px 15px; font-size:14px; font-weight:bold; border-bottom:1px solid #f0f0f0;">${_sx(a.name)}</td>
                 <td style="padding:10px 15px; font-size:12px; color:#555; border-bottom:1px solid #f0f0f0;">${timeStr}<br><span style="color:#888;">📅 ${daysStr}</span></td>
                 <td style="padding:10px 15px; font-size:15px; font-weight:900; color:#1A365D; text-align:center; border-bottom:1px solid #f0f0f0;">${a.price} د.ت</td>
             </tr>`;
@@ -31461,7 +31478,7 @@ function printProspectDevis(id) {
     let clubsHtml = '';
     if(settings.includedClubs && settings.includedClubs.length > 0) {
         settings.includedClubs.forEach(c => {
-            clubsHtml += `<span style="background:#e8f5e9; color:#2e7d32; padding:4px 12px; border-radius:20px; font-size:12px; font-weight:bold; margin:3px; display:inline-block;">✓ ${c.name}</span>`;
+            clubsHtml += `<span style="background:#e8f5e9; color:#2e7d32; padding:4px 12px; border-radius:20px; font-size:12px; font-weight:bold; margin:3px; display:inline-block;">✓ ${_sx(c.name)}</span>`;
         });
     }
 
@@ -31469,7 +31486,7 @@ function printProspectDevis(id) {
     let eventsHtml = '';
     if(settings.includedEvents && settings.includedEvents.length > 0) {
         settings.includedEvents.forEach(e => {
-            eventsHtml += `<span style="background:#e8f5e9; color:#2e7d32; padding:4px 12px; border-radius:20px; font-size:12px; font-weight:bold; margin:3px; display:inline-block;">✓ ${e.name}</span>`;
+            eventsHtml += `<span style="background:#e8f5e9; color:#2e7d32; padding:4px 12px; border-radius:20px; font-size:12px; font-weight:bold; margin:3px; display:inline-block;">✓ ${_sx(e.name)}</span>`;
         });
     }
 
@@ -31551,11 +31568,11 @@ function printProspectDevis(id) {
         <div style="background:#f4faff; border-bottom:3px solid #FFB300; padding:12px 20px;">
             <div style="font-size:14px; font-weight:900; color:#1A365D; margin-bottom:8px;">👼 بيانات طفلنا الملاك الصغير</div>
             <div style="display:flex; gap:25px; flex-wrap:wrap; font-size:13px; font-weight:bold; color:#333;">
-                <span>الاسم: <b style="color:#1A365D;">${p.childName || '........................'}</b></span>
+                <span>الاسم: <b style="color:#1A365D;">${_sx(p.childName || '........................')}</b></span>
                 <span>الجنس: <b style="color:#1A365D;">${p.gender || '........'}</b></span>
                 <span>العمر: <b style="color:#1A365D;">${childAgeHtml || '........'}</b></span>
-                <span>الولي: <b style="color:#1A365D;">${p.name}</b></span>
-                <span>📞 <b style="color:#1A365D;">${p.phone}</b></span>
+                <span>الولي: <b style="color:#1A365D;">${_sx(p.name)}</b></span>
+                <span>📞 <b style="color:#1A365D;">${_sx(p.phone)}</b></span>
             </div>
             <div style="font-size:12px; color:#888; margin-top:6px;">
                 📅 تاريخ الزيارة: <b>${p.visitDate}</b>
@@ -31701,7 +31718,7 @@ function printProspectRegulations(id) {
             ${validLogo ? `<img src="${validLogo}" style="height:75px; width:75px; object-fit:contain; border-radius:50%; border:3px solid #FFB300; background:white; padding:3px;">` : ''}
         </div>
         <div style="background:#f4faff; border-bottom:3px solid #FFB300; padding:10px 20px; font-size:13px; font-weight:bold;">
-            👶 الطفل(ة): <b style="color:${primaryColor};">${childName}</b> &nbsp;|&nbsp; الولي: <b style="color:${primaryColor};">${p.name}</b> &nbsp;|&nbsp; 📞 ${p.phone}
+            👶 الطفل(ة): <b style="color:${primaryColor};">${childName}</b> &nbsp;|&nbsp; الولي: <b style="color:${primaryColor};">${_sx(p.name)}</b> &nbsp;|&nbsp; 📞 ${_sx(p.phone)}
         </div>
         <div style="padding:15px 20px;">
             <div style="background:${primaryColor}; color:white; padding:7px 15px; font-size:14px; font-weight:900; border-radius:8px; margin-bottom:10px;">📋 الوثائق المطلوبة للترسيم</div>
@@ -31840,7 +31857,7 @@ function executePrintInternalRegulations(s, isDuplicata) {
 
         <div style="background:#f4faff; border-bottom:3px solid #FFB300; padding:10px 25px; display:flex; justify-content:space-between; align-items:center; position:relative; z-index:2;">
             <div style="font-size:13px; font-weight:bold; color:#333;">
-                👼 الطفل: <b style="color:${primaryColor};">${s.name}</b>
+                👼 الطفل: <b style="color:${primaryColor};">${_sx(s.name)}</b>
                 &nbsp;&nbsp;|&nbsp;&nbsp;
                 القسم: <b style="color:${primaryColor};">${s.life.cls}</b>
             </div>
@@ -32463,7 +32480,7 @@ function printPaymentReceipt(s, paidAmount, monthKey, remainingMonthDebt) {
     // النوادي
     if(settings.includedClubs && settings.includedClubs.length > 0) {
         settings.includedClubs.forEach(c => {
-            newsItems.push(`🎭 <b>${c.name}</b> — ${c.type}`);
+            newsItems.push(`🎭 <b>${_sx(c.name)}</b> — ${c.type}`);
         });
     }
 
@@ -32473,10 +32490,10 @@ function printPaymentReceipt(s, paidAmount, monthKey, remainingMonthDebt) {
             if(e.date) {
                 let eMonth = new Date(e.date).getMonth();
                 if(eMonth === mIndex) {
-                    newsItems.push(`🎊 <b>${e.name}</b> — ${e.date}`);
+                    newsItems.push(`🎊 <b>${_sx(e.name)}</b> — ${e.date}`);
                 }
             } else {
-                newsItems.push(`🎊 <b>${e.name}</b>`);
+                newsItems.push(`🎊 <b>${_sx(e.name)}</b>`);
             }
         });
     }
@@ -32488,7 +32505,7 @@ function printPaymentReceipt(s, paidAmount, monthKey, remainingMonthDebt) {
             if(e.date) {
                 let eMonth = new Date(e.date).getMonth();
                 if(eMonth === mIndex) {
-                    extraItems.push(`🎟️ <b>${e.name}</b> — ${e.fee} د.ت — 📅 ${e.date}`);
+                    extraItems.push(`🎟️ <b>${_sx(e.name)}</b> — ${e.fee} د.ت — 📅 ${e.date}`);
                 }
             }
         });
@@ -32557,7 +32574,7 @@ function printPaymentReceipt(s, paidAmount, monthKey, remainingMonthDebt) {
 
                     <div style="margin-bottom:8px;">
                         <div style="font-size:10px; color:#aaa; font-weight:bold; margin-bottom:2px;">👶 الطفل(ة) / الولي</div>
-                        <div style="font-size:13px; font-weight:900; color:#1A365D;">${s.name}</div>
+                        <div style="font-size:13px; font-weight:900; color:#1A365D;">${_sx(s.name)}</div>
                         <div style="font-size:11px; color:#666; font-weight:bold;">${guardianName}</div>
                     </div>
 
@@ -32713,7 +32730,7 @@ function openPaymentCenter(childId){
     m.style.cssText='position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:100000; display:flex; align-items:center; justify-content:center; font-family:Cairo,sans-serif; padding:12px;';
     m.innerHTML = `<div style="background:#fff; border-radius:18px; width:460px; max-width:100%; max-height:92vh; overflow:auto; box-shadow:0 12px 40px rgba(0,0,0,.3);">
         <div style="background:linear-gradient(135deg,#F0509C,#D31E75); color:#fff; padding:14px 18px; display:flex; justify-content:space-between; align-items:center;">
-            <div><h3 style="margin:0;">💰 تسجيل خلاص</h3><div style="font-size:12px; opacity:.9;">${s.name}</div><div style="font-size:10px; opacity:.85; margin-top:2px;">📅 تاريخ الترسيم: ${new Date(s.registrationDate||s.id).toLocaleDateString('ar-TN')} &nbsp;|&nbsp; الالتحاق: ${s.joinDate||'—'}</div></div>
+            <div><h3 style="margin:0;">💰 تسجيل خلاص</h3><div style="font-size:12px; opacity:.9;">${_sx(s.name)}</div><div style="font-size:10px; opacity:.85; margin-top:2px;">📅 تاريخ الترسيم: ${new Date(s.registrationDate||s.id).toLocaleDateString('ar-TN')} &nbsp;|&nbsp; الالتحاق: ${s.joinDate||'—'}</div></div>
             <span onclick="document.getElementById('payCenterModal').remove()" style="cursor:pointer; font-size:24px;">×</span>
         </div>
         <div style="padding:16px;">
@@ -32823,7 +32840,7 @@ function openFamilyPaymentCenter(childId){
 
         return '<div style="border:2px solid #f3d9e6; border-radius:14px; margin-bottom:14px; overflow:hidden; box-shadow:0 3px 8px rgba(0,0,0,.06);">'
             + '<div style="background:linear-gradient(135deg,#F0509C,#D31E75); color:#fff; padding:10px 14px; display:flex; align-items:center; gap:10px;">'
-            + avatar + '<div style="font-weight:900; font-size:15px;">'+s.name+'</div>'
+            + avatar + '<div style="font-weight:900; font-size:15px;">'+_sx(s.name)+'</div>'
             + '<div style="margin-right:auto; font-size:11px; opacity:.9;">'+((s.life&&s.life.cls)||'')+'</div></div>'
             + '<div style="padding:12px;">' + regBox + monBox + '</div></div>';
     }
@@ -33054,7 +33071,7 @@ function openDriverWageDetails(){
         tRev += fee; tCost += cost;
         var prof = fee - cost;
         return '<tr>'
-            + '<td style="padding:6px; border:1px solid #ddd; font-size:13px; font-weight:bold;">'+s.name+'</td>'
+            + '<td style="padding:6px; border:1px solid #ddd; font-size:13px; font-weight:bold;">'+_sx(s.name)+'</td>'
             + '<td style="padding:6px; border:1px solid #ddd; text-align:center; font-size:13px;">'+wd+'</td>'
             + '<td style="padding:6px; border:1px solid #ddd; text-align:center; font-size:13px;">'+md+'</td>'
             + '<td style="padding:6px; border:1px solid #ddd; text-align:center; font-size:13px; color:#2e7d32;">'+fee+'</td>'
@@ -33117,7 +33134,7 @@ function openRegDetailsModal(filter){
     var sc = {'خالص':'#2e7d32','تسبقة':'#f57f17','لم يدفع':'#c62828'};
     var tr = filtered.map(function(x){
         var c = sc[x.r.status]||'#888';
-        return '<tr><td style="padding:8px; border-bottom:1px solid #eee; font-weight:bold;">'+x.s.name+'</td>'
+        return '<tr><td style="padding:8px; border-bottom:1px solid #eee; font-weight:bold;">'+_sx(x.s.name)+'</td>'
             + '<td style="padding:8px; border-bottom:1px solid #eee; text-align:center;">'+x.r.total+'</td>'
             + '<td style="padding:8px; border-bottom:1px solid #eee; text-align:center; color:#2e7d32;">'+x.r.paid+'</td>'
             + '<td style="padding:8px; border-bottom:1px solid #eee; text-align:center; color:#c62828;">'+x.r.rem+'</td>'
@@ -33344,7 +33361,7 @@ function renderFinance() {
                 <div style="display:flex; align-items:center; gap:10px;">
                     ${s.photo ? `<img src="${s.photo}" style="width:45px; height:45px; border-radius:50%; object-fit:cover; border:2px solid #e0e0e0;">` : `<div style="width:45px; height:45px; border-radius:50%; background:#f4faff; text-align:center; line-height:45px; font-size:22px;">${s.gen==='ذكر'?'👦':'👧'}</div>`}
                     <div>
-                        <div style="font-size:16px; font-weight:900; color:var(--primary-color);">${s.name}</div>
+                        <div style="font-size:16px; font-weight:900; color:var(--primary-color);">${_sx(s.name)}</div>
                         <div style="font-size:12px; color:#888; font-weight:bold;">${s.life.cls} | الدفع: يوم ${s.fin.payDay || '---'}</div>
                         ${debtWarning}
                     </div>
@@ -33392,7 +33409,7 @@ function openReceiptSearch() {
     let select = document.getElementById('searchStudent');
     select.innerHTML = '<option value="">-- اختر الطفل --</option>';
     students.forEach(s => {
-        select.innerHTML += `<option value="${s.id}">${s.name}</option>`;
+        select.innerHTML += `<option value="${s.id}">${_sx(s.name)}</option>`;
     });
 
     // تعبئة السنوات
@@ -33542,7 +33559,7 @@ function printDuplicataReceipt(studentId, monthKey, paidAmount) {
                     <div style="margin-bottom:5px; font-weight:bold; color:#555;">N° <span style="border:1px solid #aaa; padding:1px 6px; border-radius:6px; color:#333;">${receiptNo}</span></div>
                     <div style="margin-bottom:5px; font-weight:bold; color:#555; font-size:11px;">تاريخ الدفع الأصلي:<br><span style="color:#333;">${originalDate}</span></div>
                     <div style="font-size:11px; font-weight:bold; color:#555; margin-top:8px;">الطفل(ة):</div>
-                    <div style="font-size:13px; color:#1A365D; font-weight:900; margin:4px 0 8px 0;">${s.name}</div>
+                    <div style="font-size:13px; color:#1A365D; font-weight:900; margin:4px 0 8px 0;">${_sx(s.name)}</div>
                     <div style="font-size:12px; font-weight:bold; color:#555;">المبلغ: <span style="color:#e91e63; font-size:14px;">${paidAmount} د.ت</span></div>
                     <div style="font-size:11px; font-weight:bold; color:#555; margin-top:5px;">شهر: <span style="color:#1A365D;">${monthLabel}</span></div>
                 </div>
@@ -33568,7 +33585,7 @@ function printDuplicataReceipt(studentId, monthKey, paidAmount) {
 
                     <div style="margin-bottom:10px; font-size:13px; font-weight:bold; color:#555;">
                         تسلمت من ولي الطفل(ة):
-                        <div style="border-bottom:2px dotted #888; color:#e91e63; font-size:14px; padding:4px 0 2px 0; margin-top:2px;">${s.name} &nbsp;(الولي: ${guardianName})</div>
+                        <div style="border-bottom:2px dotted #888; color:#e91e63; font-size:14px; padding:4px 0 2px 0; margin-top:2px;">${_sx(s.name)} &nbsp;(الولي: ${guardianName})</div>
                     </div>
                     <div style="margin-bottom:10px; font-size:13px; font-weight:bold; color:#555;">
                         ما قدره:
@@ -33645,7 +33662,7 @@ function openThankYouModal(studentId, paidNow, totalPaid, expectedFee, monthKey,
     let remainingCurrentMonth = expectedFee - totalPaid;
     let summaryBox = document.getElementById('thankPaymentSummary');
     summaryBox.innerHTML = `
-        👶 الطفل(ة): <b style="color:var(--primary-color);">${s.name}</b><br>
+        👶 الطفل(ة): <b style="color:var(--primary-color);">${_sx(s.name)}</b><br>
         💰 المبلغ المدفوع: <b style="color:#2e7d32;">${paidNow} د.ت</b><br>
         📅 الشهر: <b style="color:#1565c0;">${monthLabel}</b>
         ${remainingCurrentMonth > 0 
@@ -34009,7 +34026,7 @@ function renderStaffFormFields() {
     let rs=document.getElementById('stRole');
     if(rs){let c=rs.value; rs.innerHTML='<option value="" disabled selected>-- اختر الصفة * --</option>'+roles.map(r=>`<option value="${r}">${r}</option>`).join(''); if(c)rs.value=c;}
     let cs=document.getElementById('stClass');
-    if(cs){let c=cs.value; cs.innerHTML='<option value="">-- بدون قسم --</option>'+((settings.classes||[]).map(x=>`<option value="${x.name}">${x.name}</option>`).join('')); if(c)cs.value=c;}
+    if(cs){let c=cs.value; cs.innerHTML='<option value="">-- بدون قسم --</option>'+((settings.classes||[]).map(x=>`<option value="${x.name}">${_sx(x.name)}</option>`).join('')); if(c)cs.value=c;}
     let docs=(settings.staffDocs&&settings.staffDocs.length)?settings.staffDocs:defaultStaffDocs;
     let db2=document.getElementById('stDocsBox');
     if(db2) db2.innerHTML=docs.map(d=>`<label style="display:flex; align-items:center; gap:10px; margin-bottom:8px; cursor:pointer;"><input type="checkbox" class="st-doc-check" value="${d}" style="width:20px; height:20px; margin:0;"> ${d}</label>`).join('');
@@ -34133,7 +34150,7 @@ function renderStaff() {
                 return `<div onclick="viewStaffProfile(${s.id})" style="display:flex; align-items:center; gap:12px; background:white; border:2px solid #eef5fb; border-right:6px solid ${paid?'#4CAF50':'#FFB300'}; border-radius:16px; padding:12px; margin-bottom:8px; cursor:pointer;">
                     ${s.photo?`<img src="${s.photo}" style="width:50px;height:50px;border-radius:50%;object-fit:cover;border:2px solid #e0f0ff;">`:`<div style="width:50px;height:50px;border-radius:50%;background:#f4faff;text-align:center;line-height:50px;font-size:24px;">${icons[role]||'👤'}</div>`}
                     <div style="flex:1;">
-                        <div style="font-weight:900; color:var(--primary-color); font-size:15px;">${s.name} ${missing.length?'<span title="ملف ناقص">⚠️</span>':''}</div>
+                        <div style="font-weight:900; color:var(--primary-color); font-size:15px;">${_sx(s.name)} ${missing.length?'<span title="ملف ناقص">⚠️</span>':''}</div>
                         <div style="font-size:12px; color:#888; font-weight:bold;">${s.assignedClass?'🏫 '+s.assignedClass+' | ':''}💰 ${salTxt}</div>
                     </div>
                     <span style="font-size:11px; font-weight:900; padding:4px 8px; border-radius:8px; background:${paid?'#f0fdf4':'#fff8e1'}; color:${paid?'#2e7d32':'#b78103'};">${paid?'✅ مدفوع':'⏳ غير مدفوع'}</span>
@@ -34161,12 +34178,12 @@ function viewStaffProfile(id) {
     let photoHtml=s.photo?`<img src="${s.photo}" onclick="zoomImg('${s.photo}')" style="width:100px;height:100px;border-radius:50%;object-fit:cover;border:4px solid var(--secondary-color);cursor:pointer;">`:`<div style="width:100px;height:100px;border-radius:50%;background:#e1f5fe;line-height:100px;text-align:center;font-size:45px;margin:0 auto;">👤</div>`;
     let salDesc=(s.salary&&s.salary.type==='يومي')?`${s.salary.daily} د.ت / يوم`:((s.salary&&s.salary.base)?s.salary.base+' د.ت / شهر':'---');
     document.getElementById('staffProfileData').innerHTML=`
-        <div style="text-align:center; margin-bottom:15px;">${photoHtml}<h3 style="margin:12px 0 4px; color:var(--primary-color);">${s.name}</h3><span class="badge">${s.role}</span></div>
+        <div style="text-align:center; margin-bottom:15px;">${photoHtml}<h3 style="margin:12px 0 4px; color:var(--primary-color);">${_sx(s.name)}</h3><span class="badge">${s.role}</span></div>
         <div style="background:#f4faff; padding:18px; border-radius:18px; border:2px solid #e0f0ff; font-size:14px; line-height:1.9;">
-            <div style="display:flex; justify-content:space-between;"><b>الهاتف:</b><a href="tel:${s.phone}" style="color:var(--primary-color); font-weight:900;">${s.phone}</a></div>
+            <div style="display:flex; justify-content:space-between;"><b>الهاتف:</b><a href="tel:${s.phone}" style="color:var(--primary-color); font-weight:900;">${_sx(s.phone)}</a></div>
             ${s.cin?`<div style="display:flex; justify-content:space-between;"><b>ب.ت.و:</b><span>${s.cin}</span></div>`:''}
             ${age?`<div style="display:flex; justify-content:space-between;"><b>العمر:</b><span>${age}</span></div>`:''}
-            ${s.address?`<div style="display:flex; justify-content:space-between;"><b>العنوان:</b><span>${s.address}</span></div>`:''}
+            ${s.address?`<div style="display:flex; justify-content:space-between;"><b>العنوان:</b><span>${_sx(s.address)}</span></div>`:''}
             <div style="display:flex; justify-content:space-between;"><b>الحالة العائلية:</b><span>${s.marital||'---'}</span></div>
             <hr style="border:0; border-top:2px dashed #bce0fd; margin:12px 0;">
             ${s.assignedClass?`<div style="display:flex; justify-content:space-between;"><b>القسم المسند:</b><span>${s.assignedClass}</span></div>`:''}
@@ -34272,7 +34289,7 @@ function renderStaffSalary() {
             <div style="text-align:center; font-size:18px; font-weight:900; color:var(--primary-color); margin-bottom:10px;">الصافي: <span id="salNet">${base}</span> د.ت</div>
             <button onclick="recordStaffSalary('${monthKey}','${monthNames[m]} ${y}')" class="main-btn">✅ تأكيد صرف الأجر</button></div>`;
     }
-    document.getElementById('staffSalaryBody').innerHTML=`<div style="text-align:center; font-weight:900; color:var(--primary-color); margin-bottom:12px;">👤 ${s.name} — ${monthNames[m]} ${y}</div>${html}`;
+    document.getElementById('staffSalaryBody').innerHTML=`<div style="text-align:center; font-weight:900; color:var(--primary-color); margin-bottom:12px;">👤 ${_sx(s.name)} — ${monthNames[m]} ${y}</div>${html}`;
 }
 function calcNetSalary() {
     let s=staff.find(x=>x.id===staffSalaryStudentId);
@@ -34377,7 +34394,7 @@ function printPayslip(id, monthKey) {
             ${logo?`<img src="${logo}" style="height:60px; width:60px; border-radius:50%; border:3px solid #FFB300; background:white; padding:3px; object-fit:contain;">`:''}
         </div>
         <div style="padding:20px;">
-            <div style="display:flex; justify-content:space-between; font-size:14px; font-weight:bold; margin-bottom:5px;"><span>الموظف(ة):</span><b style="color:${pc};">${s.name}</b></div>
+            <div style="display:flex; justify-content:space-between; font-size:14px; font-weight:bold; margin-bottom:5px;"><span>الموظف(ة):</span><b style="color:${pc};">${_sx(s.name)}</b></div>
             <div style="display:flex; justify-content:space-between; font-size:14px; font-weight:bold; margin-bottom:5px;"><span>الصفة:</span><b>${s.role}</b></div>
             <div style="display:flex; justify-content:space-between; font-size:14px; font-weight:bold; margin-bottom:15px;"><span>شهر:</span><b style="color:#1565c0;">${label}</b></div>
             <div style="background:#f4faff; border:1px solid #e0f0ff; border-radius:10px; padding:12px; font-size:13px; color:#444; margin-bottom:15px;">${rec.detail||''}</div>
@@ -34518,7 +34535,7 @@ function renderStaffAttendance() {
     }).join('') : '<div style="text-align:center; color:#aaa; padding:15px;">لا توجد سجلات.</div>';
 
     document.getElementById('staffAttBody').innerHTML = `
-        <div style="text-align:center; font-weight:900; color:var(--primary-color); margin-bottom:12px;">👤 ${s.name}</div>
+        <div style="text-align:center; font-weight:900; color:var(--primary-color); margin-bottom:12px;">👤 ${_sx(s.name)}</div>
         <div style="background:#f4faff; border:1px solid #e0f0ff; border-radius:10px; padding:8px 12px; margin-bottom:12px; font-size:12px; color:#555; font-weight:bold;">ℹ️ "غياب غير مبرر" فقط يُخصم من الأجر. المرض بشهادة والعطل الرسمية مدفوعة.</div>
         ${listHtml}
     `;
@@ -34640,7 +34657,7 @@ function renderHomeAlerts() {
                     let msg = encodeURIComponent(`السلام عليكم 🌸\nنذكركم أن اشتراك البطل(ة) *${s.name}* في النادي الصيفي ينتهي غداً (${tomorrowStr}).\nمرحباً بكم لتجديد الاشتراك لمواصلة المغامرة 💛\nالإدارة 📞 20273210`);
                     return `
                     <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px dashed #ffcc80;">
-                        <span style="font-weight:900; color:#333;">👦 ${s.name}</span>
+                        <span style="font-weight:900; color:#333;">👦 ${_sx(s.name)}</span>
                         <button onclick="window.open('https://wa.me/${cleanPhone}?text=${msg}')" style="background:#ffb74d; color:#1A365D; border:none; border-radius:8px; padding:5px 10px; font-weight:900; font-family:'Cairo'; cursor:pointer; font-size:12px;">💬 تذكير واتساب</button>
                     </div>`;
                 }).join('')}
@@ -34674,7 +34691,7 @@ function renderHomeAlerts() {
         if(tomorrowCoaches.length > 0) {
             html += `<div style="background:#ede7f6; border:2px solid #b39ddb; border-radius:15px; padding:12px; margin-bottom:10px; color:#5e35b1; font-weight:bold; font-size:14px;">
                 <div style="margin-bottom:5px;">🔔 <b>تذكير كوتش:</b> غداً (${tomorrowName}) موعد الحصص التالية:</div>
-                ${tomorrowCoaches.map(c => `• الكوتش <b>${c.name}</b> (${c.activity}) على الساعة ${c.time} - يرجى تجهيز ${c.price} د.ت للخلاص.`).join('<br>')}
+                ${tomorrowCoaches.map(c => `• الكوتش <b>${_sx(c.name)}</b> (${c.activity}) على الساعة ${c.time} - يرجى تجهيز ${c.price} د.ت للخلاص.`).join('<br>')}
             </div>`;
         }
     }
@@ -34745,7 +34762,7 @@ function renderHomeAlerts() {
                     let phone = s.phone || (s.legal === 'الأب' ? s.f.p : s.m.p) || '';
                     return `
                     <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px dashed #ffcdd2;">
-                        <span style="font-weight:900; color:#c62828;">👦 ${s.name}</span>
+                        <span style="font-weight:900; color:#c62828;">👦 ${_sx(s.name)}</span>
                         <div style="display:flex; gap:5px;">
                             <button onclick="checkOnAbsentChild('${phone}', '${s.name}', 'wa')" style="background:#dcf8c6; color:#128c7e; border:none; border-radius:8px; padding:5px 10px; font-weight:900; font-family:'Cairo'; cursor:pointer; font-size:12px;">💬 واتساب</button>
                             <button onclick="checkOnAbsentChild('${phone}', '${s.name}', 'sms')" style="background:#e8f5e9; color:#2e7d32; border:none; border-radius:8px; padding:5px 10px; font-weight:900; font-family:'Cairo'; cursor:pointer; font-size:12px;">📩 SMS</button>
@@ -34891,7 +34908,7 @@ function renderSummerAttendance() {
         <div style="display:flex; justify-content:space-between; align-items:center; background:#fff; padding:12px 15px; border-radius:12px; border:1px solid #e0f7fa; margin-bottom:8px; box-shadow:0 2px 5px rgba(0,0,0,0.02);">
             <div style="display:flex; align-items:center; gap:10px;">
                 <span style="background:var(--secondary-color); color:var(--primary-color); padding:2px 8px; border-radius:50%; font-size:13px; font-weight:900;">${index + 1}</span>
-                <b style="color:var(--primary-color); font-size:15px;">👦 ${s.name}</b>
+                <b style="color:var(--primary-color); font-size:15px;">👦 ${_sx(s.name)}</b>
             </div>
             <div style="display:flex; gap:8px;">
                 <button onclick="markSummerAtt(${s.id}, 'حاضر')" style="padding:6px 15px; border-radius:8px; border:none; font-weight:900; cursor:pointer; font-family:'Cairo'; transition:0.2s; background:${isPresent ? '#4CAF50' : '#e8f5e9'}; color:${isPresent ? 'white' : '#2e7d32'};">حاضر ✅</button>
@@ -34952,7 +34969,7 @@ function printSummerAttendance() {
 
         return `<tr>
             <td style="border:1px solid #000; text-align:center; font-weight:bold;">${index + 1}</td>
-            <td style="border:1px solid #000; padding:5px 8px; font-weight:bold; font-size:13px;">${s.name}</td>
+            <td style="border:1px solid #000; padding:5px 8px; font-weight:bold; font-size:13px;">${_sx(s.name)}</td>
             ${cells}
         </tr>`;
     }).join('');
@@ -35026,7 +35043,7 @@ function renderCoaches() {
     box.innerHTML = settings.summerCoaches.map(c => `
         <div style="display:flex; justify-content:space-between; align-items:center; background:#fff; padding:12px 15px; border-radius:12px; border:1px solid #e0f7fa; margin-bottom:8px;">
             <div>
-                <b style="color:var(--primary-color); font-size:15px;">🤹 ${c.name}</b> <span style="font-size:12px; color:#555;">(${c.activity})</span><br>
+                <b style="color:var(--primary-color); font-size:15px;">🤹 ${_sx(c.name)}</b> <span style="font-size:12px; color:#555;">(${c.activity})</span><br>
                 <span style="font-size:12px; color:#888;">📅 ${c.day} | ⏰ ${c.time} | 💰 ${c.price} د.ت</span>
             </div>
             <button onclick="deleteCoach(${c.id})" style="background:#ffebee; color:#c62828; border:none; padding:8px 12px; border-radius:8px; cursor:pointer; font-weight:bold;">🗑️ حذف</button>
@@ -35084,7 +35101,7 @@ function toggleSummerExpFields() {
             coachSelect.style.display = 'block';
             coachSelect.innerHTML = '<option value="">-- اختر الكوتش --</option>';
             (settings.summerCoaches || []).forEach(c => {
-                coachSelect.innerHTML += `<option value="${c.name}">${c.name} (${c.activity})</option>`;
+                coachSelect.innerHTML += `<option value="${c.name}">${_sx(c.name)} (${c.activity})</option>`;
             });
         }
     } 
@@ -35093,7 +35110,7 @@ function toggleSummerExpFields() {
         if(staffSelect) {
             staffSelect.innerHTML = '<option value="">-- اختر المنشطة --</option>';
             (settings.summerStaff || []).forEach(s => {
-                staffSelect.innerHTML += `<option value="${s.id}">${s.name} (${s.payType}: ${s.fee}د.ت)</option>`;
+                staffSelect.innerHTML += `<option value="${s.id}">${_sx(s.name)} (${s.payType}: ${s.fee}د.ت)</option>`;
             });
         }
     }
@@ -35139,7 +35156,7 @@ function printPaymentSlip(o){
                 </div>
             </div>
             <div style="padding:9px 14px;">
-                <div style="font-size:12px; font-weight:bold; color:#333; margin-bottom:7px;">👶 <b>${s.name}</b> ${s.life&&s.life.cls?`<span style="color:#999; font-size:10px;">(${s.life.cls})</span>`:''} &nbsp;|&nbsp; 👤 الولي: <b>${parentName}</b></div>
+                <div style="font-size:12px; font-weight:bold; color:#333; margin-bottom:7px;">👶 <b>${_sx(s.name)}</b> ${s.life&&s.life.cls?`<span style="color:#999; font-size:10px;">(${s.life.cls})</span>`:''} &nbsp;|&nbsp; 👤 الولي: <b>${parentName}</b></div>
                 <div style="background:var(--pink-lighter); border:1px solid var(--pink-light); border-radius:8px; padding:9px 12px;">
                     <div style="font-size:12px; font-weight:900; color:var(--pink-dark); margin-bottom:6px;">📌 ${o.title}${o.periodLabel?` — ${o.periodLabel}`:''}</div>
                     <div style="display:flex; justify-content:space-between; font-size:11px; margin-bottom:3px;"><span>المطلوب:</span> <span style="font-weight:bold;">${o.totalDue} د.ت</span></div>
@@ -35260,7 +35277,7 @@ function printFamilyReceipt(childId){
         else if(monthRem<=0) ms='<span style="color:#2e7d32; font-weight:900;">✅ خالص</span>';
         else if(paid>0) ms='<span style="color:#e65100; font-weight:900;">تسبقة '+paid+'/باقي '+monthRem+'</span>';
         else ms='<span style="color:#c62828; font-weight:900;">'+monthRem+'</span>';
-        return `<tr><td style="padding:4px 8px; font-weight:bold; border-bottom:1px solid #f6dce8; font-size:10px;">${s.name}<br><span style="font-size:8px; color:#999; font-weight:normal;">${(s.life&&s.life.cls)||''}</span>${detail}</td><td style="padding:4px 8px; text-align:center; border-bottom:1px solid #f6dce8; font-size:10px;">${fee}</td><td style="padding:4px 8px; text-align:center; border-bottom:1px solid #f6dce8; font-size:9px;">${ms}</td><td style="padding:4px 8px; text-align:center; border-bottom:1px solid #f6dce8; font-size:10px;">${regDebt>0?'<span style="color:#c62828; font-weight:900;">'+regDebt+'</span>':'<span style="color:#2e7d32;">✅</span>'}</td><td style="padding:4px 8px; text-align:center; border-bottom:1px solid #f6dce8; font-weight:900; font-size:10px; color:${childTotal>0?'#c62828':'#2e7d32'};">${childTotal>0?childTotal:'✅'}</td></tr>`;
+        return `<tr><td style="padding:4px 8px; font-weight:bold; border-bottom:1px solid #f6dce8; font-size:10px;">${_sx(s.name)}<br><span style="font-size:8px; color:#999; font-weight:normal;">${(s.life&&s.life.cls)||''}</span>${detail}</td><td style="padding:4px 8px; text-align:center; border-bottom:1px solid #f6dce8; font-size:10px;">${fee}</td><td style="padding:4px 8px; text-align:center; border-bottom:1px solid #f6dce8; font-size:9px;">${ms}</td><td style="padding:4px 8px; text-align:center; border-bottom:1px solid #f6dce8; font-size:10px;">${regDebt>0?'<span style="color:#c62828; font-weight:900;">'+regDebt+'</span>':'<span style="color:#2e7d32;">✅</span>'}</td><td style="padding:4px 8px; text-align:center; border-bottom:1px solid #f6dce8; font-weight:900; font-size:10px; color:${childTotal>0?'#c62828':'#2e7d32'};">${childTotal>0?childTotal:'✅'}</td></tr>`;
     }).join('');
     let familyGrand = totMonthRem + totRegDebt;
     let footRow = `<tr style="background:var(--pink-light);"><td style="padding:5px 8px; font-weight:900; color:var(--pink-dark); font-size:10px;">📊 المجموع</td><td style="padding:5px 8px; text-align:center; font-weight:900; font-size:10px;">${totMonthDue}</td><td style="padding:5px 8px; text-align:center; font-weight:900; color:#2e7d32; font-size:9px;">مدفوع ${totPaid}</td><td style="padding:5px 8px; text-align:center; font-weight:900; color:#c62828; font-size:10px;">${totRegDebt}</td><td style="padding:5px 8px; text-align:center; font-weight:900; font-size:10px; color:${familyGrand>0?'#c62828':'#2e7d32'};">${familyGrand>0?familyGrand:'✅'}</td></tr>`;
@@ -35828,7 +35845,7 @@ function renderSummerStaff() {
     box.innerHTML = settings.summerStaff.map(s => `
         <div style="display:flex; justify-content:space-between; align-items:center; background:#fff; padding:12px 15px; border-radius:12px; border:1px solid #e1bee7; border-right:5px solid #ab47bc; margin-bottom:8px;">
             <div>
-                <b style="color:#7b1fa2; font-size:15px;">👩‍🏫 ${s.name}</b> <a href="tel:${s.phone}" style="font-size:12px; color:#555; text-decoration:none;">📞 ${s.phone || 'بدون هاتف'}</a><br>
+                <b style="color:#7b1fa2; font-size:15px;">👩‍🏫 ${_sx(s.name)}</b> <a href="tel:${s.phone}" style="font-size:12px; color:#555; text-decoration:none;">📞 ${_sx(s.phone || 'بدون هاتف')}</a><br>
                 <span style="font-size:12px; color:#888; font-weight:bold;">الخلاص: ${s.payType} | 💰 ${s.fee} د.ت</span>
             </div>
             <div style="display:flex; gap:5px;">
@@ -35918,7 +35935,7 @@ function renderSummerStaffAttendance() {
 
         return `
         <div style="display:flex; justify-content:space-between; align-items:center; background:#fff; padding:10px 15px; border-radius:10px; border:1px solid #eee; margin-bottom:6px;">
-            <b style="color:#333; font-size:14px;">👩‍🏫 ${s.name}</b>
+            <b style="color:#333; font-size:14px;">👩‍🏫 ${_sx(s.name)}</b>
             <div style="display:flex; gap:6px;">
                 <button onclick="markSummerStaffAtt(${s.id}, '${selectedDateStr}', 'حاضر')" style="padding:6px 12px; border-radius:8px; border:none; font-weight:bold; cursor:pointer; font-family:'Cairo'; background:${isPresent ? '#4CAF50' : '#e8f5e9'}; color:${isPresent ? 'white' : '#2e7d32'};">حاضر ✅</button>
                 <button onclick="markSummerStaffAtt(${s.id}, '${selectedDateStr}', 'غائب')" style="padding:6px 12px; border-radius:8px; border:none; font-weight:bold; cursor:pointer; font-family:'Cairo'; background:${isAbsent ? '#F44336' : '#ffebee'}; color:${isAbsent ? 'white' : '#c62828'};">غائب ❌</button>
@@ -36144,7 +36161,7 @@ function openSummerCampaign() {
     let listHtml = julyKids.length > 0 
         ? julyKids.map(s => `
             <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 10px; background:white; border-radius:8px; margin-bottom:6px; border:1px solid #e0f0ff;">
-                <span style="font-weight:bold; color:#333;">👶 ${s.name} <span style="color:#888; font-size:12px;">${s.phone}</span></span>
+                <span style="font-weight:bold; color:#333;">👶 ${_sx(s.name)} <span style="color:#888; font-size:12px;">${_sx(s.phone)}</span></span>
                 <div style="display:flex; gap:5px;">
                     <button onclick="sendCampaignMsg('${s.phone}', '${s.name.replace(/'/g,"\\'")}', 'wa')" style="background:#25D366; color:white; border:none; border-radius:6px; padding:5px 10px; font-weight:900; font-family:'Cairo'; cursor:pointer; font-size:12px;">💬</button>
                     <button onclick="sendCampaignMsg('${s.phone}', '${s.name.replace(/'/g,"\\'")}', 'sms')" style="background:#4CAF50; color:white; border:none; border-radius:6px; padding:5px 10px; font-weight:900; font-family:'Cairo'; cursor:pointer; font-size:12px;">📱</button>
@@ -36505,10 +36522,10 @@ function sendCampaignMsg(phone, name, type) {
     function cardHtml(x){
         var tm = x.time || (x.ts ? new Date(x.ts).toLocaleTimeString('ar-TN',{hour:'2-digit',minute:'2-digit'}) : '');
         return '<div class="nfCard" style="background:' + x.bg + ';border-color:' + x.color + '33;">'
-            + '<div class="t" style="color:' + x.color + ';"><span>' + x.icon + ' ' + x.title + '</span><span style="color:#999;font-size:11px;font-weight:400;white-space:nowrap;">' + tm + '</span></div>'
+            + '<div class="t" style="color:' + x.color + ';"><span>' + x.icon + ' ' + _sx(x.title) + '</span><span style="color:#999;font-size:11px;font-weight:400;white-space:nowrap;">' + tm + '</span></div>'
             + '<div style="display:flex;gap:9px;align-items:flex-start;">'
             + (x.img ? '<img src="' + x.img + '" onclick="' + (fn('medAdminZoom') ? "medAdminZoom(this.src)" : '') + '" style="width:48px;height:48px;border-radius:9px;object-fit:cover;cursor:pointer;margin-top:5px;">' : '')
-            + (x.body ? '<div class="b" style="flex:1;">' + x.body + '</div>' : '') + '</div>'
+            + (x.body ? '<div class="b" style="flex:1;">' + _sx(x.body) + '</div>' : '') + '</div>'
             + (x.acts && x.acts.length ? '<div class="a">' + x.acts.map(function(a){
                 return '<button onclick="' + a[1].replace(/"/g,'&quot;') + ';setTimeout(ptaBellRefresh,350);" style="background:' + a[2] + ';color:' + a[3] + ';">' + a[0] + '</button>';
               }).join('') + '</div>' : '')
@@ -37016,7 +37033,7 @@ function sendCampaignMsg(phone, name, type) {
                 }catch(e){}
                 if(!qr) qr = '<div style="color:#999;font-size:12px;padding:20px;">QR غير متوفّر — استعمل الرابط</div>';
                 return '<div style="background:#fafafa;border:2px solid #eee;border-radius:14px;padding:14px;margin-bottom:12px;">'
-                    + '<div style="font-weight:900;color:#37474f;font-size:14px;margin-bottom:9px;">📺 ' + (t.name || user) + '</div>'
+                    + '<div style="font-weight:900;color:#37474f;font-size:14px;margin-bottom:9px;">📺 ' + _sx(t.name || user) + '</div>'
                     + '<div style="text-align:center;margin-bottom:10px;">' + qr + '</div>'
                     + '<div style="background:#fff;border:2px dashed #b0bec5;border-radius:10px;padding:9px;font-size:10.5px;color:#546e7a;word-break:break-all;direction:ltr;text-align:left;">' + link + '</div>'
                     + '<div style="display:flex;gap:7px;margin-top:9px;">'
@@ -38512,14 +38529,14 @@ function sendCampaignMsg(phone, name, type) {
         var list = S().includedClubs || [];
         list.forEach(function(c){
             if(!c || !c.name) return;
-            var old = '🎭 <b>' + c.name + '</b> — ' + (c.type || '');
+            var old = '🎭 <b>' + _sx(c.name) + '</b> — ' + (c.type || '');
             if(html.indexOf(old) === -1) return;
             var bits = [];
             if(c.coach) bits.push('👩‍🏫 ' + c.coach);
             if(c.day) bits.push('📅 ' + c.day);
             if(c.time) bits.push('🕐 ' + c.time);
             if(!bits.length && c.type) bits.push(c.type);
-            var neu = '🎭 <b>' + c.name + '</b>' + (bits.length ? '<br><span style="color:#777;">' + bits.join(' • ') + '</span>' : '');
+            var neu = '🎭 <b>' + _sx(c.name) + '</b>' + (bits.length ? '<br><span style="color:#777;">' + bits.join(' • ') + '</span>' : '');
             html = html.split(old).join(neu);
         });
         /* عمودين + خطّ أصغر باش الخانة ما تتقصّش */
@@ -49051,7 +49068,7 @@ function sendCampaignMsg(phone, name, type) {
                 + '<div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:8px;">'
                 + btn('💰 خلاص', 'tpPay(' + sid + ')', '#00695c', '#fff') + btn('💵 تسبقة', 'tpAdvNew(' + sid + ')', '#f3e5f5', '#6a1b9a')
                 + (A ? btn('⏰ أيّام العمل', "tpShift('" + A.uid + "')", '#ede7f6', '#5e35b1') : '')
-                + (window.wqOpen ? btn('📁 الوثائق', "wqOpen('one'," + sid + ')', '#e8eaf6', '#26327A') + btn('📝 العقد', "wqOpen('cte'," + sid + ')', '#e8eaf6', '#26327A') : '') + btn('🖨️ بطاقة', 'printStaffCard(' + s.id + ')', '#e0f2f1', '#00695c')
+                + (window.wqOpen ? btn('📁 الوثائق', "wqOpen('one'," + sid + ')', '#e8eaf6', '#26327A') + btn('📝 العقد', "wqOpen('cte'," + sid + ')', '#e8eaf6', '#26327A') : '') + btn('🖨️ بطاقة', "printStaffCard('" + s.id + "')", '#e0f2f1', '#00695c')
                 + btn('✏️ الملفّ', 'tpEditFile(' + sid + ')', '#f5f5f5', '#555') + btn('🚪 نهاية الخدمة', 'tpEnd(' + sid + ')', '#efebe9', '#6d4c41') + '</div></div>';
         }).join('');
         /* حسابات تستنّى ملفّ */
@@ -57903,7 +57920,7 @@ function boot(){
     function build(s){
         var cid = s.id, t = today(), recs = recsOf(cid), mk = CUR.mk || mkOf(t);
         var now = dayState(cid, t, recs);
-        var st = now && now.k === 'abs' ? '<b style="color:#e65100;">' + (RIC[now.r.reasonType] || '🤒') + ' غايب اليوم: ' + esc(now.r.reasonType || '') + ' (' + fD(now.r.from) + ' → ' + fD(now.r.to) + ')</b>'
+        var st = now && now.k === 'abs' ? '<b style="color:#e65100;">' + _sx(RIC[now.r.reasonType] || '🤒') + ' غايب اليوم: ' + esc(now.r.reasonType || '') + ' (' + fD(now.r.from) + ' → ' + fD(now.r.to) + ')</b>'
             : now && now.k === 'nr' ? '<b style="color:#c62828;">🔴 غايب اليوم بلا سبب (الأنيسة)</b>'
             : now && now.k === 'ok' ? '<b style="color:#2e7d32;">✅ حاضر اليوم</b>'
             : school(t) ? '<span style="color:#888;">⏳ الحضور مازال ما تسجّلش</span>' : '<span style="color:#888;">عطلة</span>';
@@ -57946,7 +57963,7 @@ function boot(){
             var cert = wantCert(r) ? (r.cert === 'ok' ? ' • 🩺✅' : r.cert === 'na' ? ' • 🩺 ما يهمّش' : r.to >= t ? ' • <span style="color:#1565c0;">🩺 عند الرجوع</span>' : ' • <span style="color:#c62828;">🩺 ناقصة</span>') : '';
             var src = r.src === 'admin' || r.by === 'الإدارة' ? '🏫 الإدارة' : '👨‍👩‍👧 الوليّ';
             return '<div style="border-top:1px dashed #ffe0b2;padding:5px 0;font-size:12px;display:flex;align-items:center;gap:6px;">'
-                + '<span style="flex:1;line-height:1.7;"><b>' + (RIC[r.reasonType] || '🤒') + ' ' + fD(r.from) + (r.to !== r.from ? ' → ' + fD(r.to) : '') + '</b> (' + (r.days || 1) + ' ي) — ' + esc(r.reasonType || '') + cert
+                + '<span style="flex:1;line-height:1.7;"><b>' + _sx(RIC[r.reasonType] || '🤒') + ' ' + fD(r.from) + (r.to !== r.from ? ' → ' + fD(r.to) : '') + '</b> (' + (r.days || 1) + ' ي) — ' + esc(r.reasonType || '') + cert
                 + '<span style="color:#999;"> • ' + src + (r.note ? ' • ' + esc(r.note) : '') + '</span></span>'
                 + (r._live && r.to >= t ? B('🗑️', 'apDel(' + q(cid) + ',' + q(r._id) + ')', '#ffebee', '#c62828', 'padding:4px 8px;') : '') + '</div>';
         }).join('') : '';
@@ -69008,7 +69025,7 @@ function boot(){
             var extra = '';
             if(dow(d) === 6 && s.t !== 'hol' && s.t !== 'closed' && r !== 'cleaner'){
                 var n = satCount(d);
-                extra = '<div style="font-size:11.5px;color:#555;margin-top:3px;">' + (n ? '👶 ' + n.all + ' طفل: ' + n.inc + ' عندهم السبت • ' + n.app + ' 📱 تطبيقة • ' + n.phone + ' ☎️ هاتف' : '⏳ نحسبو الصغار…') + '</div>';
+                extra = '<div style="font-size:11.5px;color:#555;margin-top:3px;">' + (n ? '👶 ' + n.all + ' طفل: ' + n.inc + ' عندهم السبت • ' + n.app + ' 📱 تطبيقة • ' + _sx(n.phone) + ' ☎️ هاتف' : '⏳ نحسبو الصغار…') + '</div>';
             }
             return '<div style="padding:8px 10px;border-radius:10px;background:' + bg + ';border-bottom:1px dashed #eee;' + (d < t ? 'opacity:.6;' : '') + '">'
                 + '<div style="display:flex;justify-content:space-between;gap:8px;font-size:13px;"><b>' + (isT ? '👉 ' : '') + DN[dow(d)] + ' ' + dS(d) + '</b><span style="color:' + col + ';font-weight:900;text-align:left;">' + esc(line) + '</span></div>' + extra + '</div>';
@@ -74290,7 +74307,7 @@ function openEncourageModal(id) {
             <h2 style="color:#128c7e; margin-top:0; text-align:center;">📣 تشجيع الاشتراك</h2>
             
             <div style="background:white; border-radius:12px; padding:12px; margin-bottom:15px; border:2px solid #c8e6c9; text-align:center; font-size:15px; font-weight:bold; color:#333;">
-                👶 <b style="color:#00838f;">${s.name}</b>
+                👶 <b style="color:#00838f;">${_sx(s.name)}</b>
             </div>
             
             <!-- الخيار 1: تشجيع للنادي الصيفي (أوت) -->
@@ -74418,15 +74435,15 @@ function printAugustList() {
     let validLogo = (settings.logo && settings.logo.includes('data:image')) ? settings.logo : '';
     
     let rowsSub = subscribed.length 
-        ? subscribed.map((s, i) => `<tr><td style="padding:8px 12px; border-bottom:1px solid #eee;">${i+1}</td><td style="padding:8px 12px; border-bottom:1px solid #eee; font-weight:bold;">${s.name}</td><td style="padding:8px 12px; border-bottom:1px solid #eee;">${s.phone||'---'}</td></tr>`).join('')
+        ? subscribed.map((s, i) => `<tr><td style="padding:8px 12px; border-bottom:1px solid #eee;">${i+1}</td><td style="padding:8px 12px; border-bottom:1px solid #eee; font-weight:bold;">${_sx(s.name)}</td><td style="padding:8px 12px; border-bottom:1px solid #eee;">${_sx(s.phone||'---')}</td></tr>`).join('')
         : '<tr><td colspan="3" style="padding:15px; text-align:center; color:#888;">لا أحد</td></tr>';
     
     let rowsWaiting = waiting.length 
-        ? waiting.map((s, i) => `<tr><td style="padding:8px 12px; border-bottom:1px solid #eee;">${i+1}</td><td style="padding:8px 12px; border-bottom:1px solid #eee; font-weight:bold;">${s.name}</td><td style="padding:8px 12px; border-bottom:1px solid #eee;">${s.phone||'---'}</td></tr>`).join('')
+        ? waiting.map((s, i) => `<tr><td style="padding:8px 12px; border-bottom:1px solid #eee;">${i+1}</td><td style="padding:8px 12px; border-bottom:1px solid #eee; font-weight:bold;">${_sx(s.name)}</td><td style="padding:8px 12px; border-bottom:1px solid #eee;">${_sx(s.phone||'---')}</td></tr>`).join('')
         : '<tr><td colspan="3" style="padding:15px; text-align:center; color:#888;">لا أحد</td></tr>';
     
     let rowsDeclined = declined.length 
-        ? declined.map((s, i) => `<tr><td style="padding:8px 12px; border-bottom:1px solid #eee;">${i+1}</td><td style="padding:8px 12px; border-bottom:1px solid #eee; font-weight:bold;">${s.name}</td><td style="padding:8px 12px; border-bottom:1px solid #eee;">${s.phone||'---'}</td></tr>`).join('')
+        ? declined.map((s, i) => `<tr><td style="padding:8px 12px; border-bottom:1px solid #eee;">${i+1}</td><td style="padding:8px 12px; border-bottom:1px solid #eee; font-weight:bold;">${_sx(s.name)}</td><td style="padding:8px 12px; border-bottom:1px solid #eee;">${_sx(s.phone||'---')}</td></tr>`).join('')
         : '<tr><td colspan="3" style="padding:15px; text-align:center; color:#888;">لا أحد</td></tr>';
     
     let content = `
@@ -82010,7 +82027,7 @@ function printAugustList() {
         return '<div class="nfCard" style="background:#fff;border-color:' + col + '22;border-right:4px solid ' + col + ';">'
             + '<div class="t" style="color:#333;"><span>' + (x.noIc ? '' : (x.icon || T[0]) + ' ') + x.title + '</span><span style="color:#999;font-size:11px;font-weight:400;white-space:nowrap;">' + esc(tm) + '</span></div>'
             + '<div style="display:flex;gap:9px;align-items:flex-start;">' + (x.img ? '<img src="' + esc(x.img) + '" onclick="' + (fn('medAdminZoom') ? 'medAdminZoom(this.src)' : '') + '" style="width:46px;height:46px;border-radius:9px;object-fit:cover;cursor:pointer;margin-top:5px;">' : '')
-            + (x.body ? '<div class="b" style="flex:1;">' + x.body + '</div>' : '') + '</div>'
+            + (x.body ? '<div class="b" style="flex:1;">' + _sx(x.body) + '</div>' : '') + '</div>'
             + (acts.length ? '<div class="a">' + acts.join('') + '</div>' : '') + '</div>';
     }
     function newHTML(){
@@ -91975,7 +91992,7 @@ function printAugustList() {
             var now = r.i === W.ti, past = r.i < W.ti, op = past ? 'opacity:.5;' : '';
             var ring = now ? 'border-color:#ffc107;box-shadow:0 0 0 5px #ffe082,0 10px 26px rgba(255,160,0,.45);background:#fffde7;' : '';
             h += '<div style="' + cell + op + ring + 'flex-direction:column;background:linear-gradient(180deg,#fff3e0,#ffe0b2);height:100px;position:relative;">'
-                + '<div style="font-size:40px;font-weight:900;color:#6d1b4b;line-height:1.05;">' + r.name + '</div><div style="font-size:28px;font-weight:900;color:#5d4037;line-height:1.1;">' + fmtS(r.d) + '</div>'
+                + '<div style="font-size:40px;font-weight:900;color:#6d1b4b;line-height:1.05;">' + _sx(r.name) + '</div><div style="font-size:28px;font-weight:900;color:#5d4037;line-height:1.1;">' + fmtS(r.d) + '</div>'
                 + (now ? '<div style="position:absolute;top:-16px;left:-12px;background:#ffc107;color:#4e342e;border-radius:30px;padding:0 14px 4px;font-size:24px;font-weight:900;box-shadow:0 4px 10px rgba(0,0,0,.2);">👈 اليوم</div>' : '')
                 + '</div>';
             if(r.hol) h += '<div style="' + cell + op + 'grid-column:span ' + cols.length + ';height:100px;background:#fff8e1;color:#b78103;font-size:42px;font-weight:900;">🎉 ' + esc(r.hol) + '</div>';

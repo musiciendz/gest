@@ -16,6 +16,8 @@ jobs:
           node-version: 22
       - name: فحص الأمان
         run: node .github/check.js
+      - name: السرعة (تقسيم للكاش — كان ما تثبّتش ينشر الأصلي)
+        run: node .github/split.js . || git checkout index.html
       - name: Deploy to Firebase Hosting
         uses: FirebaseExtended/action-hosting-deploy@v0
         with:
