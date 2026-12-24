@@ -1725,6 +1725,39 @@ function boot(){
 }
 })();
 </script>
+<style id="ptaDS">
+/* ══ 🎨 القواعد الموحّدة لكلّ التطبيقات (الإدارة، الوليّ، الأنيسات، المسؤولة، السائق، الطبّاخ) — بلاصة وحدة ══
+   كلّ تطبيقة تقعد بألوانها و شكلها؛ هوني كان: الخطّ، أصغر قياس، وضوح النصّ، الخانات، أزرار الإغلاق، التمرير. التلفاز و الورقات المطبوعة ما يتمسّوش. */
+:root{
+  --pa-font:'Cairo',system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;
+  --pa-fs-xs:11.5px;          /* أصغر خطّ مسموح في الشاشة */
+  --pa-fs-input:16px;         /* أقلّ من 16 الآيفون يكبّر الصفحة وحدو */
+  --pa-muted:#757575;         /* الرمادي الفاتح اللي يتقرا */
+  --pa-focus:#D31E75;
+  --pa-z-bar:2147479980; --pa-z-fab:2147479985;   /* النوافذ تبدا من 2147480001 */
+}
+button,input,select,textarea{font-family:var(--pa-font)}
+button,[onclick],label,summary{touch-action:manipulation;-webkit-tap-highlight-color:rgba(0,0,0,.06)}
+button:focus-visible,[onclick]:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--pa-focus);outline-offset:2px}
+[data-sc]{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+/* أصغر خطّ */
+:is(#parentApp,#anissaApp,#driverApp,#catApp,#ckDash,#ckNav,#calParM,[data-sc]) :is([style*="font-size:9px"],[style*="font-size: 9px"],[style*="font-size:9.5px"],[style*="font-size: 9.5px"],[style*="font-size:10px"],[style*="font-size: 10px"],[style*="font-size:10.5px"],[style*="font-size: 10.5px"],[style*="font-size:11px"],[style*="font-size: 11px"]){font-size:var(--pa-fs-xs)!important}
+/* الرمادي اللي ما يتقراش على الأبيض */
+:is(#parentApp,#anissaApp,#driverApp,#catApp,#ckDash,#ckNav,#calParM,[data-sc]) :is([style*=";color:#bbb"],[style*="; color:#bbb"],[style^="color:#bbb"],[style*=";color:#aaa"],[style*="; color:#aaa"],[style^="color:#aaa"],[style*=";color:#999"],[style*="; color:#999"],[style^="color:#999"],[style*="; color: rgb(187, 187, 187)"],[style*="; color: rgb(170, 170, 170)"],[style*="; color: rgb(153, 153, 153)"]){color:var(--pa-muted)!important}
+/* الشريط لوطة و الأزرار العايمة: فوق الصفحة، أمّا ديما تحت النوافذ (قبل كانو يغطّيو آخر النافذة) */
+#phBarB,#ckNav{z-index:var(--pa-z-bar)!important}
+#mshFab,#pvFab,#skFab,#fdDock{z-index:var(--pa-z-fab)!important}
+#ckNav ~ #pvFab{bottom:154px!important}   /* الطبّاخ: كان يغطّي زرّ «غدوة» */
+body:has(#phAllM) #phBarB{z-index:2147483200!important}
+/* × صغيرة: نكبّرو بلاصة الضغط من غير ما نبدّلو الشكل */
+span[onclick*=".remove()"]{position:relative}
+span[onclick*=".remove()"]::after{content:"";position:absolute;inset:-10px -14px}
+/* الآيفون: الصفحة ما عادش تكبّر وحدها كي تكتب */
+@supports (-webkit-touch-callout:none){
+  input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]),select,textarea{font-size:var(--pa-fs-input)!important}
+}
+@media (prefers-reduced-motion:reduce){ :is(#parentApp,#anissaApp,#driverApp,#catApp) *{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important} }
+</style>
 </head>
 <body>
     <script>
@@ -20223,7 +20256,7 @@ function adminLogout(){
 
     /* ---------- ① حارس عام: أي نافذة تطلع فوق الكل ---------- */
     var BASE=2147480000;
-    var SKIP={ anissaApp:1, cleanerApp:1, parentApp:1, tvApp:1, catApp:1, driverApp:1, adminNav2:1, occDecor:1, ramaDecor:1, ramaBand:1, maintOverlay:1 };
+    var SKIP={ ckDash:1, anissaApp:1, cleanerApp:1, parentApp:1, tvApp:1, catApp:1, driverApp:1, adminNav2:1, occDecor:1, ramaDecor:1, ramaBand:1, maintOverlay:1 };
     function isOverlay(el){
         if(!el || el.nodeType!==1) return false;
         if(SKIP[el.id]) return false;
