@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Petit Ange</title>
+<style>html,body{margin:0;height:100%;font-family:Cairo,system-ui,Tahoma,sans-serif;background:linear-gradient(160deg,#fff0f7,#f3e5f5);color:#4a148c;display:flex;align-items:center;justify-content:center;text-align:center}
+.b{padding:26px;max-width:420px}.i{font-size:64px;line-height:1.1}h1{font-size:23px;margin:12px 0 8px}p{font-size:16px;line-height:1.8;color:#5b4a63;margin:0 0 20px}
+button{background:#D31E75;color:#fff;border:0;border-radius:16px;padding:14px 30px;font:inherit;font-weight:900;font-size:17px;cursor:pointer}small{display:block;margin-top:16px;font-size:13px;color:#7b6b80}</style></head>
+<body><div class="b"><div class="i">📶</div><h1>ما فمّاش أنترنت</h1><p>التطبيقة ترجع وحدها كي ترجع الشبكة.<br>خدمتك المحفوظة في التليفون ما تضيعش.</p><button type="button" onclick="location.reload()">عاود توّا</button><small id="t"></small></div>
+<script>
+(function(){ function go(){ var u = location.pathname + '?_v=' + Date.now(); fetch(u, { method:'HEAD', cache:'no-store' }).then(function(r){ if(r.ok) location.reload(); }).catch(function(){}); }
+var n = 0; setInterval(function(){ n++; if(n % 5 === 0) go(); document.getElementById('t').textContent = 'نعاودو بعد ' + (5 - n % 5) + ' ثواني'; }, 1000); window.addEventListener('online', go); })();
+</script></body></html>

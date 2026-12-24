@@ -452,6 +452,18 @@ html:not(.navOld) #adminNav2>button[onclick^="navTop("]{display:none!important}
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>إدارة روضة P'tit Ange</title>
 
+<!-- شاشة البداية متاع الآيفون: شعار الروضة عوض البياض -->
+<link rel="apple-touch-startup-image" media="(device-width:320px) and (device-height:568px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait)" href="splash/s640x1136.png">
+<link rel="apple-touch-startup-image" media="(device-width:375px) and (device-height:667px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait)" href="splash/s750x1334.png">
+<link rel="apple-touch-startup-image" media="(device-width:414px) and (device-height:896px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait)" href="splash/s828x1792.png">
+<link rel="apple-touch-startup-image" media="(device-width:375px) and (device-height:812px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/s1125x2436.png">
+<link rel="apple-touch-startup-image" media="(device-width:390px) and (device-height:844px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/s1170x2532.png">
+<link rel="apple-touch-startup-image" media="(device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/s1179x2556.png">
+<link rel="apple-touch-startup-image" media="(device-width:402px) and (device-height:874px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/s1206x2622.png">
+<link rel="apple-touch-startup-image" media="(device-width:414px) and (device-height:896px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/s1242x2688.png">
+<link rel="apple-touch-startup-image" media="(device-width:428px) and (device-height:926px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/s1284x2778.png">
+<link rel="apple-touch-startup-image" media="(device-width:430px) and (device-height:932px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/s1290x2796.png">
+<link rel="apple-touch-startup-image" media="(device-width:440px) and (device-height:956px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/s1320x2868.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
@@ -1747,6 +1759,8 @@ button:focus-visible,[onclick]:focus-visible,a:focus-visible,summary:focus-visib
 /* الشريط لوطة و الأزرار العايمة: فوق الصفحة، أمّا ديما تحت النوافذ (قبل كانو يغطّيو آخر النافذة) */
 #phBarB,#ckNav{z-index:var(--pa-z-bar)!important}
 #mshFab,#pvFab,#skFab,#fdDock{z-index:var(--pa-z-fab)!important}
+/* 🔒 قفل الشاشة ديما فوق كلّ النوافذ (قبل نافذة تطلع وحدها كانت تجي فوق القفل) */
+#lkO{z-index:2147483647!important}
 #ckNav ~ #pvFab{bottom:154px!important}   /* الطبّاخ: كان يغطّي زرّ «غدوة» */
 body:has(#phAllM) #phBarB{z-index:2147483200!important}
 /* × صغيرة: نكبّرو بلاصة الضغط من غير ما نبدّلو الشكل */
@@ -20256,7 +20270,7 @@ function adminLogout(){
 
     /* ---------- ① حارس عام: أي نافذة تطلع فوق الكل ---------- */
     var BASE=2147480000;
-    var SKIP={ ckDash:1, anissaApp:1, cleanerApp:1, parentApp:1, tvApp:1, catApp:1, driverApp:1, adminNav2:1, occDecor:1, ramaDecor:1, ramaBand:1, maintOverlay:1 };
+    var SKIP={ lkO:1, ckDash:1, anissaApp:1, cleanerApp:1, parentApp:1, tvApp:1, catApp:1, driverApp:1, adminNav2:1, occDecor:1, ramaDecor:1, ramaBand:1, maintOverlay:1 };
     function isOverlay(el){
         if(!el || el.nodeType!==1) return false;
         if(SKIP[el.id]) return false;

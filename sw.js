@@ -1,7 +1,12 @@
 /* P'tit Ange V5 service worker */
-const CACHE='pta-v5-shell-v1';
-self.addEventListener('install',()=>self.skipWaiting());
-self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()));
+/* نخبّيو صفحة «ما فمّاش أنترنت» برك. حتّى معطى و حتّى نسخة من التطبيقة ما تتخبّاش هوني → ما يطلع حتّى شي قديم */
+const CACHE='pta-offline-v1';
+self.addEventListener('install',event=>{ self.skipWaiting(); event.waitUntil(caches.open(CACHE).then(c=>c.add(new Request('/offline.html',{cache:'reload'}))).catch(()=>{})); });
+self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>/^pta-(offline|v5-shell)/.test(k)&&k!==CACHE).map(k=>caches.delete(k)))).catch(()=>{}).then(()=>self.clients.claim())));
+self.addEventListener('fetch',event=>{
+  if(event.request.mode!=='navigate') return;
+  event.respondWith(fetch(event.request).catch(()=>caches.open(CACHE).then(c=>c.match('/offline.html')).then(r=>r||Response.error())));
+});
 
 self.addEventListener('push',event=>{
   let data={};
