@@ -260,7 +260,7 @@ html:not(.navOld) #adminNav2>button[onclick^="navTop("]{display:none!important}
         m.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:14px;font-family:Cairo,sans-serif;direction:rtl;';
         m.onclick = function(e){ if(e.target === m) m.remove(); };
         var lbl = /wa\.me|whatsapp/i.test(url) ? '📲 افتح واتساب' : '🔗 افتح';
-        m.innerHTML = '<div style="background:#fff;border-radius:18px;padding:18px;width:340px;max-width:100%;text-align:center;"><div style="font-weight:900;margin-bottom:12px;">المتصفّح يستنّى ضغطة منك 👇</div>'
+        m.innerHTML = '<div style="background:#fff;border-radius:18px;padding:18px;width:340px;max-width:100%;text-align:center;max-height:94vh;overflow-x:hidden;overflow-y:auto;"><div style="font-weight:900;margin-bottom:12px;">المتصفّح يستنّى ضغطة منك 👇</div>'
             + '<a href="' + String(url).replace(/"/g, '&quot;') + '" target="_blank" rel="noopener" onclick="setTimeout(function(){var x=document.getElementById(\'ptaLinkV\');if(x)x.remove();},300)" style="display:block;background:#25d366;color:#fff;border-radius:12px;padding:13px;font-weight:900;text-decoration:none;font-size:15px;">' + lbl + '</a>'
             + '<div onclick="document.getElementById(\'ptaLinkV\').remove()" style="margin-top:10px;color:#999;cursor:pointer;">إلغاء</div></div>';
         document.body.appendChild(m);
@@ -6637,7 +6637,7 @@ function showParentCreds(name, email, password, phone){
     var msg = encodeURIComponent('السلام. هاذي بيانات الدخول لتطبيقة روضة P\'tit Ange:\nالدخول: ' + email + '\nكلمة السرّ: ' + password + '\nالرابط: https://ptit-ange-admin.web.app');
     var m = document.createElement('div'); m.id = 'parentCredsModal';
     m.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,.55); z-index:100070; display:flex; align-items:center; justify-content:center; font-family:Cairo,sans-serif; padding:14px;';
-    m.innerHTML = '<div style="background:#fff; border-radius:22px; width:380px; max-width:100%; overflow:hidden; box-shadow:0 18px 50px rgba(0,0,0,.35);">'
+    m.innerHTML = '<div style="background:#fff; border-radius:22px; width:380px; max-width:100%;  box-shadow:0 18px 50px rgba(0,0,0,.35);max-height:94vh;overflow-x:hidden;overflow-y:auto;">'
         + '<div style="background:linear-gradient(135deg,#ab47bc,#6a1b9a); color:#fff; padding:20px; text-align:center;">'
         + '<div style="font-size:40px;">👨‍👩‍👧</div><div style="font-weight:900; font-size:18px; margin-top:6px;">حساب الولي تنشأ</div>'
         + '<div style="font-size:12px; opacity:.9; margin-top:3px;">' + (name||'') + '</div></div>'
@@ -7367,7 +7367,7 @@ function pModal(opts){
     var btns = (opts.buttons || []).map(function(b, i){
         return '<button data-i="' + i + '" style="flex:1; background:' + (b.bg || '#eee') + '; color:' + (b.color || '#555') + '; border:none; border-radius:12px; padding:13px; font-weight:900; font-family:Cairo; font-size:15px; cursor:pointer;">' + b.text + '</button>';
     }).join('');
-    m.innerHTML = '<div style="background:#fff; border-radius:22px; width:340px; max-width:100%; overflow:hidden; box-shadow:0 18px 50px rgba(0,0,0,.35); animation:popIn .25s ease;">'
+    m.innerHTML = '<div style="background:#fff; border-radius:22px; width:340px; max-width:100%;  box-shadow:0 18px 50px rgba(0,0,0,.35); animation:popIn .25s ease;max-height:94vh;overflow-x:hidden;overflow-y:auto;">'
         + '<div style="background:linear-gradient(135deg,#F0509C,#D31E75); padding:20px; text-align:center;">'
         + '<div style="font-size:42px; line-height:1;">' + (opts.icon || '💬') + '</div>'
         + '<div style="color:#fff; font-weight:900; font-size:18px; margin-top:8px;">' + (opts.title || '') + '</div></div>'
@@ -8289,7 +8289,7 @@ function editClass(id){
     modal.id = 'editClassModal';
     modal.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:100000; display:flex; align-items:center; justify-content:center; font-family:Cairo,sans-serif;';
     modal.innerHTML = `
-        <div style="background:#fff; padding:25px; border-radius:18px; width:340px; max-width:90%; box-shadow:0 12px 40px rgba(0,0,0,.3);">
+        <div style="background:#fff; padding:25px; border-radius:18px; width:340px; max-width:90%; box-shadow:0 12px 40px rgba(0,0,0,.3);max-height:94vh;overflow-x:hidden;overflow-y:auto;">
             <h3 style="color:var(--primary-color); margin:0 0 18px; text-align:center;">✏️ تعديل القسم</h3>
             <label style="font-size:13px; color:#555; font-weight:bold;">اسم القسم</label>
             <input id="editClassName" type="text" value="${(c.name||'').replace(/"/g,'&quot;')}" style="width:100%; box-sizing:border-box; padding:11px; margin:5px 0 14px; border:2px solid #eee; border-radius:10px; font-family:Cairo; font-size:14px;">
@@ -12332,7 +12332,7 @@ function adminLogout(){
         var old = document.getElementById('pPassModal'); if(old) old.remove();
         var m = document.createElement('div'); m.id = 'pPassModal';
         m.style.cssText = 'position:fixed; inset:0; background:rgba(26,54,93,.55); z-index:100065; display:flex; align-items:center; justify-content:center; font-family:Cairo,sans-serif; direction:rtl; padding:16px;';
-        m.innerHTML = '<div style="background:#fff; border-radius:22px; width:340px; max-width:100%; overflow:hidden;">'
+        m.innerHTML = '<div style="background:#fff; border-radius:22px; width:340px; max-width:100%;max-height:94vh;overflow-x:hidden;overflow-y:auto;">'
             + '<div style="background:linear-gradient(135deg,#F0509C,#D31E75); padding:18px; text-align:center; color:#fff;">'
             + '<div style="font-size:38px;">🔑</div><div style="font-weight:900; font-size:17px; margin-top:6px;">تبديل كلمة السرّ</div></div>'
             + '<div style="padding:18px;">'
@@ -15868,7 +15868,7 @@ function adminLogout(){
             : ('🏫 روضتك باش <b style="color:#D31E75;">تتوحّشك</b> يا <b>'+name+'</b>!<br>ارجع بسرعة، نستنّاوك.');
         var w=document.createElement('div'); w.id='absWishWin';
         w.style.cssText='position:fixed; inset:0; background:rgba(26,54,93,.6); z-index:2147483003; display:flex; align-items:center; justify-content:center; font-family:Cairo,sans-serif; direction:rtl; padding:16px;';
-        w.innerHTML='<div style="background:#fff; border-radius:24px; width:360px; max-width:100%; overflow:hidden; box-shadow:0 20px 55px rgba(0,0,0,.4); animation:popIn .25s ease;">'
+        w.innerHTML='<div style="background:#fff; border-radius:24px; width:360px; max-width:100%;  box-shadow:0 20px 55px rgba(0,0,0,.4); animation:popIn .25s ease;max-height:94vh;overflow-x:hidden;overflow-y:auto;">'
             + '<div style="background:linear-gradient(135deg,'+head+','+(sick?'#1b5e20':'#a3175b')+'); padding:22px; text-align:center;">'
             + '<div style="font-size:52px; line-height:1;">'+icon+'</div>'
             + '<div style="color:#fff; font-weight:900; font-size:20px; margin-top:8px;">'+title+'</div></div>'
@@ -15959,7 +15959,7 @@ function adminLogout(){
         head = head || '#D31E75';
         var w=document.createElement('div'); w.id='absAlertWin';
         w.style.cssText='position:fixed; inset:0; background:rgba(26,54,93,.6); z-index:2147483020; display:flex; align-items:center; justify-content:center; font-family:Cairo,sans-serif; direction:rtl; padding:16px;';
-        w.innerHTML='<div style="background:#fff; border-radius:22px; width:340px; max-width:100%; overflow:hidden; box-shadow:0 20px 55px rgba(0,0,0,.4); animation:popIn .25s ease;">'
+        w.innerHTML='<div style="background:#fff; border-radius:22px; width:340px; max-width:100%;  box-shadow:0 20px 55px rgba(0,0,0,.4); animation:popIn .25s ease;max-height:94vh;overflow-x:hidden;overflow-y:auto;">'
             + '<div style="background:'+head+'; padding:20px; text-align:center;">'
             + '<div style="font-size:44px; line-height:1;">'+(icon||'⚠️')+'</div>'
             + '<div style="color:#fff; font-weight:900; font-size:18px; margin-top:8px;">'+(title||'')+'</div></div>'
@@ -15982,7 +15982,7 @@ function adminLogout(){
             : ('🏫 روضتك باش <b style="color:#D31E75;">تتوحّشك</b> يا <b>'+name+'</b>!<br>ارجع بسرعة، نستنّاوك.');
         var w=document.createElement('div'); w.id='absWishWin';
         w.style.cssText='position:fixed; inset:0; background:rgba(26,54,93,.6); z-index:2147483021; display:flex; align-items:center; justify-content:center; font-family:Cairo,sans-serif; direction:rtl; padding:16px;';
-        w.innerHTML='<div style="background:#fff; border-radius:24px; width:360px; max-width:100%; overflow:hidden; box-shadow:0 20px 55px rgba(0,0,0,.4); animation:popIn .25s ease;">'
+        w.innerHTML='<div style="background:#fff; border-radius:24px; width:360px; max-width:100%;  box-shadow:0 20px 55px rgba(0,0,0,.4); animation:popIn .25s ease;max-height:94vh;overflow-x:hidden;overflow-y:auto;">'
             + '<div style="background:linear-gradient(135deg,'+head+','+head2+'); padding:22px; text-align:center;">'
             + '<div style="font-size:52px; line-height:1;">'+icon+'</div>'
             + '<div style="color:#fff; font-weight:900; font-size:20px; margin-top:8px;">'+title+'</div></div>'
@@ -16498,7 +16498,7 @@ function adminLogout(){
         var d=document.createElement('div'); d.id='navGroupModal';
         d.style.cssText='position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:100050; display:flex; align-items:center; justify-content:center; font-family:Cairo,sans-serif; direction:rtl; padding:16px;';
         d.onclick=function(e){ if(e.target===d) d.remove(); };
-        d.innerHTML='<div style="background:#fff; border-radius:22px; width:400px; max-width:100%; overflow:hidden;">'
+        d.innerHTML='<div style="background:#fff; border-radius:22px; width:400px; max-width:100%;max-height:94vh;overflow-x:hidden;overflow-y:auto;">'
             + '<div style="background:linear-gradient(135deg,'+cat.color+',rgba(0,0,0,.15)); color:#fff; padding:15px 18px; display:flex; justify-content:space-between; align-items:center;">'
             + '<h3 style="margin:0;">'+cat.icon+' '+cat.label+'</h3><span onclick="document.getElementById(\'navGroupModal\').remove()" style="cursor:pointer; font-size:24px;">×</span></div>'
             + '<div style="padding:16px; display:grid; grid-template-columns:1fr 1fr; gap:12px;">'+tiles+'</div></div>';
@@ -17699,7 +17699,7 @@ function adminLogout(){
         var c=color||'#8e24aa';
         var d=document.createElement('div'); d.id='anAlertWin';
         d.style.cssText='position:fixed;inset:0;background:rgba(26,54,93,.6);z-index:2147483600;display:flex;align-items:center;justify-content:center;font-family:Cairo,sans-serif;direction:rtl;padding:16px;';
-        d.innerHTML='<div style="background:#fff;border-radius:22px;width:350px;max-width:100%;overflow:hidden;">'
+        d.innerHTML='<div style="background:#fff;border-radius:22px;width:350px;max-width:100%;max-height:94vh;overflow-x:hidden;overflow-y:auto;">'
             + '<div style="background:'+c+';padding:20px;text-align:center;"><div style="font-size:44px;">'+(icon||'ℹ️')+'</div>'
             + '<div style="color:#fff;font-weight:900;font-size:18px;margin-top:8px;">'+esc(title)+'</div></div>'
             + '<div style="padding:20px;"><div style="font-size:14px;color:#444;line-height:1.9;text-align:center;margin-bottom:16px;">'+(msg||'')+'</div>'
@@ -17893,7 +17893,7 @@ function adminLogout(){
         var m=document.createElement('div'); m.id='anPrintPick';
         m.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:2147483610;display:flex;align-items:center;justify-content:center;font-family:Cairo,sans-serif;direction:rtl;padding:16px;';
         m.onclick=function(e){ if(e.target===m) m.remove(); };
-        m.innerHTML='<div style="background:#fff;border-radius:20px;width:340px;max-width:100%;padding:20px;text-align:center;">'
+        m.innerHTML='<div style="background:#fff;border-radius:20px;width:340px;max-width:100%;padding:20px;text-align:center;max-height:94vh;overflow-x:hidden;overflow-y:auto;">'
             + '<div style="font-weight:900;color:#5e35b1;font-size:17px;margin-bottom:14px;">🖨️ طباعة سجلّ الحضور</div>'
             + '<button onclick="anDoPrint(\'week\')" style="width:100%;background:linear-gradient(135deg,#8e24aa,#5e35b1);color:#fff;border:none;border-radius:12px;padding:14px;font-weight:900;font-family:Cairo;cursor:pointer;font-size:14px;margin-bottom:10px;">📅 الأسبوع الحالي</button>'
             + '<button onclick="anDoPrint(\'month\')" style="width:100%;background:linear-gradient(135deg,#00897b,#00695c);color:#fff;border:none;border-radius:12px;padding:14px;font-weight:900;font-family:Cairo;cursor:pointer;font-size:14px;margin-bottom:10px;">🗓️ الشهر الحالي</button>'
@@ -19680,7 +19680,7 @@ function adminLogout(){
             var o = E('rep7Ask'); if(o) o.remove();
             o = document.createElement('div'); o.id = 'rep7Ask';
             o.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:2147483600;display:flex;align-items:center;justify-content:center;font-family:Cairo,sans-serif;direction:rtl;padding:18px;';
-            o.innerHTML = '<div style="background:#fff;border-radius:20px;width:330px;max-width:100%;padding:20px;text-align:center;">'
+            o.innerHTML = '<div style="background:#fff;border-radius:20px;width:330px;max-width:100%;padding:20px;text-align:center;max-height:94vh;overflow-x:hidden;overflow-y:auto;">'
                 + '<div style="font-size:38px;line-height:1;">⚠️</div><div style="font-weight:900;color:#e65100;font-size:16px;margin-top:8px;">' + title + '</div>'
                 + '<div style="font-size:13px;color:#555;margin-top:6px;line-height:1.8;">' + body + '</div>'
                 + '<div style="display:flex;gap:8px;margin-top:14px;"><button id="rep7No" style="flex:1;background:#2e7d32;color:#fff;border:none;border-radius:12px;padding:12px;font-weight:900;font-family:Cairo;cursor:pointer;">✏️ نكمّل</button>'
@@ -20080,7 +20080,7 @@ function adminLogout(){
         var opts=[base+'1',base+'2',base+'.pa',base+Math.floor(10+Math.random()*89)];
         var d=document.createElement('div'); d.id='anTakenWin';
         d.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:2147483620;display:flex;align-items:center;justify-content:center;font-family:Cairo,sans-serif;direction:rtl;padding:16px;';
-        d.innerHTML='<div style="background:#fff;border-radius:20px;width:380px;max-width:100%;overflow:hidden;">'
+        d.innerHTML='<div style="background:#fff;border-radius:20px;width:380px;max-width:100%;max-height:94vh;overflow-x:hidden;overflow-y:auto;">'
             + '<div style="background:linear-gradient(135deg,#e65100,#bf360c);color:#fff;padding:18px;text-align:center;"><div style="font-size:40px;">⚠️</div><div style="font-weight:900;font-size:17px;margin-top:6px;">اسم الدخول محجوز</div></div>'
             + '<div style="padding:18px;text-align:center;"><div style="font-size:13.5px;color:#555;line-height:1.9;">الاسم <b>'+esc(user)+'</b> مازال محجوز حتى بعد حذف الحساب من القائمة.</div>'
             + '<div style="margin-top:14px;font-weight:900;color:#5e35b1;font-size:13px;">اختار بديل:</div><div style="margin-top:8px;">'
@@ -26511,7 +26511,7 @@ function adminLogout(){
         var m=document.createElement('div'); m.id='catPrintPick';
         m.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:2147483470;display:flex;align-items:center;justify-content:center;font-family:Cairo,sans-serif;direction:rtl;padding:16px;';
         m.onclick=function(e){ if(e.target===m) m.remove(); };
-        m.innerHTML='<div style="background:#fff;border-radius:20px;width:350px;max-width:100%;padding:20px;text-align:center;">'
+        m.innerHTML='<div style="background:#fff;border-radius:20px;width:350px;max-width:100%;padding:20px;text-align:center;max-height:94vh;overflow-x:hidden;overflow-y:auto;">'
             + '<div style="font-weight:900;color:#e65100;font-size:17px;margin-bottom:14px;">🖨️ قائمة الطبّاخ</div>'
             + '<button onclick="catDoPrint(\'day\')" style="width:100%;background:linear-gradient(135deg,#e65100,#bf360c);color:#fff;border:none;border-radius:12px;padding:14px;font-weight:900;font-family:Cairo;cursor:pointer;font-size:14px;margin-bottom:10px;">📅 يوم واحد</button>'
             + '<button onclick="catDoPrint(\'month\')" style="width:100%;background:linear-gradient(135deg,#2e7d32,#1b5e20);color:#fff;border:none;border-radius:12px;padding:14px;font-weight:900;font-family:Cairo;cursor:pointer;font-size:14px;margin-bottom:10px;">🗓️ الشهر كامل + المستحقّات</button>'
@@ -40059,7 +40059,7 @@ function sendCampaignMsg(phone, name, type) {
         m.id = 'crPop';
         m.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:2147483200;display:flex;align-items:center;justify-content:center;padding:16px;font-family:Cairo,sans-serif;direction:rtl;';
         m.onclick = function(ev){ if(ev.target === m) m.remove(); };
-        m.innerHTML = '<div style="background:#fff;border-radius:20px;max-width:420px;width:100%;overflow:hidden;box-shadow:0 14px 44px rgba(0,0,0,.35);">'
+        m.innerHTML = '<div style="background:#fff;border-radius:20px;max-width:420px;width:100%;box-shadow:0 14px 44px rgba(0,0,0,.35);max-height:94vh;overflow-x:hidden;overflow-y:auto;">'
             + (img ? '<img src="' + img + '" style="width:100%;display:block;">' : '')
             + '<div style="padding:15px;text-align:center;">'
             + '<div style="font-weight:900;font-size:19px;color:#D31E75;">' + title(e) + '</div>'
@@ -41798,7 +41798,7 @@ function sendCampaignMsg(phone, name, type) {
         }
         var m = document.createElement('div'); m.id = 'fcModal';
         m.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:2147483450;display:flex;align-items:center;justify-content:center;font-family:Cairo,sans-serif;direction:rtl;padding:12px;';
-        m.innerHTML = '<div style="background:#fff;border-radius:20px;width:420px;max-width:100%;overflow:hidden;">'
+        m.innerHTML = '<div style="background:#fff;border-radius:20px;width:420px;max-width:100%;max-height:94vh;overflow-x:hidden;overflow-y:auto;">'
             + '<div style="background:linear-gradient(135deg,#b78103,#8d6508);color:#fff;padding:14px 16px;">'
             + '<b style="font-size:16px;">💰 المعلوم الشهري تبدّل</b>'
             + '<div style="font-size:12px;opacity:.92;margin-top:2px;">' + esc(s.name || '') + '</div></div>'
@@ -42999,7 +42999,7 @@ function sendCampaignMsg(phone, name, type) {
         var old = document.getElementById('nzModal'); if(old) old.remove();
         var m = document.createElement('div'); m.id = 'nzModal';
         m.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:2147483490;display:flex;align-items:center;justify-content:center;font-family:Cairo,sans-serif;direction:rtl;padding:12px;';
-        m.innerHTML = '<div style="background:#fff;border-radius:20px;width:400px;max-width:100%;overflow:hidden;">'
+        m.innerHTML = '<div style="background:#fff;border-radius:20px;width:400px;max-width:100%;max-height:94vh;overflow-x:hidden;overflow-y:auto;">'
             + '<div style="background:linear-gradient(135deg,#e65100,#bf360c);color:#fff;padding:14px 16px;">'
             + '<b style="font-size:16px;">⚠️ المبلغ أكبر من المطلوب</b>'
             + '<div style="font-size:12px;opacity:.92;margin-top:2px;">' + esc(s.name || '') + '</div></div>'
@@ -44196,7 +44196,7 @@ function sendCampaignMsg(phone, name, type) {
         var m = document.createElement('div'); m.id = 'ffEdit';
         m.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:2147483600;display:flex;align-items:center;justify-content:center;font-family:Cairo,sans-serif;direction:rtl;padding:12px;';
         m.onclick = function(ev){ if(ev.target === m) m.remove(); };
-        m.innerHTML = '<div style="background:#fff;border-radius:20px;width:390px;max-width:100%;overflow:hidden;">'
+        m.innerHTML = '<div style="background:#fff;border-radius:20px;width:390px;max-width:100%;max-height:94vh;overflow-x:hidden;overflow-y:auto;">'
             + '<div style="background:linear-gradient(135deg,#1565c0,#0d47a1);color:#fff;padding:13px 16px;">'
             + '<b style="font-size:15.5px;">✏️ معلوم ' + mLbl(mk) + '</b>'
             + '<div style="font-size:12px;opacity:.9;margin-top:2px;">' + esc(s.name || '') + '</div></div>'
@@ -44241,7 +44241,7 @@ function sendCampaignMsg(phone, name, type) {
         var m = document.createElement('div'); m.id = 'ffEdit';
         m.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:2147483600;display:flex;align-items:center;justify-content:center;font-family:Cairo,sans-serif;direction:rtl;padding:12px;';
         m.onclick = function(ev){ if(ev.target === m) m.remove(); };
-        m.innerHTML = '<div style="background:#fff;border-radius:20px;width:370px;max-width:100%;overflow:hidden;">'
+        m.innerHTML = '<div style="background:#fff;border-radius:20px;width:370px;max-width:100%;max-height:94vh;overflow-x:hidden;overflow-y:auto;">'
             + '<div style="background:linear-gradient(135deg,#e65100,#bf360c);color:#fff;padding:13px 16px;"><b style="font-size:15.5px;">✏️ تسبقة الترسيم</b>'
             + '<div style="font-size:12px;opacity:.9;margin-top:2px;">' + esc(s.name || '') + ' — ' + esc(p.date || '') + '</div></div>'
             + '<div style="padding:15px;">'
@@ -47256,7 +47256,7 @@ function sendCampaignMsg(phone, name, type) {
         var m = document.createElement('div');
         m.id = 'pcPop';
         m.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:16px;font-family:Cairo,sans-serif;direction:rtl;';
-        m.innerHTML = '<div style="background:#fff;border-radius:22px;max-width:420px;width:100%;overflow:hidden;box-shadow:0 14px 44px rgba(0,0,0,.35);">'
+        m.innerHTML = '<div style="background:#fff;border-radius:22px;max-width:420px;width:100%;box-shadow:0 14px 44px rgba(0,0,0,.35);max-height:94vh;overflow-x:hidden;overflow-y:auto;">'
             + '<div style="background:linear-gradient(135deg,' + col + ',' + col2 + ');color:#fff;padding:16px;text-align:center;">'
             + '<div style="font-size:40px;line-height:1;">' + (isBlock ? '🔒' : '🔑') + '</div>'
             + '<div style="font-weight:900;font-size:16px;margin-top:6px;">Porte-clé Accès</div></div>'
@@ -48051,7 +48051,7 @@ function sendCampaignMsg(phone, name, type) {
             var x = document.getElementById('mpTellM'); if(x) x.remove();
             var m = document.createElement('div'); m.id = 'mpTellM';
             m.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:2147483520;display:flex;align-items:center;justify-content:center;font-family:Cairo,sans-serif;direction:rtl;padding:14px;';
-            m.innerHTML = '<div style="background:#fff;border-radius:18px;width:380px;max-width:100%;padding:16px;"><b style="color:#e65100;font-size:15px;">🔔 ' + L.length + ' حجزو الوجبة هاذي</b>'
+            m.innerHTML = '<div style="background:#fff;border-radius:18px;width:380px;max-width:100%;padding:16px;max-height:94vh;overflow-x:hidden;overflow-y:auto;"><b style="color:#e65100;font-size:15px;">🔔 ' + L.length + ' حجزو الوجبة هاذي</b>'
                 + '<div style="font-size:13px;color:#444;line-height:1.9;margin:8px 0;">' + ML[k] + ' — ' + DN[idx] + ' ' + fmtS(d) + '<br><s style="color:#999;">' + esc(o.text) + '</s><br><b>' + (n ? esc(n.text) : 'ما عادش فما أكلة') + '</b></div>'
                 + '<div style="font-size:12px;color:#777;margin-bottom:10px;">' + L.map(function(z){ return esc(z.o.childName || (z.s || {}).name || ''); }).join('، ') + (n ? '' : '<br>⚠️ الحجوزات تقعد مسجّلة: ألغيهم من «👀 شكون ياكل» كان الوجبة ما عادش تتعمل') + '</div>'
                 + '<div style="display:flex;gap:7px;">' + '<button onclick="mpTell(1)" style="flex:2;background:#2e7d32;color:#fff;border:none;border-radius:12px;padding:12px;font-weight:900;font-family:Cairo;cursor:pointer;">🔔 علّم الأولياء</button><button onclick="mpTell(0)" style="flex:1;background:#f4f4f4;color:#666;border:none;border-radius:12px;padding:12px;font-weight:900;font-family:Cairo;cursor:pointer;">لا</button></div></div>';
@@ -48082,7 +48082,7 @@ function sendCampaignMsg(phone, name, type) {
         var m = document.createElement('div'); m.id = 'mpEdit';
         m.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:2147483400;display:flex;align-items:center;justify-content:center;font-family:Cairo,sans-serif;direction:rtl;padding:12px;';
         var inp = 'width:100%;box-sizing:border-box;padding:10px;border:2px solid #eee;border-radius:11px;font-family:Cairo;font-size:14px;margin-top:4px;';
-        m.innerHTML = '<div style="background:#fff;border-radius:18px;width:380px;max-width:100%;padding:16px;">'
+        m.innerHTML = '<div style="background:#fff;border-radius:18px;width:380px;max-width:100%;padding:16px;max-height:94vh;overflow-x:hidden;overflow-y:auto;">'
             + '<b style="color:#e65100;font-size:15px;">' + (ED.id ? '✏️ تعديل أكلة' : '➕ أكلة جديدة') + '</b>'
             + '<label style="display:block;margin-top:10px;font-size:12.5px;font-weight:900;color:#555;">الإسم</label><input id="edName" value="' + esc(ED.name) + '" style="' + inp + '">'
             + '<label style="display:block;margin-top:10px;font-size:12.5px;font-weight:900;color:#555;">النوع</label><select id="edType" style="' + inp + '">'
@@ -51531,7 +51531,7 @@ function boot(){
         var o = E('lvTerms'); if(o) o.remove();
         o = document.createElement('div'); o.id = 'lvTerms';
         o.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:2147483500;display:flex;align-items:center;justify-content:center;padding:16px;font-family:Cairo,sans-serif;direction:rtl;';
-        o.innerHTML = '<div style="background:#fff;border-radius:20px;max-width:420px;width:100%;overflow:hidden;">'
+        o.innerHTML = '<div style="background:#fff;border-radius:20px;max-width:420px;width:100%;max-height:94vh;overflow-x:hidden;overflow-y:auto;">'
             + '<div style="' + BG + 'color:#fff;padding:16px;display:flex;align-items:center;gap:10px;font-size:14px;">' + logoTag(2.6) + '<b style="font-size:16px;">شروط مشاهدة البثّ</b></div>'
             + '<div style="padding:14px 16px;font-size:13.5px;line-height:1.9;color:#333;">' + NOTICE + '</div>'
             + '<label style="display:flex;gap:8px;align-items:center;padding:0 16px 12px;font-size:13.5px;font-weight:900;color:#5b1246;cursor:pointer;"><input id="lvTermsOk" type="checkbox" style="width:20px;height:20px;"> قريت و نلتزم بعدم التسجيل و النشر</label>'
@@ -56313,7 +56313,7 @@ function boot(){
         m.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:100060;display:flex;align-items:center;justify-content:center;font-family:Cairo,sans-serif;direction:rtl;padding:14px;';
         var B = function(t, js, bg, col){ return '<button type="button" onclick="' + js + '" style="width:100%;background:' + bg + ';color:' + col + ';border:none;border-radius:13px;padding:13px;font-family:Cairo;font-weight:900;font-size:14.5px;cursor:pointer;margin-top:8px;">' + t + '</button>'; };
         var ed = editingNow();
-        m.innerHTML = '<div style="background:#fff;border-radius:20px;width:360px;max-width:100%;padding:18px;text-align:center;">'
+        m.innerHTML = '<div style="background:#fff;border-radius:20px;width:360px;max-width:100%;padding:18px;text-align:center;max-height:94vh;overflow-x:hidden;overflow-y:auto;">'
             + '<div style="font-size:36px;">' + (ed ? '✏️' : '📝') + '</div>'
             + (ed
                 ? '<div style="font-weight:900;color:#c62828;font-size:16px;margin:6px 0;">التبديلات ما تتسجّلش — تخرج؟</div><div style="font-size:12.5px;color:#777;">الطفل يقعد كيما كان قبل التعديل.</div>'
@@ -59018,7 +59018,7 @@ function boot(){
         var m = document.createElement('div'); m.id = 'mcTimesWin';
         m.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:2147483600;display:flex;align-items:center;justify-content:center;font-family:Cairo,sans-serif;direction:rtl;padding:12px;';
         m.onclick = function(ev){ if(ev.target === m) m.remove(); };
-        m.innerHTML = '<div style="background:#fff;border-radius:18px;padding:16px;width:340px;max-width:100%;">'
+        m.innerHTML = '<div style="background:#fff;border-radius:18px;padding:16px;width:340px;max-width:100%;max-height:92vh;overflow:auto;-webkit-overflow-scrolling:touch;box-sizing:border-box;">'
             + '<b style="color:#e65100;font-size:15px;">⏰ أوقات الحضور و الوجبات</b>'
             + row('mcTF', '🟢 الغياب يتسجّل من', attFrom(), 'قبلها الأنيسة ما تنجّمش تعلّم «غائب»')
             + row('mcTT', '🔴 آخر وقت لتسجيل الحضور', attTo(), 'بعدها الأنيسة تشوف تنبيه و الإدارة توصلها إشعار')
@@ -59127,7 +59127,7 @@ function boot(){
         var m = document.createElement('div'); m.id = 'afAsk';
         m.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:2147483640;display:flex;align-items:center;justify-content:center;font-family:Cairo,sans-serif;direction:rtl;padding:14px;';
         m.onclick = function(ev){ if(ev.target === m) m.remove(); };
-        m.innerHTML = '<div style="background:#fff;border-radius:20px;width:360px;max-width:100%;overflow:hidden;">'
+        m.innerHTML = '<div style="background:#fff;border-radius:20px;width:360px;max-width:100%;max-height:94vh;overflow-x:hidden;overflow-y:auto;">'
             + '<div style="background:linear-gradient(135deg,#e53935,#b71c1c);color:#fff;padding:13px 16px;font-weight:900;font-size:15.5px;">🗑️ تمسح الغياب؟</div>'
             + '<div style="padding:14px 16px;font-size:13.5px;line-height:1.9;">'
             + '<b>' + esc(kidName(cid)) + '</b> مسجّل <b style="color:#c62828;">🚫 غائب</b>' + (cur.at ? ' على ' + esc(cur.at) : '') + '.<br>'
@@ -59165,7 +59165,7 @@ function boot(){
         var m = document.createElement('div'); m.id = 'afAdmWin';
         m.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:2147483600;display:flex;align-items:center;justify-content:center;font-family:Cairo,sans-serif;direction:rtl;padding:12px;';
         m.onclick = function(ev){ if(ev.target === m) m.remove(); };
-        m.innerHTML = '<div style="background:#fff;border-radius:18px;width:360px;max-width:100%;padding:15px;">'
+        m.innerHTML = '<div style="background:#fff;border-radius:18px;width:360px;max-width:100%;padding:15px;max-height:94vh;overflow-x:hidden;overflow-y:auto;">'
             + '<b style="font-size:15px;color:#c62828;">🚫 ' + esc(kidName(cid)) + '</b>'
             + '<div style="font-size:12.5px;color:#666;margin-top:4px;">غائب — ' + esc(cur.by || 'ما نعرفش شكون') + (cur.at ? ' على ' + esc(cur.at) : '') + (cur.fixN ? '<br>↩️ الأنيسة مسحت غياب مرّة اليوم' : '') + '</div>'
             + B('🗑️ امسح (غلطة) ← ✅ حاضر', 'afAdmDo([' + q(cid) + '],\'present\')', '#2e7d32', '#fff')
@@ -60317,7 +60317,7 @@ function boot(){
         var w = worksOn(uid, sat), mates = rotaOn() ? workersOn(sat).filter(function(u){ return u !== uid; }).map(nm) : [], sw = swapOf(uid, sat);
         var m = document.createElement('div'); m.id = 'srRemPop';
         m.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:2147483450;display:flex;align-items:center;justify-content:center;font-family:Cairo,sans-serif;direction:rtl;padding:16px;';
-        m.innerHTML = '<div style="background:#fff;border-radius:22px;width:340px;max-width:100%;overflow:hidden;text-align:center;">'
+        m.innerHTML = '<div style="background:#fff;border-radius:22px;width:340px;max-width:100%;text-align:center;max-height:94vh;overflow-x:hidden;overflow-y:auto;">'
             + '<div style="background:linear-gradient(135deg,' + (w ? '#8e24aa,#6a1b9a' : '#5c6bc0,#3949ab') + ');color:#fff;padding:18px;"><div style="font-size:42px;">' + (w ? '🗓️' : '🌙') + '</div><b style="font-size:17px;">' + fmtD(sat) + '</b></div>'
             + '<div style="padding:16px;font-size:14.5px;line-height:2;">' + (w ? '✅ <b>عندك خدمة</b><br>⏰ ' + esc(satHours(uid)) + (mates.length ? '<br>👥 مع ' + esc(mates.join('، ')) : '') + (sw ? '<br>🔁 تعوّض ' + esc(sw) : '') : '🌙 <b>السبت هذا راحة</b><br>نشوفوك الإثنين')
             + '<button onclick="srRemOk(' + q(k) + ')" style="width:100%;margin-top:12px;background:linear-gradient(135deg,#8e24aa,#6a1b9a);color:#fff;border:none;border-radius:12px;padding:12px;font-weight:900;font-family:Cairo;cursor:pointer;font-size:14.5px;">👍 فهمت</button></div></div>';
@@ -64365,7 +64365,7 @@ function boot(){
         if(((D[d] || {}).ack || {})[u] && D[d].ack[u][k]) return; if(ls('erAck_' + d + k + u) || !window.anWorksOn || !window.anWorksOn(u, d)) return;
         var nm = (evOf(d) || {}).name || '';
         var o = document.createElement('div'); o.id = 'erPop'; o.style.cssText = 'position:fixed;inset:0;z-index:2147483440;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:18px;direction:rtl;font-family:Cairo,sans-serif;';
-        o.innerHTML = '<div style="background:#fff;border-radius:24px;width:360px;max-width:100%;overflow:hidden;text-align:center;"><div style="background:linear-gradient(135deg,#fb8c00,#e65100);color:#fff;padding:18px 14px;"><div style="font-size:42px;line-height:1.1;">📢</div><b style="font-size:21px;">إعلام هام</b></div><div style="padding:16px;"><div style="font-size:16px;font-weight:900;color:#333;">' + (d === t ? 'اليوم' : 'غدوة') + ' ' + dF(d) + (nm ? ' • ' + esc(nm) : '') + '</div><div style="font-size:30px;font-weight:900;color:#e65100;margin:6px 0;">الخروج ' + hL(at(d)) + '</div><div style="font-size:16px;line-height:1.9;color:#333;"><b>تخرج بعد ما يخرج آخر طفل.</b><br>' + (window.earlyNoEve(d) ? '🌙 ما فماش لمجة عشية' : '') + '</div>' + B('✅ قريت', 'erRead(' + q(d) + ',' + q(k) + ')', '#2e7d32', '#fff', 'font-size:17px;padding:14px;') + '</div></div>';
+        o.innerHTML = '<div style="background:#fff;border-radius:24px;width:360px;max-width:100%;text-align:center;max-height:94vh;overflow-x:hidden;overflow-y:auto;"><div style="background:linear-gradient(135deg,#fb8c00,#e65100);color:#fff;padding:18px 14px;"><div style="font-size:42px;line-height:1.1;">📢</div><b style="font-size:21px;">إعلام هام</b></div><div style="padding:16px;"><div style="font-size:16px;font-weight:900;color:#333;">' + (d === t ? 'اليوم' : 'غدوة') + ' ' + dF(d) + (nm ? ' • ' + esc(nm) : '') + '</div><div style="font-size:30px;font-weight:900;color:#e65100;margin:6px 0;">الخروج ' + hL(at(d)) + '</div><div style="font-size:16px;line-height:1.9;color:#333;"><b>تخرج بعد ما يخرج آخر طفل.</b><br>' + (window.earlyNoEve(d) ? '🌙 ما فماش لمجة عشية' : '') + '</div>' + B('✅ قريت', 'erRead(' + q(d) + ',' + q(k) + ')', '#2e7d32', '#fff', 'font-size:17px;padding:14px;') + '</div></div>';
         document.body.appendChild(o);
     }
     window.erRead = function(d, k){ var o = E('erPop'), u = uid(); if(o) o.remove(); ls('erAck_' + d + k + u, '1'); D[d] = D[d] || {}; D[d].ack = D[d].ack || {}; D[d].ack[u] = D[d].ack[u] || {}; D[d].ack[u][k] = Date.now(); var v = { n:me().name || '' }; v[k] = Date.now(); db.ref(T + '_early/' + d + '/ack/' + u).update(v).catch(function(){}); };
@@ -75136,7 +75136,7 @@ function printAugustList() {
         var m = document.createElement('div'); m.id = 'dbtCfgM';
         m.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:100040;display:flex;align-items:center;justify-content:center;font-family:Cairo,sans-serif;direction:rtl;padding:12px;';
         m.onclick = function(ev){ if(ev.target === m) m.remove(); };
-        m.innerHTML = '<div style="background:#fff;border-radius:18px;width:380px;max-width:100%;padding:18px;">'
+        m.innerHTML = '<div style="background:#fff;border-radius:18px;width:380px;max-width:100%;padding:18px;max-height:94vh;overflow-x:hidden;overflow-y:auto;">'
             + '<b style="color:#1A365D;font-size:16px;">💸 حدود المتخلّد في الوجبات</b>'
             + '<div style="font-size:12px;color:#888;margin:6px 0 12px;line-height:1.8;">يتحسب على العايلة، و يدخل فيه كان الوجبات المؤكّدة اللي نهارها فات و ما تخلّصتش.</div>'
             + '<label style="font-weight:900;font-size:13px;color:#e65100;">🟠 بشارة للإدارة من (د.ت)</label><input id="dbtW" type="number" min="1" step="0.5" value="' + warnLim() + '" style="' + inp + '">'
@@ -82599,7 +82599,7 @@ function printAugustList() {
         var m = document.createElement('div'); m.id = 'ptPop';
         m.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:2147483300;display:flex;align-items:center;justify-content:center;padding:18px;font-family:Cairo,sans-serif;direction:rtl;';
         m.onclick = function(e){ if(e.target === m) m.remove(); };
-        m.innerHTML = '<div style="background:#fff;border-radius:22px;max-width:340px;width:100%;padding:22px 18px 16px;text-align:center;box-shadow:0 14px 40px rgba(0,0,0,.25);">'
+        m.innerHTML = '<div style="background:#fff;border-radius:22px;max-width:340px;width:100%;padding:22px 18px 16px;text-align:center;box-shadow:0 14px 40px rgba(0,0,0,.25);max-height:94vh;overflow-x:hidden;overflow-y:auto;">'
             + '<div style="width:74px;height:74px;margin:0 auto;border-radius:50%;background:linear-gradient(135deg,#fce4ec,#f3e5f5);display:flex;align-items:center;justify-content:center;font-size:38px;">' + esc(ic) + '</div>'
             + '<div style="font-weight:900;color:#D31E75;font-size:17px;margin-top:10px;">' + esc(lb) + '</div>'
             + '<div style="color:#666;font-size:14px;line-height:1.9;margin-top:8px;">' + (D ? D.m(esc(kidName())) : 'ما فمّا شي توّا 🌸<br>كي يكون فمّا جديد يوصلك إشعار.') + '</div>'
@@ -88066,7 +88066,7 @@ function printAugustList() {
         var o = E('pabAsk'); if(o) o.remove();
         var d = document.createElement('div'); d.id = 'pabAsk';
         d.style.cssText = 'position:fixed;inset:0;z-index:2147483646;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;font-family:Cairo,sans-serif;direction:rtl;padding:16px;';
-        d.innerHTML = '<div style="background:#fff;border-radius:18px;padding:18px;max-width:330px;width:100%;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.3);">'
+        d.innerHTML = '<div style="background:#fff;border-radius:18px;padding:18px;max-width:330px;width:100%;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.3);max-height:94vh;overflow-x:hidden;overflow-y:auto;">'
             + '<div style="font-size:40px;">✍️</div><div style="font-weight:900;font-size:15.5px;color:#333;margin-top:4px;line-height:1.7;">كتبت حاجات و ما سجّلتهاش</div><div style="font-size:13px;color:#777;margin-top:2px;">تحبّ تخرج و تضيع؟</div>'
             + '<button type="button" id="pabStay" style="width:100%;margin-top:14px;background:#2e7d32;color:#fff;border:none;border-radius:12px;padding:12px;font-family:Cairo;font-weight:900;font-size:14px;cursor:pointer;">✍️ نكمّل نكتب</button>'
             + '<button type="button" id="pabGo" style="width:100%;margin-top:8px;background:#ffebee;color:#c62828;border:none;border-radius:12px;padding:11px;font-family:Cairo;font-weight:900;font-size:13.5px;cursor:pointer;">🚪 نخرج بلا تسجيل</button></div>';
@@ -89676,7 +89676,7 @@ function printAugustList() {
         var ks = mine(x).map(function(s){ return first(s.name); }), mins = Math.max(0, Math.round((now() - x.start) / 60000));
         var m = document.createElement('div'); m.id = 'lvnPop';
         m.style.cssText = 'position:fixed;inset:0;z-index:2147483300;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;font-family:Cairo,sans-serif;direction:rtl;padding:16px;';
-        m.innerHTML = '<div style="background:#fff;border-radius:24px;max-width:360px;width:100%;overflow:hidden;text-align:center;box-shadow:0 14px 40px rgba(0,0,0,.35);">'
+        m.innerHTML = '<div style="background:#fff;border-radius:24px;max-width:360px;width:100%;text-align:center;box-shadow:0 14px 40px rgba(0,0,0,.35);max-height:94vh;overflow-x:hidden;overflow-y:auto;">'
             + '<div style="background:linear-gradient(135deg,#e53935,#b71c1c);color:#fff;padding:20px 16px 16px;"><div style="display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.18);border-radius:20px;padding:4px 14px;font-weight:900;font-size:13px;"><span style="width:10px;height:10px;border-radius:50%;background:#fff;animation:lvnP 1s infinite;"></span>مباشر توّا</div>'
             + '<div style="font-size:21px;font-weight:900;margin-top:10px;line-height:1.5;">' + esc(x.title) + '</div><div style="font-size:13px;opacity:.92;margin-top:4px;">' + esc(x.lbl) + (x.host ? ' • 🎥 ' + esc(x.host) : '') + '</div></div>'
             + '<div style="padding:16px;">' + (ks.length ? '<div style="font-size:16px;font-weight:900;color:#ad1457;">💛 ' + esc(ks.join(' و ')) + ' معاهم</div>' : '')
@@ -91390,7 +91390,7 @@ function printAugustList() {
         else return;
         var m = document.createElement('div'); m.id = 'frRemPop';
         m.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:2147483440;display:flex;align-items:center;justify-content:center;font-family:Cairo,sans-serif;direction:rtl;padding:16px;';
-        m.innerHTML = '<div style="background:#fff;border-radius:22px;width:340px;max-width:100%;overflow:hidden;text-align:center;">'
+        m.innerHTML = '<div style="background:#fff;border-radius:22px;width:340px;max-width:100%;text-align:center;max-height:94vh;overflow-x:hidden;overflow-y:auto;">'
             + '<div style="background:linear-gradient(135deg,#8e24aa,#5e35b1);color:#fff;padding:18px;"><div style="font-size:42px;">🔄</div><b style="font-size:17px;">' + (D === t ? 'اليوم ' : 'غدوة ') + dL(D) + '</b></div>'
             + '<div style="padding:16px;font-size:14.5px;line-height:2;">' + body
             + '<button onclick="frRemOk(' + q(k) + ')" style="width:100%;margin-top:12px;background:linear-gradient(135deg,#8e24aa,#5e35b1);color:#fff;border:none;border-radius:12px;padding:12px;font-weight:900;font-family:Cairo;cursor:pointer;font-size:14.5px;">👍 فهمت</button></div></div>';
@@ -95083,7 +95083,7 @@ function printAugustList() {
         var m = document.createElement('div'); m.id = 'rrMemM';
         m.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:2147483350;display:flex;align-items:center;justify-content:center;font-family:Cairo,sans-serif;direction:rtl;padding:14px;';
         m.onclick = function(e){ if(e.target === m) m.remove(); };
-        m.innerHTML = '<div style="background:#fff;border-radius:22px;width:400px;max-width:100%;overflow:hidden;">'
+        m.innerHTML = '<div style="background:#fff;border-radius:22px;width:400px;max-width:100%;max-height:94vh;overflow-x:hidden;overflow-y:auto;">'
             + '<div style="background:linear-gradient(135deg,#ad1457,#6a1b9a);color:#fff;padding:16px;text-align:center;"><div style="font-size:34px;">🌸</div><div style="font-weight:900;font-size:17px;">حمّل ذكريات طفلك</div></div>'
             + '<div style="padding:16px;font-size:14px;line-height:2;color:#333;">الحساب و الصور و التسجيلات <b>يتفسخو نهائياً نهار ' + dS(delAt()) + '</b> (باقي ' + days(delAt()) + ' يوم).<br>'
             + '📸 <b>الصور:</b> افتح الصورة و اضغط عليها مطوّل ← «حفظ الصورة».<br>🎵 <b>المحفوظات:</b> افتح كل تسجيل و اضغط «حمّل».<br>🏅 <b>نجومي و الشهادة:</b> افتحهم و اضغط «حمّل».<br>'
@@ -99874,7 +99874,7 @@ function printAugustList() {
         var r = role(), y = String(curY()); if((r !== 'anissa' && r !== 'sup') || !D[y] || !teamOpen(y) || E('pjRem') || E('pjA') || (window.attNight && window.attNight())) return;
         var k = (today() >= y + '-08-20' ? 'pjR2_' : 'pjR1_') + y; if(ls(k)) return; ls(k, '1'); css();
         var o = document.createElement('div'); o.id = 'pjRem'; o.style.cssText = 'position:fixed;inset:0;z-index:2147483200;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:18px;direction:rtl;font-family:PrB,Cairo,sans-serif;';
-        o.innerHTML = '<div style="background:#fff;border-radius:22px;padding:20px;max-width:380px;width:100%;text-align:center;"><div style="font-size:44px;line-height:1.2;">🗓️</div><div style="font-weight:800;font-size:20px;color:#26327A;">' + (k.indexOf('pjR2') === 0 ? '⏰ قريب آخر أجل: 25 أوت' : 'نحضّرو مشاريع ' + yLb(y)) + '</div><div style="font-size:15.5px;color:#555;line-height:1.8;margin:8px 0 14px;">اتّفقو مع بعضكم على مشاريع السنة و وقت كل واحد، و ابعثوها للإدارة قبل 25 أوت.</div><button onclick="document.getElementById(\'pjRem\').remove();projOpen()" style="width:100%;background:#26327A;color:#fff;border:none;border-radius:14px;padding:12px;font-family:inherit;font-weight:700;font-size:16px;">افتح الروزنامة</button><button onclick="document.getElementById(\'pjRem\').remove()" style="width:100%;background:none;color:#777;border:none;padding:10px;font-family:inherit;font-weight:700;font-size:15px;">بعد</button></div>';
+        o.innerHTML = '<div style="background:#fff;border-radius:22px;padding:20px;max-width:380px;width:100%;text-align:center;max-height:94vh;overflow-x:hidden;overflow-y:auto;"><div style="font-size:44px;line-height:1.2;">🗓️</div><div style="font-weight:800;font-size:20px;color:#26327A;">' + (k.indexOf('pjR2') === 0 ? '⏰ قريب آخر أجل: 25 أوت' : 'نحضّرو مشاريع ' + yLb(y)) + '</div><div style="font-size:15.5px;color:#555;line-height:1.8;margin:8px 0 14px;">اتّفقو مع بعضكم على مشاريع السنة و وقت كل واحد، و ابعثوها للإدارة قبل 25 أوت.</div><button onclick="document.getElementById(\'pjRem\').remove();projOpen()" style="width:100%;background:#26327A;color:#fff;border:none;border-radius:14px;padding:12px;font-family:inherit;font-weight:700;font-size:16px;">افتح الروزنامة</button><button onclick="document.getElementById(\'pjRem\').remove()" style="width:100%;background:none;color:#777;border:none;padding:10px;font-family:inherit;font-weight:700;font-size:15px;">بعد</button></div>';
         document.body.appendChild(o);
     }
     /* الإدارة: 25 أوت فات و ما تبعثتش + روزنامة السنة الجديدة المعتمدة بكري تولّي هي المنشورة */
@@ -103165,7 +103165,7 @@ function printAugustList() {
         var m = document.createElement('div'); m.id = 'bzM';
         m.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:2147483520;display:flex;align-items:center;justify-content:center;font-family:Cairo,sans-serif;direction:rtl;padding:12px;';
         m.onclick = function(e){ if(e.target === m) m.remove(); };
-        m.innerHTML = '<div style="background:#fff;border-radius:20px;width:420px;max-width:100%;overflow:hidden;">'
+        m.innerHTML = '<div style="background:#fff;border-radius:20px;width:420px;max-width:100%;max-height:94vh;overflow-x:hidden;overflow-y:auto;">'
             + '<div style="background:linear-gradient(135deg,#1565c0,#0d47a1);color:#fff;padding:14px 16px;font-weight:900;font-size:16px;">📄 شهادة براءة ذمّة — ' + esc(s.name) + '</div>'
             + '<div style="padding:14px 16px;"><div style="font-size:13px;font-weight:900;color:#555;margin-bottom:8px;">شكون جاء تسلّم الوثائق؟</div>'
             + (mo ? opt(mo, '👩 الأم: ' + esc(mo), 'm') : '') + (f ? opt(f, '👨 الأب: ' + esc(f), 'f') : '')
@@ -103295,7 +103295,7 @@ function printAugustList() {
             ls('arSouv_' + r.sid, String(r.paidAt));
             var nm = first(r.name), m = document.createElement('div'); m.id = 'arSM';
             m.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:2147483500;display:flex;align-items:center;justify-content:center;font-family:Cairo,sans-serif;direction:rtl;padding:14px;';
-            m.innerHTML = '<div style="background:#fff;border-radius:22px;width:400px;max-width:100%;overflow:hidden;text-align:center;"><div style="background:linear-gradient(135deg,#ec407a,#7b1fa2);color:#fff;padding:18px;"><div style="font-size:40px;">🎞️</div><b style="font-size:18px;">ذكريات ' + esc(nm) + '</b></div>'
+            m.innerHTML = '<div style="background:#fff;border-radius:22px;width:400px;max-width:100%;text-align:center;max-height:94vh;overflow-x:hidden;overflow-y:auto;"><div style="background:linear-gradient(135deg,#ec407a,#7b1fa2);color:#fff;padding:18px;"><div style="font-size:40px;">🎞️</div><b style="font-size:18px;">ذكريات ' + esc(nm) + '</b></div>'
                 + '<div style="padding:16px;font-size:14px;line-height:1.9;color:#444;">✅ الحساب صافي، شكرا على ثقتكم 💛<br>تنجّمو تشوفو و تسجّلو صور ' + esc(nm) + ' لمدّة <b>شهر</b>، حتّى <b>' + fS(r.paidAt + SOUV) + '</b>.<br>من بعد الحساب يتسكّر.</div>'
                 + '<button onclick="document.getElementById(\'arSM\').remove()" style="margin:0 16px 16px;width:calc(100% - 32px);border:none;background:linear-gradient(135deg,#ec407a,#7b1fa2);color:#fff;border-radius:13px;padding:12px;font-family:Cairo;font-weight:900;font-size:15px;cursor:pointer;">فهمت 🌸</button></div>';
             document.body.appendChild(m);
@@ -103407,7 +103407,7 @@ function printAugustList() {
         var old = E('arSum'); if(old) old.remove();
         var m = document.createElement('div'); m.id = 'arSum';
         m.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:2147483530;display:flex;align-items:center;justify-content:center;font-family:Cairo,sans-serif;direction:rtl;padding:12px;';
-        m.innerHTML = '<div style="background:#fff;border-radius:20px;width:420px;max-width:100%;overflow:hidden;"><div style="background:linear-gradient(135deg,#2e7d32,#1b5e20);color:#fff;padding:14px 16px;font-weight:900;font-size:16px;">↩️ ' + esc(fn) + ' ' + (G ? 'رجعت' : 'رجع') + '</div><div style="padding:14px 16px;font-size:13.5px;line-height:1.9;">'
+        m.innerHTML = '<div style="background:#fff;border-radius:20px;width:420px;max-width:100%;max-height:94vh;overflow-x:hidden;overflow-y:auto;"><div style="background:linear-gradient(135deg,#2e7d32,#1b5e20);color:#fff;padding:14px 16px;font-weight:900;font-size:16px;">↩️ ' + esc(fn) + ' ' + (G ? 'رجعت' : 'رجع') + '</div><div style="padding:14px 16px;font-size:13.5px;line-height:1.9;">'
             + '✅ الأنيسة تعلمت<br>✅ كشف الحساب تنحّى من تطبيقة الوليّ، و التطبيقة رجعت عادية<br>' + (n ? '🚌 كان في النقل قبل التعليق (' + n + ' أسبوع جاي)' : '➖ ما كانش في النقل') + '<br><span style="color:#888;font-size:12px;">الوجبات و السبت الوليّ يعاود يحجزهم.</span></div>'
             + (n ? '<button onclick="arTransBack(' + q(String(s.id)) + ')" style="margin:0 16px 8px;width:calc(100% - 32px);border:none;background:#1565c0;color:#fff;border-radius:12px;padding:11px;font-family:Cairo;font-weight:900;cursor:pointer;">🚌 رجّع النقل كيف كان</button>' : '')
             + '<button onclick="arBackDone(' + q(String(s.id)) + ')" style="margin:0 16px 16px;width:calc(100% - 32px);border:none;background:#eee;color:#555;border-radius:12px;padding:11px;font-family:Cairo;font-weight:900;cursor:pointer;">' + (n ? 'لا، خلّيه' : 'تمام 👍') + '</button></div>';
@@ -104219,7 +104219,7 @@ function printAugustList() {
         var n = PN[id];
         var m = document.createElement('div'); m.id = 'hkPM';
         m.style.cssText = 'position:fixed;inset:0;background:rgba(40,20,60,.45);z-index:2147483500;display:flex;align-items:center;justify-content:center;font-family:Cairo,sans-serif;direction:rtl;padding:16px;';
-        m.innerHTML = '<div style="background:#fff;border-radius:24px;width:380px;max-width:100%;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.25);">'
+        m.innerHTML = '<div style="background:#fff;border-radius:24px;width:380px;max-width:100%;box-shadow:0 20px 50px rgba(0,0,0,.25);max-height:94vh;overflow-x:hidden;overflow-y:auto;">'
             + '<div style="background:linear-gradient(135deg,#ffe0ec,#e8eaf6);padding:20px 18px 14px;text-align:center;"><div style="font-size:46px;">🔓🌸</div>'
             + '<div style="font-weight:900;font-size:17px;color:#6a1b9a;margin-top:4px;">الباب تحلّ بصفة استثنائية</div></div>'
             + '<div style="padding:14px 18px 18px;text-align:center;font-size:14px;color:#444;line-height:2;">'
