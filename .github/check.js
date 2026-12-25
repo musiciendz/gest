@@ -48,4 +48,10 @@ if (fs.existsSync('occ/munasabat.js')) {
   try { new Function(m); } catch (e) { console.log('❌ occ/munasabat.js: ' + e.message); bad++; }
   if (n.length < 2 || n.some((x) => !x.endsWith(v))) { console.log('❌ رقم ملفّ المناسبات في الصفحة غالط (لازم ' + v + ')'); bad++; } else console.log('✓ occ/munasabat.js سليم (' + v + ')');
 }
+// 🎨 شكل الإدارة: سليم، و رقمو في الصفحة هو رقم الملفّ
+if (fs.existsSync('occ/idara.js')) {
+  const m = fs.readFileSync('occ/idara.js', 'utf8'), v = require('crypto').createHash('md5').update(m).digest('hex').slice(0, 8), n = (fs.readFileSync('index.html', 'utf8').match(/idara\.js\?v=([0-9a-f]{8})/g) || []);
+  try { new Function(m); } catch (e) { console.log('❌ occ/idara.js: ' + e.message); bad++; }
+  if (!n.length || n.some((x) => !x.endsWith(v))) { console.log('❌ رقم ملفّ الشكل في الصفحة غالط (لازم ' + v + ')'); bad++; } else console.log('✓ occ/idara.js سليم (' + v + ')');
+}
 if (bad) { console.log('⛔ الـdeploy توقّف باش ما يفسدش الموقع'); process.exit(1); }

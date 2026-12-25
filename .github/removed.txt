@@ -11,3 +11,16 @@ i:whoWhy
 i:whoWhyOk
 i:whoWhyT
 i:whoWhyX
+f:p
+f:wm
+i:pnCss
+i:pnSh
+i:pnSw
+i:pnT
+i:pnWm
+i:pnWmR
+i:pnWmV
+i:pnX
+w:_pnV1
+w:pnOn
+w:pnSheet
