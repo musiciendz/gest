@@ -1862,7 +1862,8 @@ span[onclick*=".remove()"]::after{content:"";position:absolute;inset:-10px -14px
         P.root.innerHTML = html(role); setTimeout(function(){ var p = P.root.querySelector('.ph'); if(p) p.classList.remove('play'); }, 2500);
         qt = setInterval(function(){ var q = P.root.querySelector('.q p'); if(!q || P.occ) return clearInterval(qt); q.innerHTML = words(qs[++qi % qs.length]); }, 7000); };
     /* 🔊 أغنية الترحيب (الوليّ برك): الشاشة تقعد قدّ الأغنية إلزاما و التطبيقة تتحمّل وراها. الإعدادات: settings/occ/snd (المناسبات ← الصوت) */
-    var SND = W.__paSnd = (function(){
+    var SND = W.__paSnd = mkSnd();
+    function mkSnd(){
         var FILE = { url:'/occ/aghniya-0fb34e5f.mp3', ms:13656, name:'petit_ange_spot.mp3' }, CN = 'pa-audio-v1', C = W.AudioContext || W.webkitAudioContext;
         var o = { file:FILE, on:false }, cx = null, gn = null, src = null, buf = null, st = '', want = false, muted = false, end = 0, el = null, dead = false, vol = .12;
         function ss(v){ try{ if(v) sessionStorage.setItem('paSnd', '1'); return sessionStorage.getItem('paSnd'); }catch(e){ return ''; } }
@@ -1913,41 +1914,68 @@ span[onclick*=".remove()"]::after{content:"";position:absolute;inset:-10px -14px
         };
         o.tick = function(){ if(!el) return; var t = Date.now(), i = el.querySelector('i'); i.style.transform = 'scaleX(' + Math.min(1, (t - T0) / Math.max(1, end - T0)).toFixed(3) + ')'; };
         o.stop = function(){
-            if(dead) return; dead = true; if(o.on) ss(1);
+            if(dead) return; dead = true; if(o.on && document.getElementById('parentApp')){ ss(1); LS('paSndDay', new Date().toDateString()); }      /* تتحسب كان كي الوليّ دخل بالحقّ */
             ['touchend', 'click', 'keydown'].forEach(function(t){ document.removeEventListener(t, any, true); });
             if(el){ el.style.transition = 'opacity .3s'; el.style.opacity = '0'; setTimeout(function(){ el.remove(); el = null; }, 320); }
             if(cx){ if(src) ramp(0, .8); setTimeout(function(){ try{ if(src) src.stop(); }catch(e){} try{ cx.close(); }catch(e){} cx = null; buf = null; }, 900); }
         };
-        o.start = function(){
-            var c = cfg(); if(role !== 'par' || c.on === false || !C || !W.fetch || !W.Promise || ss()) return;       /* التحديث وحدو (نفس الجلسة) ما يعاودش 13 ثانية */
-            var d = new Date().toDateString(); if(c.freq === 'day' && LS('paSndDay') === d) return; LS('paSndDay', d);
+        /* مسموح بيها توّا؟ (الإدارة ما سكّتتهاش، و «مرّة في النهار» مازالت ما خدمتش) */
+        o.can = function(){ var c = cfg(); return !!(C && W.fetch && W.Promise && c.on !== false && !(c.freq === 'day' && LS('paSndDay') === new Date().toDateString())); };
+        o.start = function(cx0, re){
+            var c = cfg(); if(role !== 'par' || (!re && ss()) || !o.can()) return;       /* التحديث وحدو (نفس الجلسة) ما يعاودش 13 ثانية */
             o.on = true; vol = Math.max(0, Math.min(.6, c.vol == null ? .12 : +c.vol / 100)); o.ms = c.url ? Math.min(20000, +c.ms || FILE.ms) : FILE.ms; end = o.end = T0 + o.ms;
-            try{ cx = new C(); gn = cx.createGain(); gn.gain.value = 0; gn.connect(cx.destination); }catch(e){ o.on = false; return; }
+            try{ cx = cx0 || new C(); gn = cx.createGain(); gn.gain.value = 0; gn.connect(cx.destination); }catch(e){ o.on = false; return; }
             ui();
             get(c.url || FILE.url, cx).then(function(b){ if(dead) return; buf = b; st = 'rdy'; try{ cx.resume().catch(function(){}); }catch(e){} play(); setTimeout(play, 250); }, function(){ st = 'no'; if(el){ el.remove(); el = null; } });
             cx.onstatechange = function(){ if(cx && cx.state === 'running') play(); };
             document.addEventListener('visibilitychange', function(){ if(!cx || dead) return; try{ if(document.hidden) cx.suspend(); else if(src) cx.resume(); }catch(e){} });
         };
         return o;
-    })();
+    }
     function bye(){
         if(P.gone) return; P.gone = true; clearInterval(qt); clearInterval(mo); SND.stop();
         h.style.pointerEvents = 'none'; h.style.transition = 'opacity .45s ease,transform .45s ease'; h.style.opacity = '0'; if(!P.calm) h.style.transform = 'scale(1.06)';
-        setTimeout(function(){ if(h.parentNode) h.parentNode.removeChild(h); }, 520);
+        var x = h; setTimeout(function(){ if(x.parentNode) x.parentNode.removeChild(x); }, 520);
     }
     P.bye = bye;
+    /* 🔁 نفس الشاشة و الأغنية مرّة أخرى: كي الوليّ يدخل بحسابو، ولّا كي يرجع للتطبيقة بعد أكثر من ساعة */
+    var CSS0 = h.style.cssText, pre = null, preT = 0, away = 0;
+    function disarm(){ if(pre){ try{ pre.close(); }catch(e){} pre = null; } }
+    P.again = function(c){
+        if(!P.gone || !document.getElementById('parentApp') || !SND.can()){ if(c) try{ c.close(); }catch(e){} return false; }
+        var u = ''; try{ u = (firebase.auth().currentUser || {}).uid || ''; }catch(e){}
+        vis = LS('paVis') || {}; me = vis[u] || {}; inst = LS('paInst') || inst; role = P.role = 'par'; T0 = Date.now();
+        lastT = me.t ? (T0 - me.t < 6e5 ? (me.p || 0) : me.t) : 0; last = P.last = lastT ? when(lastT) : ''; LS('paQ', ++qi % 1000);
+        h = document.createElement('div'); h.id = 'paSplash'; h.style.cssText = CSS0; document.body.insertBefore(h, document.body.firstChild);
+        P.gone = false; P.shown = 0; P.occ = ''; P.root = null; SND = W.__paSnd = mkSnd(); run(c || null, 1); return true;
+    };
+    /* ضغطة «دخول» = لمسة حقيقيّة: نحلّو الصوت وقتها، و الأغنية تبدا وحدها كي يتثبّت اللي هو وليّ */
+    function arm(){ if(!P.gone || !SND.can()) return; preT = Date.now(); try{ if(!pre) pre = new SND.C(); if(pre.state !== 'running') pre.resume().catch(function(){}); }catch(e){ pre = null; } var t = preT; setTimeout(function(){ if(preT === t) disarm(); }, 90000); }
+    P.enter = function(){ if(!preT || Date.now() - preT > 90000) return; var c = pre; pre = null; preT = 0; P.again(c); };
+    if(!tv){
+        document.addEventListener('click', function(e){ if(e.target && e.target.closest && e.target.closest('#loginBtn')) arm(); }, true);
+        document.addEventListener('keydown', function(e){ if(e.key === 'Enter' && e.target && e.target.closest && e.target.closest('#loginScreen')) arm(); }, true);
+        document.addEventListener('visibilitychange', function(){
+            if(document.hidden){ away = Date.now(); return; }
+            var g = away ? Date.now() - away : 0; away = 0; if(g < 3600000 || !P.gone || !W.isParentMode || document.getElementById('lvPlayer')) return;
+            if([].some.call(document.querySelectorAll('video,audio'), function(m){ return !m.paused && !m.ended; })) return;
+            P.again(null);
+        });
+    }
     if(tv){ P.tv = 1; P.gone = true; h.parentNode.removeChild(h); }
-    else {
+    else run(null, 0);
+    function run(cx0, re){
         try{ P.calm = W.matchMedia('(prefers-reduced-motion:reduce)').matches; }catch(e){}
         if(cq){ P.root = h.attachShadow({ mode:'open' }); }
         /* فمّا مناسبة اليوم؟ نستنّاو تصميمها شويّة برك؛ ما وصلش = التصميم العادي */
         var od = LS('paOccD'), td = ''; try{ td = new Intl.DateTimeFormat('en-CA', { timeZone:'Africa/Tunis', year:'numeric', month:'2-digit', day:'2-digit' }).format(new Date()); }catch(e){}
         var known = od && td >= od.from && td <= od.to, occ = cq && (!known || od.d.indexOf(td) !== -1);
-        if(occ){ setTimeout(P.def, known ? 900 : 350); var s = document.createElement('script'); s.src = '/occ/munasabat.js?v=f90ec9fd'; s.async = true; s.onload = function(){ if(!P.gone && W.PAOcc && Date.now() - T0 < 5000) W.PAOcc.splash(); }; s.onerror = P.def; document.head.appendChild(s); W.__paOccS = 1; }
+        if(re){ if(W.PAOcc && P.root) W.PAOcc.splash(); else P.def(); }
+        else if(occ){ setTimeout(P.def, known ? 900 : 350); var s = document.createElement('script'); s.src = '/occ/munasabat.js?v=276145bb'; s.async = true; s.onload = function(){ if(!P.gone && W.PAOcc && Date.now() - T0 < 5000) W.PAOcc.splash(); }; s.onerror = P.def; document.head.appendChild(s); W.__paOccS = 1; }
         else P.def();
         var ld = function(t, btn){ var r = P.root || h, e = r.querySelector('.lt'); if(e && e.textContent !== t) e.textContent = t; if(btn && !r.querySelector('.retry')){ var b = document.createElement('button'); b.type = 'button'; b.className = 'retry'; b.textContent = 'عاود جرّب'; b.style.cssText = 'min-height:46px;padding:0 24px;border:0;border-radius:23px;background:#d31e75;color:#fff;font:800 17px PaBaloo,Tahoma,sans-serif;cursor:pointer;'; b.onclick = function(){ location.reload(); }; var q = r.querySelector('.ld') || h.firstChild; if(q) q.appendChild(b); } };
         var shown = function(id){ var e = document.getElementById(id); return e && e.style.display !== 'none'; };
-        SND.start();
+        SND.start(cx0, re);
         /* نخرجو كي التطبيقة تولّي حاضرة، ولّا كي يلزم الدخول */
         mo = setInterval(function(){
             SND.tick(); var hd = SND.hold();
@@ -7869,6 +7897,7 @@ function showParentApp(info){
     d.id = 'parentApp';
     d.style.cssText = 'position:fixed; inset:0; z-index:99998; background:#fdf4f8; overflow:auto; font-family:Cairo,sans-serif; direction:rtl;';
     document.body.appendChild(d);
+    if(window.__paS && window.__paS.enter) window.__paS.enter();      /* 🔊 دخل بحسابو توّا؟ شاشة الترحيب بالأغنية */
     var lo = document.getElementById('dataLoadingOverlay'); if(lo) lo.style.display='none';
     if(_parentInfo.familyId !== undefined) window._parentFamId = String(_parentInfo.familyId || '');
     function onKids(snap){
@@ -105817,7 +105846,7 @@ function printAugustList() {
 <script>
 (function(){
     if(window._paOccHook) return; window._paOccHook = 1;
-    var W = window, SRC = '/occ/munasabat.js?v=f90ec9fd';
+    var W = window, SRC = '/occ/munasabat.js?v=276145bb';
     function LS(k, v){ try{ if(v === undefined) return JSON.parse(localStorage.getItem(k) || 'null'); localStorage.setItem(k, JSON.stringify(v)); }catch(e){} return null; }
     function S(){ try{ return (typeof settings !== 'undefined' && settings) || {}; }catch(e){ return {}; } }
     function role(){ return document.getElementById('parentApp') ? 'par' : document.getElementById('anissaApp') ? 'an' : document.getElementById('catApp') ? 'ck' : document.getElementById('driverApp') ? 'drv' : document.getElementById('tvApp') ? 'tv' : W._isAdmin ? 'admin' : ''; }
