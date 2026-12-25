@@ -1985,7 +1985,8 @@ span[onclick*=".remove()"]::after{content:"";position:absolute;inset:-10px -14px
             if(au === 'in' && L && L.style.display === 'none' && (document.getElementById('parentApp') ? !hd && (!W.parentOpenOk || W.parentOpenOk(t)) : !shown('dataLoadingOverlay') || document.getElementById('anissaApp') || document.getElementById('catApp') || document.getElementById('driverApp') || document.getElementById('tvApp'))) return bye();
             if(hd && W.parentOpenOk && document.getElementById('parentApp') && W.parentOpenOk(t)) return ld('كلّ شي حاضر، اسمع أغنيتنا');
             if(t > 30000 && L) return bye();                                             /* احتياط: ما نسكّروش على حدّ */
-            if(navigator.onLine === false && t > 2500) ld('ما فماش أنترنت. ثبّتها و عاود', 1);
+            if(W.__paKeep && W.__paKeep() && (navigator.onLine === false || t > 9000)) ld('بلا أنترنت، نحلّو بآخر المعطيات المحفوظة');
+            else if(navigator.onLine === false && t > 2500) ld('ما فماش أنترنت. ثبّتها و عاود', 1);
             else if(t > 18000) ld('ما نجّمناش نتّصلو. ثبّت الأنترنت و عاود', 1);
             else if(t > (SND.on ? 14000 : 7000)) ld('الشبكة بطيئة شويّة، مازلنا نحضّرو');
         }, 150);
@@ -4550,6 +4551,120 @@ window.__paHz = (function(){
         var stop = new Promise(function(_, bad){ tm = setTimeout(function(){ if(ctl) ctl.abort(); bad(err(sent && !off() ? UNK : MSG)); }, 12000); });
         return Promise.race([go(false), stop]).then(function(){ clearTimeout(tm); }, function(e){ clearTimeout(tm); throw e && (e.paHz || e.paSrv) ? e : err(MSG); });
     }
+    /* ══ 🗄️ 25/12: تطبيقة الوليّ تتحلّ بلا أنترنت ══
+       كلّ حاجة يقراها الوليّ من السيرفر تتحفظ في التليفون (IndexedDB)، لحسابو هو برك. بلا أنترنت: اللي ما وصلش من السيرفر يجي من المحفوظ.
+       كي يرجع الأنترنت السيرفر يغلب ديما. الخروج ولّا حساب آخر = كلّ شي يتمسح. كلمات السرّ و الأكواد ما تتحفظش. الفريق و الإدارة: ما يتحفظ حتى شي. */
+    (function(){
+        var LK = 'paOffU', own = '', str = {}, loaded = false, dirty = {}, dt = 0, pend = [], reg = {}, inOnce = 0, IDB = null, busy = false, marked = false, cold = 0;
+        var APP = 'pta-app-v1', KID = 'pta-kid-v1';
+        try{ own = localStorage.getItem(LK) || ''; }catch(e){}
+        var NO = /^GestionPetitAnge\/((parents|staff|staffAttendance|staffSalaries|expenses|payments|prospects|adminNotifs|parentLogins|loginIndex|summerClub|lives|punch|workShifts)$|settings\/maint|tah\/_(live2|ver|syncPing|am|who|hik|kph|wlog|tj\/log)|.*\/(password|pass|pin)$)/;
+        function skip(k){ return k.indexOf('GestionPetitAnge/') !== 0 || NO.test(k.split('|')[0]); }
+        function me(){ try{ var u = firebase.auth().currentUser; return u ? u.uid : ''; }catch(e){ return ''; } }
+        function kp(q){ return rawP(q) + (q._pk || ''); }
+        function clean(v){ return JSON.stringify(v === undefined ? null : v, function(k, x){ return x !== null && typeof x === 'object' ? x : /(pass(word|wd)?|pwd|pin|secret|token)$/i.test(k) ? undefined : x; }); }
+        /* ── الخزنة ── */
+        function idb(){ return IDB = IDB || new Promise(function(ok, no){ var q = indexedDB.open('paKeep', 1); q.onupgradeneeded = function(){ q.result.createObjectStore('d', { keyPath:'k' }); }; q.onsuccess = function(){ ok(q.result); }; q.onerror = function(){ IDB = null; no(q.error); }; }); }
+        function tx(fn){ return idb().then(function(d){ return new Promise(function(ok, no){ var t = d.transaction('d', 'readwrite'), r = fn(t.objectStore('d')); t.oncomplete = function(){ ok(r && r.result); }; t.onerror = t.onabort = function(){ no(t.error); }; }); }); }
+        function load(){ return tx(function(o){ return o.getAll(); }).then(function(L){ if(own) (L || []).forEach(function(x){ if(x.u === own && !(x.k in str)){ str[x.k] = x.s; } }); }).catch(function(){}).then(function(){ loaded = true; tick(); }); }
+        function wipe(){
+            own = ''; str = {}; dirty = {}; marked = false; try{ localStorage.removeItem(LK); }catch(e){}
+            tx(function(o){ return o.clear(); }).catch(function(){});
+            try{ if(window.caches){ caches.open(APP).then(function(c){ return c.delete('/__par'); }).catch(function(){}); caches.delete(KID).catch(function(){}); } if(navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.controller.postMessage({ t:'out' }); }catch(e){}
+        }
+        function other(){ return window._isAdmin || document.getElementById('anissaApp') || document.getElementById('driverApp') || document.getElementById('catApp') || document.getElementById('tvApp'); }
+        function save(k, s){ if(window._isAdmin || skip(k) || navigator.onLine === false || down) return; dirty[k] = s; if(!dt) dt = Date.now(); }
+        function flush(){
+            var K = Object.keys(dirty), u = me(); if(!K.length || busy) return;
+            if(!u || other()){ dirty = {}; dt = 0; if(u && own) wipe(); return; }
+            if(!par()){ if(Date.now() - dt > 60000){ dirty = {}; dt = 0; } return; }
+            if(own && own !== u) wipe();
+            if(!loaded) return;
+            var L = [], D = dirty; dirty = {}; dt = 0;
+            K.forEach(function(k){ var t = ''; try{ t = clean(D[k].val()); }catch(e){ return; } if(!t || t.length > 2500000 || str[k] === t) return; L.push({ k:k, u:u, s:t }); });
+            if(!L.length){ mark(); return; }
+            busy = true;
+            tx(function(o){ L.forEach(function(x){ o.put(x); }); }).then(function(){ busy = false; if(me() !== u) return wipe(); L.forEach(function(x){ str[x.k] = x.s; }); if(!own){ own = u; try{ localStorage.setItem(LK, u); }catch(e){} } mark(); }, function(){ busy = false; });
+        }
+        /* الحارس (sw.js): هذا تليفون وليّ → خلّي التطبيقة محفوظة، و الخطوط و صورة الطفل */
+        function mark(){
+            if(marked || !window.caches || !navigator.serviceWorker || !_parentLoaded || navigator.onLine === false || down) return; marked = true;
+            setTimeout(function(){
+                if(!own || me() !== own || !par()) return; var A = [], F = [];
+                try{ performance.getEntriesByType('resource').forEach(function(x){ var u = x.name; if(/^https:\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com|cdn\.jsdelivr\.net|cdnjs\.cloudflare\.com)\//.test(u) || (u.indexOf(location.origin + '/') === 0 && /\.(woff2|webp|png|jpg|js|css)(\?|$)/.test(u) && !/\/(js|covers|audio)\//.test(u))) A.push(u); }); }catch(e){}
+                try{ var ph = (famChildren(String(window._parentFamId)) || []).map(function(k){ return String(k.photo || '').split('/').pop().split('?')[0]; }).filter(function(x){ return x.length > 6; }); [].forEach.call(document.images, function(i){ var u = i.currentSrc || i.src; if(/^https:/.test(u) && ph.some(function(x){ return u.indexOf(x) !== -1; })) F.push(u); }); }catch(e){}
+                caches.open(APP).then(function(c){ return c.put('/__par', new Response('1')); }).then(function(){ return navigator.serviceWorker.ready; }).then(function(r){ if(r.active) r.active.postMessage({ t:'par', a:A.filter(function(u, i){ return A.indexOf(u) === i; }).slice(0, 80), f:F.slice(0, 12) }); }).catch(function(){ marked = false; });
+            }, 6000);
+        }
+        /* ── لقطة من المحفوظ: نفس شكل لقطة Firebase ── */
+        function Sn(path, v, ord){ this._p = path; this._v = v === undefined ? null : v; this._o = ord || ''; this.key = path.split('/').pop() || null; }
+        function isO(x){ return x !== null && typeof x === 'object'; }
+        Sn.prototype = {
+            val:function(){ return isO(this._v) ? JSON.parse(JSON.stringify(this._v)) : this._v; }, exportVal:function(){ return this.val(); }, toJSON:function(){ return this.val(); }, exists:function(){ return this._v !== null; }, getPriority:function(){ return null; },
+            child:function(c){ var v = this._v, p = this._p; String(c).split('/').filter(Boolean).forEach(function(k){ v = isO(v) && v[k] !== undefined ? v[k] : null; p += '/' + k; }); return new Sn(p, v); },
+            hasChild:function(c){ return this.child(c).exists(); }, hasChildren:function(){ return this.numChildren() > 0; }, numChildren:function(){ return this.keys().length; },
+            keys:function(){ var v = this._v, o = this._o; if(!isO(v)) return []; var I = /^(0|-?[1-9]\d{0,9})$/; return Object.keys(v).filter(function(k){ return v[k] !== null && v[k] !== undefined; }).sort(function(a, b){ if(o){ var x = isO(v[a]) ? v[a][o] : null, y = isO(v[b]) ? v[b][o] : null, r = function(z){ return z == null ? 0 : z === false ? 1 : z === true ? 2 : typeof z === 'number' ? 3 : 4; }; if(r(x) !== r(y)) return r(x) - r(y); if(x != null && x !== y) return x < y ? -1 : 1; } var i = I.test(a), j = I.test(b); return i && j ? a - b : i ? -1 : j ? 1 : a < b ? -1 : a > b ? 1 : 0; }); },
+            forEach:function(f){ var t = this; return t.keys().some(function(k){ return f(new Sn(t._p + '/' + k, t._v[k])) === true; }); }
+        };
+        Object.defineProperty(Sn.prototype, 'ref', { get:function(){ return db.ref(this._p); } });
+        /* المحفوظ متاع هالبلاصة. نهار ما كانش في شبّاك الحجوزات آخر مرّة = ما فيه حتى حجز معروف */
+        var RNG = {};
+        function take(k){
+            if(k in str){ var o = /\|orderByChild\("([^"]+)"\)/.exec(k); try{ return new Sn(k.split('|')[0], JSON.parse(str[k]), o ? o[1] : ''); }catch(e){ return null; } }
+            var m = /^(GestionPetitAnge\/(?:tah\/_tj\/)?(?:mealOrders|satBookings)\/)(\d{4}-\d\d-\d\d)\/([^\/|]+)$/.exec(k); if(!m) return null;
+            var id = m[1] + m[3], r = RNG[id]; if(!r){ r = RNG[id] = ['', '']; Object.keys(str).forEach(function(x){ if(x.indexOf(m[1]) !== 0 || x.slice(-m[3].length - 1) !== '/' + m[3]) return; var d = x.substr(m[1].length, 10); if(!r[0] || d < r[0]) r[0] = d; if(d > r[1]) r[1] = d; }); }
+            return r[0] && (m[2] > r[1] || m[2] < r[0] || (/satB/.test(m[1]) && new Date(m[2] + 'T12:00:00').getDay() === 6)) ? new Sn(k, null) : null;
+        }
+        function can(){ return loaded && !!own && !window._isAdmin && off() && me() === own; }
+        function tick(){
+            if(!pend.length) return; pend = pend.filter(function(e){ return !e.got && !e.dead; }); if(!pend.length || !can()) return;
+            pend.slice().forEach(function(e){ if(e.cached || e.dead || e.got) return; var s = take(e.k); if(!s) return; e.cached = 1; cold++; try{ e.give(s); }catch(x){ setTimeout(function(){ throw x; }, 0); } });
+        }
+        function gone(k, e){ if(!e || !/permission/i.test(String(e.code || e.message || e)) || !me() || me() !== own || !(k in str)) return; delete str[k]; tx(function(o){ return o.delete(k); }).catch(function(){}); }
+        /* ── الربط: تحت كلّ الطبقات الأخرى ── */
+        var R1 = Object.getPrototypeOf(db.ref()), Q1 = Object.getPrototypeOf(R1); if(!Q1 || typeof Q1.on !== 'function') Q1 = R1;
+        var on1 = Q1.on, off1 = Q1.off, once1 = Q1.once;
+        ['orderByChild', 'orderByKey', 'orderByValue', 'orderByPriority', 'equalTo', 'startAt', 'startAfter', 'endAt', 'endBefore', 'limitToFirst', 'limitToLast'].forEach(function(n){ var f = Q1[n]; if(typeof f !== 'function') return; Q1[n] = function(){ var r = f.apply(this, arguments); try{ r._pk = (this._pk || '') + '|' + n + '(' + [].map.call(arguments, function(a){ return JSON.stringify(a); }).join(',') + ')'; }catch(e){} return r; }; });
+        Q1.on = function(ev, cb, er, ctx){
+            if(inOnce || ev !== 'value' || typeof cb !== 'function' || window._isAdmin) return on1.apply(this, arguments);
+            var k = kp(this); if(skip(k)) return on1.apply(this, arguments);
+            var f = typeof er === 'function' ? er : null, c = f ? ctx : (ctx || er), e = { k:k, cb:cb, ctx:c || null };
+            e.give = function(s){ cb.call(c || null, s); };
+            e.w = function(s){ e.got = 1; save(k, s); return cb.apply(this, arguments); };
+            (reg[k] = reg[k] || []).push(e); pend.push(e);
+            on1.call(this, ev, e.w, function(x){ e.dead = 1; gone(k, x); if(reg[k]) reg[k] = reg[k].filter(function(z){ return z !== e; }); if(f) f.apply(c || null, arguments); }, c || undefined);
+            return cb;
+        };
+        Q1.off = function(ev, cb, ctx){
+            var k = kp(this), L = reg[k]; if(inOnce || !L || !L.length || (ev && ev !== 'value')) return off1.apply(this, arguments);
+            if(!cb){ L.forEach(function(e){ e.dead = 1; }); delete reg[k]; return off1.apply(this, arguments); }
+            for(var i = 0; i < L.length; i++) if(L[i].cb === cb && (!ctx || L[i].ctx === ctx)){ var e = L.splice(i, 1)[0]; e.dead = 1; return off1.call(this, 'value', e.w, e.ctx || undefined); }
+            return off1.apply(this, arguments);
+        };
+        Q1.once = function(ev, cb, er, ctx){
+            if(ev !== 'value' || window._isAdmin) return once1.apply(this, arguments);
+            var q = this, k = kp(q); if(skip(k)) return once1.apply(q, arguments);
+            var f = typeof er === 'function' ? er : null, c = f ? ctx : (ctx || er), e = { k:k }, real;
+            inOnce++; try{ real = once1.call(q, 'value'); } finally { inOnce--; }
+            var p = new Promise(function(ok, no){
+                e.give = function(s){ e.s = clean(s.val()); ok(s); };
+                real.then(function(s){ e.got = 1; save(k, s); if(e.cached && clean(s.val()) !== e.s) fresh1(k); ok(s); }, function(x){ e.dead = 1; gone(k, x); if(e.cached) fresh1(k); no(x); });
+            });
+            pend.push(e);
+            if(typeof cb === 'function' || f) p.then(function(s){ if(typeof cb === 'function') try{ cb.call(c || null, s); }catch(x){ setTimeout(function(){ throw x; }, 0); } }, function(x){ if(f) f.call(c || null, x); });
+            return p;
+        };
+        /* حاجة تقرات مرّة وحدة من المحفوظ و تبدّلت في السيرفر: الصفحة تتجدّد وحدها (كيف النسخة الجديدة: ما تقطعش حدّ في وسط كتابة) */
+        var fq = 0, FK = []; function fresh1(k){ FK.push(k); if(fq) return; fq = 1; setTimeout(function(){ if(typeof window._ptaReload === 'function' && me() && par()) window._ptaReload('data'); }, 1500); }
+        load();
+        setInterval(function(){ tick(); }, 400); setInterval(flush, 3000);
+        /* Firebase كي يطيح الخطّ يتذكّر «الخطّ السريع فشل» و يرجع بالبطيء: كي يرجع الأنترنت ننسّيوه. كان السريع مسكّر بالحقّ يرجع للبطيء وحدو */
+        window.addEventListener('online', function(){ try{ localStorage.removeItem('firebase:previous_websocket_failure'); }catch(e){} });
+        window.addEventListener('offline', function(){ setTimeout(tick, 0); }); document.addEventListener('visibilitychange', function(){ if(document.hidden) flush(); });
+        firebase.auth().onAuthStateChanged(function(u){ dirty = {}; if(own && (!u || u.uid !== own)) wipe(); });
+        window.__paKeep = function(){ return !!own; };
+        window.__paKeepN = function(){ return { own:own, n:Object.keys(str).length, size:Object.keys(str).reduce(function(a, k){ return a + str[k].length; }, 0), cold:cold, pend:pend.length, loaded:loaded, why:FK }; };
+    })();
     var Rp = Object.getPrototypeOf(db.ref()), S0 = Rp.set, U0 = Rp.update, T0 = Rp.transaction;
     function send(ref, how, val, cb, sig, one){
         if(FLY[sig]) return FLY[sig];                                      /* ضغطة مكرّرة = طلب واحد */
@@ -4679,7 +4794,7 @@ window.__paHz = (function(){
         syDraw(m); document.body.appendChild(m);
     };
     window.paSync = function(){ var f = SY.at ? syFmt(SY.at) : null; return { at:SY.at, st:SY.st, tx:SY.tx, off:syOff(), sh:!f ? '' : (f[0] === syFmt(Date.now() + off0)[0] ? '' : f[0].slice(0, 5) + ' ') + f[1] }; };
-    var sy = document.createElement('style'); sy.textContent = '.paSync{display:block;cursor:pointer;font-family:Cairo,sans-serif;font-size:11.5px;font-weight:700;line-height:1.6;margin-top:3px;min-height:18px;opacity:.96;}.paSync::before{content:var(--paSync,"");}.paSyncA{text-align:center;color:#5b6b7f;margin:0 0 7px;}#wgNet{width:max-content;box-sizing:border-box}#wgNet.up{bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}'; document.head.appendChild(sy);
+    var sy = document.createElement('style'); sy.textContent = '.paSync{display:block;cursor:pointer;font-family:Cairo,sans-serif;font-size:11.5px;font-weight:700;line-height:1.6;margin-top:3px;min-height:18px;opacity:.96;}.paSync::before{content:var(--paSync,"");}.paFinOff{display:none;background:#ffebee;color:#b71c1c;border-radius:14px;padding:11px 14px;margin:0 0 12px;font-weight:800;font-size:13.5px;line-height:1.8;text-align:center}html.hzOff .paFinOff{display:block}html.hzOff .paFinOn{display:none}.paSyncA{text-align:center;color:#5b6b7f;margin:0 0 7px;}#wgNet{width:max-content;box-sizing:border-box}#wgNet.up{bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}'; document.head.appendChild(sy);
     /* قراية من السيرفر بالحقّ (موش من ذاكرة التليفون) */
     function fresh(p){
         var url = String(db.ref(p).toString()).replace(/\/+$/, '') + '.json?auth=';
@@ -47564,8 +47679,8 @@ function sendCampaignMsg(phone, name, type) {
     window.parentFinanceHTML = function(s){
         if(!finReady(s)) return card('', waitCard());
         var x = summary(s);
-        return nowCard(s, x) + debtCard(x) + familyCard(s) + monthsCard(s, x) + regCard(x) + histCard(s, x) + '<div id="rcpPar" data-c="' + esc(s.id) + '"></div>'
-            + '<div style="text-align:center;font-size:11px;color:#bbb;margin:6px 12px 20px;">نفس الحساب اللي عند الإدارة • كل خلاص يتسجّل يبان هنا في نفس اللحظة</div>';
+        return '<div class="paFinOff">🔴 بلا أنترنت: الحساب هذا متاع آخر تحديث ناجح. خلاص ولّا حجز جديد يظهر كي يرجع الاتّصال.</div>' + nowCard(s, x) + debtCard(x) + familyCard(s) + monthsCard(s, x) + regCard(x) + histCard(s, x) + '<div id="rcpPar" data-c="' + esc(s.id) + '"></div>'
+            + '<div class="paFinOn" style="text-align:center;font-size:11px;color:#bbb;margin:6px 12px 20px;">نفس الحساب اللي عند الإدارة • كل خلاص يتسجّل يبان هنا في نفس اللحظة</div>';
     };
     /* عنوان تويلة 💰 */
     window._pFinSub = function(s){
@@ -68819,6 +68934,7 @@ function boot(){
         if(!pr || typeof pr.then !== 'function') return pr;
         if(ob) pr.then(function(){ outDone(ob); }, function(){ outDone(ob); });
         var id = ++pendN, isPay = /^GestionPetitAnge\/payLog\//.test(p) || (typeof v === 'object' && v && Object.keys(v).some(function(k){ return /payLog\//.test(k); }));
+        if(window.isParentMode && /(^|\/)(parentLogins|parentSeen)\/|tah\/_ptOrd\/live/.test(p)) return pr;      /* كتابة أوتوماتيكية: الوليّ ما عمل شي */
         PEND[id] = { t:Date.now(), p:p, pay:isPay };
         pr.then(function(){ delete PEND[id]; }, function(e){ delete PEND[id]; noteErr(op, p, e); });
         return pr;
@@ -74639,7 +74755,7 @@ function boot(){
         var n = V.newN || (V.cur && V.cur.n) || '';
         var x = E('ptaVerBan');
         if(!x){ x = document.createElement('div'); x.id = 'ptaVerBan'; x.style.cssText = 'position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:2147483646;background:linear-gradient(135deg,#7b1fa2,#4a148c);color:#fff;border-radius:16px;padding:10px 14px;font-family:Cairo,sans-serif;direction:rtl;font-size:13.5px;font-weight:900;box-shadow:0 8px 24px rgba(0,0,0,.3);display:flex;align-items:center;gap:10px;max-width:94vw;'; document.body.appendChild(x); }
-        var t = (RL0.why === 'admin' ? '🔄 الإدارة طلبت تحديث' : '✨ نسخة جديدة' + (n ? ' ' + n : '')) + ' — ' + (b ? 'نحدّثو كي تكمل 👍' : 'نحدّثو بعد ' + RL0.left + ' ثواني');
+        var t = (RL0.why === 'admin' ? '🔄 الإدارة طلبت تحديث' : RL0.why === 'data' ? '🟢 رجع الأنترنت، وصلت معطيات جديدة' : '✨ نسخة جديدة' + (n ? ' ' + n : '')) + ' — ' + (b ? 'نحدّثو كي تكمل 👍' : 'نحدّثو بعد ' + RL0.left + ' ثواني');
         var h = '<span>' + t + '</span><button type="button" onclick="ptaVerGo()" style="background:#fff;color:#4a148c;border:none;border-radius:10px;padding:6px 11px;font-weight:900;font-family:Cairo;cursor:pointer;">حدّث توّا</button>';
         if(x.getAttribute('data-h') !== h){ x.setAttribute('data-h', h); x.innerHTML = h; }
     }
@@ -74651,6 +74767,7 @@ function boot(){
         var n = V.newN || (V.cur && V.cur.n) || Date.now();
         location.replace(pageUrl() + '?v=' + n + location.hash);
     }
+    window._ptaReload = startReload;
     window.ptaVerGo = function(){ if(RL0.iv) clearInterval(RL0.iv); go(); };
     function restore(){
         var r = null; try{ r = JSON.parse(sessionStorage.getItem('ptaRestore') || 'null'); sessionStorage.removeItem('ptaRestore'); }catch(e){}
