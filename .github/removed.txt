@@ -6,3 +6,8 @@ i:apTime
 i:whoCnt
 i:whoCntN
 i:whoCntOk
+f:askWhy
+i:whoWhy
+i:whoWhyOk
+i:whoWhyT
+i:whoWhyX
