@@ -3,3 +3,6 @@ f:pImg
 i:csPop
 i:apDate
 i:apTime
+i:whoCnt
+i:whoCntN
+i:whoCntOk
