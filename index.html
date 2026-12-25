@@ -6063,8 +6063,8 @@ function viewProfile(id) {
     let s = students.find(x => x.id === id);
     if(!s) return;
     
-    let pName = s.legal === 'كفيل' ? s.f.n : (s.legal === 'الأب' ? s.f.n : s.m.n);
-    let pPhone = s.legal === 'كفيل' ? s.f.p : (s.legal === 'الأب' ? s.f.p : s.m.p);
+    let pName = s.legal === 'كفيل' ? (s.f||{}).n : (s.legal === 'الأب' ? (s.f||{}).n : (s.m||{}).n);
+    let pPhone = s.legal === 'كفيل' ? (s.f||{}).p : (s.legal === 'الأب' ? (s.f||{}).p : (s.m||{}).p);
     let legalLabel = s.legal === 'كفيل' ? `كفيل (${s.relation})` : s.legal;
     let cinDisplay = s.guardianDetails?.cin ? `${s.guardianDetails.cin}` : '---';
 
@@ -6588,7 +6588,7 @@ function printFullStudentData(id) {
 function printContract(id) {
     let s = students.find(x => x.id === id);
     let signer = s.signer || s.legal;
-    let guardianName = signer === 'الأم' ? s.m.n : s.f.n;
+    let guardianName = signer === 'الأم' ? (s.m||{}).n : (s.f||{}).n;
     document.getElementById('profileModal').style.display = 'none';
     
     let sonOrDaughter = s.gen === 'ذكر' ? 'لابني' : 'لابنتي';
@@ -6624,8 +6624,8 @@ function printRegistrationReceipt(id) {
     document.getElementById('profileModal').style.display = 'none';
 
     let signer = s.signer || s.legal;
-    let guardianName = signer === 'الأم' ? s.m.n : s.f.n;
-    let guardianPhone = signer === 'الأم' ? s.m.p : s.f.p;
+    let guardianName = signer === 'الأم' ? (s.m||{}).n : (s.f||{}).n;
+    let guardianPhone = signer === 'الأم' ? (s.m||{}).p : (s.f||{}).p;
     let regDateOriginal = new Date(s.registrationDate || s.id).toLocaleDateString('ar-TN');
     let joinDateDisplay = s.joinDate || 'غير محدد';
     let validLogo = (settings.logo && settings.logo.includes('data:image')) ? settings.logo : '';
@@ -31527,7 +31527,7 @@ function renderIncludedPerksInRegistration() {
 
 // دالة توليد بطاقة تلميذ مصغرة
 function generateMiniCard(s) {
-    let phone = s.legal === 'كفيل' ? s.f.p : (s.legal === 'الأب' ? s.f.p : s.m.p);
+    let phone = s.legal === 'كفيل' ? (s.f||{}).p : (s.legal === 'الأب' ? (s.f||{}).p : (s.m||{}).p);
     let transIcon = s.trans.active ? '<span title="مشترك في النقل">🚌</span>' : '';
     let missingDocs = ((settings.docs || []).filter(d => !(s.docs || []).includes(d)).length > 0) ? '<span title="ملف وثائق غير مكتمل">⚠️</span>' : '';
 
@@ -32298,7 +32298,7 @@ function printInternalRegulations(id) {
 // الدالة الثانية: التنفيذ الفعلي للطباعة (مربوطة بالدالة الأولى)
 function executePrintInternalRegulations(s, isDuplicata) {
     let signer = s.signer || s.legal;
-    let guardianName = signer === 'الأم' ? s.m.n : s.f.n;
+    let guardianName = signer === 'الأم' ? (s.m||{}).n : (s.f||{}).n;
     let validLogo = (settings.logo && settings.logo.includes('data:image')) ? settings.logo : '';
     let primaryColor = settings.primaryColor || '#1A365D';
 
@@ -32443,7 +32443,7 @@ function printAttendanceCertificate(id) {
 
     // اسم الولي الممضي
     let signer = s.signer || s.legal;
-    let guardianName = signer === 'الأم' ? s.m.n : s.f.n;
+    let guardianName = signer === 'الأم' ? (s.m||{}).n : (s.f||{}).n;
 
     // تسجيل الطلب في Firebase
     let logEntry = {
@@ -32960,7 +32960,7 @@ function printPaymentReceiptWrapper(studentId, monthKey, expectedFee) {
 
 function printPaymentReceipt(s, paidAmount, monthKey, remainingMonthDebt) {
     let validLogo = (settings.logo && settings.logo.includes('data:image')) ? settings.logo : '';
-    let guardianName = s.legal === 'كفيل' ? s.f.n : (s.legal === 'الأب' ? s.f.n : s.m.n);
+    let guardianName = s.legal === 'كفيل' ? (s.f||{}).n : (s.legal === 'الأب' ? (s.f||{}).n : (s.m||{}).n);
     let dateNow = new Date().toLocaleDateString('ar-TN');
     let receiptNo = recNoOf(s.id, monthKey);   /* 23/12: رقم ثابت متسلسل — نفس الرقم كل مرّة */
 
@@ -33866,7 +33866,7 @@ function renderFinance() {
         let sc = statusColors[status];
         let payment = financePayments[s.id] && financePayments[s.id][monthKey];
         let fee = parseFloat(s.fin.fee) || 0;
-        let phone = s.legal === 'الأب' ? s.f.p : s.m.p;
+        let phone = s.legal === 'الأب' ? (s.f||{}).p : (s.m||{}).p;
 
         let regDebt = calculateRegDebt(s); // استدعاء الدالة الذكية
         let debtWarning = regDebt > 0 ? `<div style="font-size:11px; color:#c62828; font-weight:900; background:#ffebee; padding:3px 8px; border-radius:8px; display:inline-block; margin-top:4px;">⚠️ ديون ترسيم: ${regDebt} د.ت</div>` : '';
@@ -34019,7 +34019,7 @@ function printDuplicataReceipt(studentId, monthKey, paidAmount) {
     if(!s) return;
 
     let validLogo = (settings.logo && settings.logo.includes('data:image')) ? settings.logo : '';
-    let guardianName = s.legal === 'كفيل' ? s.f.n : (s.legal === 'الأب' ? s.f.n : s.m.n);
+    let guardianName = s.legal === 'كفيل' ? (s.f||{}).n : (s.legal === 'الأب' ? (s.f||{}).n : (s.m||{}).n);
 
     let paymentObj = (financePayments[studentId] && financePayments[studentId][monthKey]) || {};
     let originalDate = paymentObj.date || '---';
@@ -34295,7 +34295,7 @@ function buildThankYouMessage() {
 
 function sendThankYouWhatsApp() {
     let s = thankYouData.student;
-    let phone = s.legal === 'الأب' ? s.f.p : s.m.p;
+    let phone = s.legal === 'الأب' ? (s.f||{}).p : (s.m||{}).p;
     if(!phone) return showAlert("⚠️ لا يوجد رقم هاتف للولي!" );
 
     let cleanPhone = phone.replace(/\s/g, '');
@@ -34314,7 +34314,7 @@ function sendThankYouWhatsApp() {
 
 function sendThankYouSMS() {
     let s = thankYouData.student;
-    let phone = s.legal === 'الأب' ? s.f.p : s.m.p;
+    let phone = s.legal === 'الأب' ? (s.f||{}).p : (s.m||{}).p;
     if(!phone) return showAlert("⚠️ لا يوجد رقم هاتف للولي!" );
 
     let message = buildThankYouMessage();
@@ -35276,7 +35276,7 @@ function renderHomeAlerts() {
                 <div style="font-weight:900; color:#c62828; font-size:16px; margin-bottom:10px;">⏰ رادار الغياب (تجاوزت الساعة 10:30)</div>
                 <div style="font-size:13px; color:#555; margin-bottom:10px; font-weight:bold;">الرجاء الاطمئنان على الأطفال الغائبين اليوم:</div>
                 ${absentKids.map(s => {
-                    let phone = s.phone || (s.legal === 'الأب' ? s.f.p : s.m.p) || '';
+                    let phone = s.phone || (s.legal === 'الأب' ? (s.f||{}).p : (s.m||{}).p) || '';
                     return `
                     <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px dashed #ffcdd2;">
                         <span style="font-weight:900; color:#c62828;">👦 ${_sx(s.name)}</span>
@@ -35320,7 +35320,7 @@ function checkOnAbsentChild(phone, name, method) {
 function wishKidBirthday(id, type) {
     let s = students.find(x => x.id === id); 
     if(!s) return;
-    let phone = s.legal === 'الأب' ? s.f.p : s.m.p;
+    let phone = s.legal === 'الأب' ? (s.f||{}).p : (s.m||{}).p;
     if(!phone) return showAlert('تنبيه', 'لا يوجد رقم هاتف للولي.', '⚠️');
     
     let instName = settings.instName || "P'tit Ange";
