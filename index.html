@@ -1971,7 +1971,7 @@ span[onclick*=".remove()"]::after{content:"";position:absolute;inset:-10px -14px
         var od = LS('paOccD'), td = ''; try{ td = new Intl.DateTimeFormat('en-CA', { timeZone:'Africa/Tunis', year:'numeric', month:'2-digit', day:'2-digit' }).format(new Date()); }catch(e){}
         var known = od && td >= od.from && td <= od.to, occ = cq && (!known || od.d.indexOf(td) !== -1);
         if(re){ if(W.PAOcc && P.root) W.PAOcc.splash(); else P.def(); }
-        else if(occ){ setTimeout(P.def, known ? 900 : 350); var s = document.createElement('script'); s.src = '/occ/munasabat.js?v=276145bb'; s.async = true; s.onload = function(){ if(!P.gone && W.PAOcc && Date.now() - T0 < 5000) W.PAOcc.splash(); }; s.onerror = P.def; document.head.appendChild(s); W.__paOccS = 1; }
+        else if(occ){ setTimeout(P.def, known ? 900 : 350); var s = document.createElement('script'); s.src = '/occ/munasabat.js?v=4e494697'; s.async = true; s.onload = function(){ if(!P.gone && W.PAOcc && Date.now() - T0 < 5000) W.PAOcc.splash(); }; s.onerror = P.def; document.head.appendChild(s); W.__paOccS = 1; }
         else P.def();
         var ld = function(t, btn){ var r = P.root || h, e = r.querySelector('.lt'); if(e && e.textContent !== t) e.textContent = t; if(btn && !r.querySelector('.retry')){ var b = document.createElement('button'); b.type = 'button'; b.className = 'retry'; b.textContent = 'عاود جرّب'; b.style.cssText = 'min-height:46px;padding:0 24px;border:0;border-radius:23px;background:#d31e75;color:#fff;font:800 17px PaBaloo,Tahoma,sans-serif;cursor:pointer;'; b.onclick = function(){ location.reload(); }; var q = r.querySelector('.ld') || h.firstChild; if(q) q.appendChild(b); } };
         var shown = function(id){ var e = document.getElementById(id); return e && e.style.display !== 'none'; };
@@ -106362,7 +106362,7 @@ function printAugustList() {
 <script>
 (function(){
     if(window._paOccHook) return; window._paOccHook = 1;
-    var W = window, SRC = '/occ/munasabat.js?v=276145bb';
+    var W = window, SRC = '/occ/munasabat.js?v=4e494697';
     function LS(k, v){ try{ if(v === undefined) return JSON.parse(localStorage.getItem(k) || 'null'); localStorage.setItem(k, JSON.stringify(v)); }catch(e){} return null; }
     function S(){ try{ return (typeof settings !== 'undefined' && settings) || {}; }catch(e){ return {}; } }
     function role(){ return document.getElementById('parentApp') ? 'par' : document.getElementById('anissaApp') ? 'an' : document.getElementById('catApp') ? 'ck' : document.getElementById('driverApp') ? 'drv' : document.getElementById('tvApp') ? 'tv' : W._isAdmin ? 'admin' : ''; }
