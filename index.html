@@ -45635,6 +45635,8 @@ function sendCampaignMsg(phone, name, type) {
 
     /* ══ ① نجيب الأطفال من القاعدة و نحدّث الكائنات في بلاصتهم ══ */
     function pull(force){
+        /* 25/12: التلفاز ما عندوش القائمة محلولة → كان ينزّل ملفّات الأطفال الكلّ كلّ 10 ثواني. الدوريّة تخدم كان و المالية محلولة */
+        if(document.getElementById('tvApp') || (!force && !finOpen())) return;
         if(!force && Date.now() - last < 8000) return;
         last = Date.now();
         studentsRef().once('value').then(function(snap){
