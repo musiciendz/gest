@@ -4485,6 +4485,117 @@ if (!firebase.apps.length) {
 }
 const db = firebase.database();
 
+/* ══ 📡 25/12: الحجز ما يتسجّلش بلا أنترنت ══
+   الوليّ: كلّ حجز (وجبة، سبت، موعد، ضيوف، نقل، نادي، مستلزمات، قائمة الانتظار) يمشي للسيرفر طول (REST) — يا يأكّد السيرفر، يا ما يتسجّل شي.
+   ما يدخلش في طابور Firebase أبدا، يعني ما يتبعثش وحدو كي يرجع النت.
+   الفريق: بلا أنترنت ما ينجّمش يحجز/يأكّد/يلغي. الخدمة الأخرى (حضور، تقارير…) تقعد كيف ما كانت. */
+window.__paHz = (function(){
+    var MSG = 'لا يمكن الحجز لعدم توفر ربط انترنيت في الوقت الحالي', LATE = 'فات آخر أجل للحجز', UNK = 'ما وصلناش تأكيد من السيرفر. كي يرجع الأنترنت، شوف قائمة الحجوزات قبل ما تعاود.';
+    var BK = /^GestionPetitAnge\/(mealOrders|satBookings|appointments|eventGuests|tah\/_trReq|tah\/_clm\/req|tah\/_bkW|parents\/[^\/]+\/sup)(\/|$)/;
+    var ACT = /^GestionPetitAnge\/(mealOrders\/[^\/]+\/[^\/]+\/[^\/]+(\/status)?|satBookings\/[^\/]+\/[^\/]+(\/status)?|appointments\/[^\/]+(\/status)?|eventGuests\/[^\/]+\/[^\/]+(\/status)?|tah\/_trReq\/[^\/]+(\/st)?|tah\/_bkW\/.+)$/;
+    var NEWK = /^GestionPetitAnge\/(appointments|tah\/_trReq|tah\/_clm\/req\/[^\/]+|parents\/[^\/]+\/sup)\/[^\/]+$/;
+    var down = true, downT = Date.now(), off0 = 0, tch = 0, FLY = {}, LAST = {};
+    db.ref('.info/connected').on('value', function(s){ var c = s.val() !== false; if(!c && !down) downT = Date.now(); down = !c; });
+    db.ref('.info/serverTimeOffset').on('value', function(s){ off0 = +s.val() || 0; });
+    document.addEventListener('visibilitychange', function(){ if(!document.hidden && down) downT = Date.now(); });
+    ['pointerdown', 'touchend', 'click', 'keydown'].forEach(function(e){ document.addEventListener(e, function(){ tch = Date.now(); }, true); });
+    function off(){ return navigator.onLine === false || (down && Date.now() - downT > 5000); }
+    function human(){ return Date.now() - tch < 15000; }
+    function par(){ return window._parentFamId != null && window._parentFamId !== ''; }
+    function srvNow(){ return Date.now() + off0; }
+    function pathOf(r){ try{ return decodeURIComponent(String(r.toString()).replace(/^[a-z]+:\/\/[^\/]+\/?/i, '')).replace(/\/+$/, ''); }catch(e){ return ''; } }
+    function err(m){ var e = new Error(m); e.paHz = 1; return e; }
+    function show(m){
+        if(!human()) return;
+        setTimeout(function(){
+            var p = document.getElementById('pModal'); if(p && p.textContent.indexOf(m) !== -1) p.remove();   /* نافذة وحدة، موش زوز */
+            var o = document.getElementById('hzM'); if(o) o.remove();
+            o = document.createElement('div'); o.id = 'hzM'; o.setAttribute('role', 'alertdialog');
+            o.style.cssText = 'position:fixed;inset:0;z-index:2147483646;background:rgba(26,54,93,.55);display:flex;align-items:center;justify-content:center;padding:22px;font-family:Cairo,sans-serif;direction:rtl;';
+            o.innerHTML = '<div style="background:#fff;border-radius:22px;width:340px;max-width:100%;padding:24px 20px 18px;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.35);">'
+                + '<div style="font-size:44px;line-height:1;">' + (m === LATE ? '🔒' : '📡') + '</div><div style="font-weight:900;font-size:16.5px;color:#c62828;line-height:1.8;margin-top:12px;">' + m + '</div>'
+                + (m === MSG ? '<div style="font-size:13px;color:#666;line-height:1.8;margin-top:6px;">ما تسجّل حتى شي. كي يرجع الأنترنت، عاود من جديد.</div>' : '')
+                + '<button type="button" style="width:100%;margin-top:16px;background:#D31E75;color:#fff;border:none;border-radius:12px;padding:13px;font-weight:900;font-family:Cairo;font-size:15px;cursor:pointer;">فهمت</button></div>';
+            o.onclick = function(e){ if(e.target === o || e.target.tagName === 'BUTTON') o.remove(); };
+            document.body.appendChild(o);
+        }, 80);
+    }
+    function no(m, cb){ var e = err(m); show(m); if(typeof cb === 'function') try{ cb(e); }catch(x){} return Promise.reject(e); }
+    /* آخر أجل: يتبعث مع الحجز، و السيرفر يثبّت فيه بساعتو هو (موش ساعة التليفون) */
+    function dl(p){
+        var m = /^GestionPetitAnge\/mealOrders\/(\d{4}-\d\d-\d\d)\/[^\/]+\/[^\/]+$/.exec(p); if(m) return Date.parse(m[1] + 'T07:31:00+01:00');
+        m = /^GestionPetitAnge\/satBookings\/(\d{4}-\d\d-\d\d)\/[^\/]+$/.exec(p); if(m && typeof window.satDeadline === 'function') try{ return +window.satDeadline(m[1]) || 0; }catch(e){}
+        return 0;
+    }
+    function stamp(p, v){ if(!v || typeof v !== 'object' || v.status !== 'pending') return v; var d = dl(p); return d ? Object.assign({}, v, { dl:d }) : v; }
+    function sigOf(p, v){ var x = v; if(v && typeof v === 'object'){ x = Object.assign({}, v); ['ts', 'at', 'requestedAt'].forEach(function(k){ delete x[k]; }); } return p + '=' + JSON.stringify(x); }
+    function rest(ref, how, val){
+        var url = String(ref.toString()).replace(/\/+$/, ''); url += (/^[a-z]+:\/\/[^\/]+$/i.test(url) ? '/' : '') + '.json?print=silent&auth=';
+        var ctl = typeof AbortController === 'function' ? new AbortController() : null, sent = false, tm;
+        var go = function(fresh){
+            return firebase.auth().currentUser.getIdToken(!!fresh).then(function(t){
+                sent = true; return fetch(url + encodeURIComponent(t), { method:how, body:JSON.stringify(val), signal:ctl ? ctl.signal : undefined, cache:'no-store' });
+            }).then(function(r){
+                if(r.ok) return;
+                return r.text().catch(function(){ return ''; }).then(function(x){
+                    if(r.status === 401 && /expired|invalid/i.test(x) && !fresh) return go(true);
+                    if(r.status === 401 || r.status === 403){ var e = new Error('PERMISSION_DENIED: Permission denied'); e.code = 'PERMISSION_DENIED'; e.paSrv = 1; throw e; }
+                    throw err(UNK);
+                });
+            });
+        };
+        var stop = new Promise(function(_, bad){ tm = setTimeout(function(){ if(ctl) ctl.abort(); bad(err(sent && !off() ? UNK : MSG)); }, 12000); });
+        return Promise.race([go(false), stop]).then(function(){ clearTimeout(tm); }, function(e){ clearTimeout(tm); throw e && (e.paHz || e.paSrv) ? e : err(MSG); });
+    }
+    var Rp = Object.getPrototypeOf(db.ref()), S0 = Rp.set, U0 = Rp.update, T0 = Rp.transaction;
+    function send(ref, how, val, cb, sig, one){
+        if(FLY[sig]) return FLY[sig];                                      /* ضغطة مكرّرة = طلب واحد */
+        var pr = rest(ref, how, val).then(function(){ delete FLY[sig]; if(one) delete LAST[sig]; if(typeof cb === 'function') cb(null); },
+            function(e){ delete FLY[sig]; if(one && e.message !== UNK) delete LAST[sig]; if(e.paHz) show(e.message); if(typeof cb === 'function') try{ cb(e); }catch(x){} throw e; });
+        return FLY[sig] = pr;
+    }
+    function staffWait(run, cb){
+        if(!down && navigator.onLine !== false) return run();
+        if(off()) return no(MSG, cb);
+        return new Promise(function(ok, bad){ var n = 0, t = setInterval(function(){ if(!down){ clearInterval(t); run().then(ok, bad); } else if(++n > 20 || off()){ clearInterval(t); no(MSG, cb).catch(bad); } }, 200); });
+    }
+    Rp.set = function(v, cb){
+        var self = this, a = arguments, p = pathOf(self); if(!BK.test(p)) return S0.apply(self, a);
+        if(!par()) return human() && ACT.test(p) ? staffWait(function(){ return S0.apply(self, a); }, cb) : S0.apply(self, a);
+        if(off()) return no(MSG, cb);
+        v = v === undefined ? null : stamp(p, v); if(v && v.dl && srvNow() > v.dl) return no(LATE, cb);
+        var one = v !== null && NEWK.test(p), sig = sigOf(one ? p.replace(/\/[^\/]+$/, '') : p, v), ref = self;
+        /* نفس الطلب بعد جواب ضايع: نفس البلاصة، باش ما يتسجّلش زوز مرّات */
+        if(one){ var L = LAST[sig]; if(L && Date.now() - L.t < 600000) ref = db.ref(L.p); else LAST[sig] = { p:p, t:Date.now() }; }
+        return send(ref, 'PUT', v, cb, sig, one);
+    };
+    Rp.update = function(o, cb){
+        var self = this, a = arguments, base = pathOf(self); if(!o || typeof o !== 'object') return U0.apply(self, a);
+        var F = Object.keys(o).map(function(k){ return [k, (base ? base + '/' : '') + String(k).replace(/^\/+|\/+$/g, '')]; });
+        if(!F.some(function(x){ return BK.test(x[1]); })) return U0.apply(self, a);
+        if(!par()) return human() && F.some(function(x){ return ACT.test(x[1]); }) ? staffWait(function(){ return U0.apply(self, a); }, cb) : U0.apply(self, a);
+        if(off()) return no(MSG, cb);
+        var n = {}, late = false; F.forEach(function(x){ var v = o[x[0]]; v = v === undefined ? null : stamp(x[1], v); if(v && v.dl && srvNow() > v.dl) late = true; n[x[0]] = v; });
+        if(late) return no(LATE, cb);
+        return send(self, 'PATCH', n, cb, sigOf(base, Object.keys(n).map(function(k){ return sigOf(k, n[k]); })), false);
+    };
+    if(T0) Rp.transaction = function(){ var p = pathOf(this); if(BK.test(p) && off() && human()) return no(MSG); return T0.apply(this, arguments); };
+    /* الأزرار: بلا أنترنت باهتين، و الضغطة تعطي السبب طول (قبل نافذة التأكيد) */
+    var BTN = ['satSubmit(', 'hbGo(', 'apptAsk(', 'trFSend(', 'trStopAsk(', 'evGuestSend(', 'clmPR(', 'parentBookMeal(', 'supPGo(', 'bksWait(', 'satCancel(', 'apptCancel(', 'trCancel(', 'parentCancelMeal('];
+    var SEL = BTN.map(function(b){ return '[onclick*="' + b + '"]'; }).join(',');
+    var st = document.createElement('style'); st.textContent = BTN.map(function(b){ return 'html.hzOff [onclick*="' + b + '"]'; }).join(',') + '{opacity:.45!important;filter:grayscale(1)!important;}'; document.head.appendChild(st);
+    function paint(){ document.documentElement.classList.toggle('hzOff', par() && off()); }
+    setInterval(paint, 1500); window.addEventListener('offline', paint); window.addEventListener('online', function(){ if(down) downT = Date.now(); paint(); });
+    document.addEventListener('click', function(e){ if(!par() || !off()) return; var b = e.target && e.target.closest && e.target.closest(SEL); if(!b) return; e.preventDefault(); e.stopImmediatePropagation(); show(MSG); }, true);
+    /* قراية من السيرفر بالحقّ (موش من ذاكرة التليفون) */
+    function fresh(p){
+        var url = String(db.ref(p).toString()).replace(/\/+$/, '') + '.json?auth=';
+        return Promise.race([firebase.auth().currentUser.getIdToken().then(function(t){ return fetch(url + encodeURIComponent(t), { cache:'no-store' }); }).then(function(r){ if(!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }),
+            new Promise(function(_, bad){ setTimeout(function(){ bad(new Error('timeout')); }, 15000); })]);
+    }
+    return { off:off, down:function(){ return down; }, fresh:fresh, MSG:MSG };
+})();
+
 // قراءة الأطفال: الوليّ يطلب كان أطفال عائلتو (القواعد ترفض أي طلب آخر منّو)، الإدارة و الفريق يقراو الكل.
 // ⚠️ في Firebase 8، كي طلب كامل على students يترفض للوليّ، يتقصّ معاه حتى الطلب المفلتر اللي يخدم.
 // لذا قبل ما نعرفو الدور، studentsRef ترجّع مرجع يستنّى الدور و بعد يربط الطلب الصحيح.
@@ -5702,7 +5813,7 @@ function saveStudent(skipDupCheck) {
         }
     };
 
-    if (navigator.onLine) {
+    if (!window.__paHz.off()) {
         // فما إنترنيت: ابعث طول لـ Firebase
         db.ref('GestionPetitAnge/students/' + s.id).set(s).then(() => {
             showAlert(isEditMode ? 'تم التحيين' : 'تم التسجيل', isEditMode ? '✨ تم تحيين معطيات التلميذ بنجاح!' : '🎉 تم التسجيل بنجاح!', '🎉', '✅ ممتاز'); 
@@ -5710,12 +5821,10 @@ function saveStudent(skipDupCheck) {
             if(!isEditMode && typeof ensureParentAccount==='function') ensureParentAccount(s);
         }).catch(err => { isSaving = false; showAlert('خطأ في الحفظ', err.message, '❌'); });
     } else {
-        // ما فماش إنترنيت: خبّي في قاعة الانتظار (Local Storage)
-        let offlineQueue = JSON.parse(localStorage.getItem('offlineStudents')) || [];
-        offlineQueue.push(s);
-        localStorage.setItem('offlineStudents', JSON.stringify(offlineQueue));
-        
-        showAlert('تم الحفظ محلياً 💾', 'الإنترنيت مقصوصة! التلميذ تقيّد في الماكينة، وباش يتبعث للسيستام أوتوماتيكيا كي ترجع الكونكسيون.', '⏳', '✅ فهمت');
+        // ما فماش إنترنيت: نخبّيو في التليفون. التحيين: الخانات اللي تبدّلت برك، مع القديم متاعهم (باش ما نمحيوش تبديل حدّ آخر)
+        let done = window.offKidKeep(s, existingStudent, isEditMode && editingFirebaseKey && editingFirebaseKey != s.id);
+        if(done !== true) { isSaving = false; showAlert('ما تسجّلش', done, '📡'); return; }
+        showAlert('تم الحفظ محلياً 💾', isEditMode ? 'ما فماش أنترنت. التبديل محفوظ في الجهاز هذا، و يتبعث وحدو كي يرجع. كان حدّ آخر بدّل نفس الحاجة قبلك، نعلموك و ما نمحيوش تبديلو.' : 'ما فماش أنترنت. الترسيم محفوظ في الجهاز هذا، و يتبعث وحدو كي يرجع.', '💾', '✅ مفهوم');
         afterSaveAction();
     }
     // ----------------- نهاية الحفظ الذكي -----------------
@@ -7760,8 +7869,9 @@ function parentCancelMeal(childId, iso, key){
     var o = getMealOrder(iso, childId, key);
     if(!o || o.status === 'confirmed') return pAlert('ما ينجّمش', 'الطلب تأكّد من الإدارة — اتصل بيهم للإلغاء.', '⛔');
     pConfirm('إلغاء الطلب', 'تحبّ تلغي حجز ' + (MEAL_LABELS[key]||key) + ' ليوم ' + iso + '؟', '🗑️', 'نعم، ألغي', 'رجوع', function(){
-        db.ref('GestionPetitAnge/mealOrders/' + iso + '/' + childId + '/' + key).remove();
-        pAlert('تمّ الإلغاء', 'الطلب تشطب.', '✅');
+        db.ref('GestionPetitAnge/mealOrders/' + iso + '/' + childId + '/' + key).remove().then(function(){
+            pAlert('تمّ الإلغاء', 'الطلب تشطب.', '✅');
+        }).catch(function(e){ if(!e || !e.paHz) pAlert('ما تلغاش', 'الإدارة ينجّم تكون أكّدت الطلب — اتصل بيها.', '⚠️'); });
     });
 }
 // سطر وجبة: صورة + اسم الوجبة جنب بعضهم
@@ -36273,22 +36383,62 @@ function fillCoachPrice() {
 // 📡 نظام المزامنة الذكية (Offline / Online)
 // ==========================================
 
-function syncOfflineStudents() {
-    let offlineStudents = JSON.parse(localStorage.getItem('offlineStudents')) || [];
-    
-    if (offlineStudents.length > 0 && navigator.onLine) {
-        showAlert('جاري المزامنة 🔄', 'رجعت الإنترنيت! قاعدين نبعثو في الترسيمات اللي تسجلت أوفلاين...', '⏳');
-        
-        let promises = offlineStudents.map(s => db.ref('GestionPetitAnge/students/' + s.id).set(s));
-        
-        Promise.all(promises).then(() => {
-            // ما نفسخو من الماكينة كان كي نتأكدو اللي كل شيء تبعث
-            localStorage.removeItem('offlineStudents');
-            showAlert('تمت المزامنة', '✅ كل الترسيمات الأوفلاين تبعثت للسيستام بنجاح!', '🌐');
-        }).catch(err => {
-            showAlert('خطأ في المزامنة', 'صار مشكل وما تبعثوش الكل: ' + err.message, '❌');
+/* المقارنة بالمحتوى: Firebase تنحّي الفارغ و تبدّل القوائم */
+function offFlat(v){ if(v === undefined || v === null || v === false) return ''; if(typeof v !== 'object') return JSON.stringify(v); var ks = Object.keys(v).filter(function(k){ return offFlat(v[k]) !== ''; }).sort(); return ks.length ? '{' + ks.map(function(k){ return JSON.stringify(k) + ':' + offFlat(v[k]); }).join(',') + '}' : ''; }
+function offList(){ try{ return JSON.parse(localStorage.getItem('offlineStudents')) || []; }catch(e){ return []; } }
+function offPut(L){ if(L.length) localStorage.setItem('offlineStudents', JSON.stringify(L)); else localStorage.removeItem('offlineStudents'); }
+window.offKidKeep = function(s, old, moved){
+    if(moved) return 'الملفّ هذا قديم و يلزمو أنترنت باش يتبدّل. عاود كي يرجع الاتّصال.';
+    var it = { v:2, id:s.id, name:s.name || '', at:Date.now() };
+    if(old){
+        it.chg = {}; it.base = {};
+        Object.keys(s).forEach(function(k){
+            if(k === 'photo' && (!s.photo || s.photo === old.photo || s.photo === window.photoOf(old))) return;
+            if(offFlat(s[k]) === offFlat(old[k])) return;
+            var put = function(p, a, b){ it.chg[p] = a === undefined ? null : a; it.base[p] = b === undefined ? null : b; };
+            /* الأب، الأمّ، النقل…: خانة بخانة (الفلوس تقعد قطعة وحدة) */
+            if(/^(f|m|life|trans|health|guardianDetails|siblings|prevKinder)$/.test(k) && s[k] && old[k] && typeof s[k] === 'object' && typeof old[k] === 'object') Object.keys(Object.assign({}, old[k], s[k])).forEach(function(x){ if(offFlat(s[k][x]) !== offFlat(old[k][x])) put(k + '/' + x, s[k][x], old[k][x]); });
+            else put(k, s[k], old[k]);
         });
-    }
+        if(!Object.keys(it.chg).length) return true;
+    } else it.s = s;
+    try{ var L = offList(); L.push(it); offPut(L); return true; }catch(e){ return 'الذاكرة في الجهاز معبّية. عاود كي يرجع الأنترنت.'; }
+};
+var offBusy = false, OFFN = { name:'الاسم', dob:'تاريخ الولادة', address:'العنوان', f:'الأب', m:'الأمّ', life:'القسم و الوجبات', mealsExtra:'اشتراك الوجبات', trans:'النقل', fin:'المعلوم', registrationFee:'الترسيم', docs:'الوثائق', pickup:'شكون ياخذ الطفل', health:'الصحّة', activities:'النشاطات', includedPerks:'النوادي', photo:'الصورة' };
+function syncOfflineStudents() {
+    if(offBusy || !offList().length || !window._isAdmin || !firebase.auth().currentUser || window.__paHz.down() || window.__paHz.off()) return;
+    offBusy = true; var sent = 0, conf = [], R = 'GestionPetitAnge/students/', at = function(o, p){ return p.split('/').reduce(function(x, k){ return x == null ? null : x[k]; }, o); };
+    var one = function(it){
+        var legacy = !it.v, id = it.id;
+        return window.__paHz.fresh(R + id).then(function(cur){
+            if(!cur){ if(it.chg){ conf.push(it.name + ': الملفّ تفسخ'); return; } sent++; return db.ref(R + id).set(legacy ? it : it.s); }
+            if(it.s) return;                                                        /* وصل من قبل */
+            var u = {}, bad = [], chg = it.chg || it, base = it.base || null;
+            Object.keys(chg).forEach(function(k){
+                var now = at(cur, k); if(k === 'firebaseKey' || offFlat(now) === offFlat(chg[k])) return;
+                if(k === 'photo' && !base && !chg[k]) return;
+                if(base && offFlat(now) === offFlat(base[k])) u[k] = chg[k]; else bad.push(k);
+            });
+            var pr = Object.keys(u).length ? (sent++, db.ref(R + id).update(u)) : Promise.resolve();
+            return Promise.resolve(pr).then(function(){
+                if(!bad.length) return;
+                conf.push((it.name || cur.name || id) + ': ' + bad.map(function(k){ return OFFN[k.split('/')[0]] || k; }).filter(function(x, i, a){ return a.indexOf(x) === i; }).join('، '));
+                var o = {}, cut = function(v){ return String(JSON.stringify(v === undefined ? null : v)).slice(0, 1500); };
+                bad.forEach(function(k, i){ if(k === 'photo') return; o['k' + (it.at || Date.now()).toString(36) + i + k.replace(/\//g, '_')] = { at:it.at || Date.now(), now:Date.now(), who:'الإدارة', r:'admin', p:'students/' + id + '/' + k, mine:cut(chg[k]).slice(0, 80), srv:cut(at(cur, k)).slice(0, 80), mj:cut(chg[k]), sj:cut(at(cur, k)), old:false }; });
+                if(Object.keys(o).length) return db.ref('GestionPetitAnge/tah/_outConf').update(o).catch(function(){});
+            });
+        });
+    };
+    /* واحد بواحد: ما ننحّيو كان اللي السيرفر أكّدو */
+    var step = function(){
+        var L = offList(); if(!L.length) return Promise.resolve();
+        return one(L[0]).then(function(){ var N = offList(); N.shift(); offPut(N); return step(); });
+    };
+    step().then(function(){
+        offBusy = false;
+        if(conf.length) showAlert('ثبّت في الملفّات هاذم', 'تبدّلو من جهاز آخر وقت اللي كنت بلا أنترنت. خلّينا تبديل الجهاز الآخر، و ما محينا شي:<br><b>' + conf.map(function(x){ return String(x).replace(/[<>&]/g, ''); }).join('<br>') + '</b>', '⚠️');
+        else if(sent) showAlert('تمت المزامنة', '✅ اللي سجّلتو بلا أنترنت وصل للسيستام.', '🌐');
+    }, function(){ offBusy = false; });                                             /* ما وصلش: يقعد محفوظ و نعاودو */
 }
 
 // العسّاس: كي ترجع الإنترنيت
@@ -36298,11 +36448,13 @@ window.addEventListener('online', () => {
 
 // العسّاس: كي تقص الإنترنيت
 window.addEventListener('offline', () => {
+    if(!window._isAdmin) return;   /* الترسيم للإدارة برك */
     showAlert('انقطاع الأنترنيت', 'أنت الآن في وضع الأوفلاين. أي ترسيم جديد باش يتخبى في الماكينة حتى ترجع الكونكسيون.', '📶');
 });
 
 // نخدمو الدالة وقت تحل التطبيقة (بالكش فما تلامذة مخبين من البارح)
 window.addEventListener('load', syncOfflineStudents);
+setInterval(syncOfflineStudents, 15000);   /* بعد الدخول، و كان النت رجع من غير ما المتصفّح يقول */
 
 // ═══════════════════════════════════════════════
 // 📣 حملة تشجيع الأولياء على أوت / السنة الجديدة
@@ -65035,7 +65187,7 @@ function boot(){
         var path = by === 'parent' ? 'parents/' + uid() + '/sup/' + id : 'settings/supplies/orders/' + id;
         if(by !== 'parent'){ S().supplies = S().supplies || {}; S().supplies.orders = S().supplies.orders || {}; S().supplies.orders[id] = rec; }
         else MYS[id] = rec;
-        return W(safe(function(){ return db.ref(P + path).set(rec); })).then(function(){
+        return W(safe(function(){ return db.ref(P + path).set(rec); })).catch(function(e){ if(by === 'parent') delete MYS[id]; throw e; }).then(function(){
             O[id] = rec;
             if(by !== 'parent') push(famK(s), '👕 ' + it.name, 'تسجّل حجز ل' + s.name + (size ? ' — مقاس ' + size : '') + (rec.price ? ' • ' + f(rec.price * rec.qty) + ' د.ت' + (rec.minAdv ? ' (التسبقة ' + f(rec.minAdv) + ')' : '') : ' • مجاني'));
             return id;
@@ -68549,7 +68701,7 @@ function boot(){
     var ERR = {}, errDirty = false;
     function codeOf(e){ var c = String((e && (e.code || e.message)) || 'ERR'); if(/DUP_PAY/.test(c)) return 'DUP_PAY'; if(/permission/i.test(c)) return 'PERMISSION_DENIED'; if(/network|disconnect|offline|unavailable/i.test(c)) return 'NETWORK'; return c.replace(/[^A-Za-z_]/g, '').slice(0, 30) || 'ERR'; }
     function noteErr(op, p, e){
-        if(MINE.test(p)) return;
+        if(MINE.test(p) || (e && e.paHz)) return;
         var r = role() || 'x', c = codeOf(e), k = r + '~' + op + '~' + pat(p) + '~' + c;
         var x = ERR[k] || (ERR[k] = { r:r, op:op, p:pat(p), c:c, n:0, ex:String(p).slice(0, 120), msg:String((e && e.message) || '').slice(0, 120) });
         x.n++; x.last = Date.now(); x.dirty = 1; errDirty = true;
@@ -68644,8 +68796,8 @@ function boot(){
         var ids = Object.keys(PEND), now = Date.now(), old = ids.filter(function(i){ return now - PEND[i].t > 5000; });
         var b = E('wgNet');
         if(!old.length && CONN){ if(b) b.remove(); return; }
-        if(!old.length && !CONN && !ids.length){ if(b) b.remove(); return; }
-        var t = !CONN ? '📴 بلا أنترنت — ' + (ids.length ? ids.length + ' تبديل يستنّى' + (OUTR[r] ? ' (محفوظ في التليفون)' : '، ما تسكّرش التطبيقة') : 'التبديلات تتسجّل كي يرجع') : '⏳ ' + old.length + ' تبديل مازال يتبعث…';
+        if(!old.length && !CONN && !ids.length && !(r === 'parent' && window.__paHz && window.__paHz.off())){ if(b) b.remove(); return; }
+        var t = !CONN ? '📴 بلا أنترنت — ' + (ids.length ? ids.length + ' تبديل يستنّى' + (OUTR[r] ? ' (محفوظ في التليفون)' : '، ما تسكّرش التطبيقة') : r === 'parent' ? 'الحجز موقوف لين يرجع الاتّصال' : 'التبديلات تتسجّل كي يرجع') : '⏳ ' + old.length + ' تبديل مازال يتبعث…';
         if(!b){ b = document.createElement('div'); b.id = 'wgNet'; b.style.cssText = 'position:fixed;bottom:12px;left:50%;transform:translateX(-50%);z-index:2147483300;background:#37474f;color:#fff;border-radius:22px;padding:8px 16px;font-family:Cairo,sans-serif;font-weight:900;font-size:13px;direction:rtl;box-shadow:0 6px 18px rgba(0,0,0,.3);max-width:92vw;text-align:center;'; document.body.appendChild(b); }
         if(b.textContent !== t) b.textContent = t;
         b.style.background = !CONN ? '#c62828' : '#37474f';
