@@ -2891,6 +2891,7 @@ function boot(){
             </div>
         </div>
     </div>
+    <span class="paSync paSyncA" onclick="paSyncOpen(event)"></span>
     <div class="nav-buttons">
         <button onclick="show('home', this)" class="active-nav">🏠 الرئيسية</button>
         <button onclick="show('prospects', this)">🌱 الآفاق</button>
@@ -4606,6 +4607,79 @@ window.__paHz = (function(){
     function paint(){ document.documentElement.classList.toggle('hzOff', par() && off()); }
     setInterval(paint, 1500); window.addEventListener('offline', paint); window.addEventListener('online', function(){ if(down) downT = Date.now(); paint(); });
     document.addEventListener('click', function(e){ if(!par() || !off()) return; var b = e.target && e.target.closest && e.target.closest(SEL); if(!b) return; e.preventDefault(); e.stopImmediatePropagation(); show(MSG); }, true);
+    /* ══ 🕐 25/12: «آخر تحديث ناجح» — دايما ظاهر في راس كلّ تطبيقة ══
+       التاريخ يتبدّل كان كي: الحساب داخل + بيانات الدور وصلت + السيرفر جاوب على سؤال جديد (موش من الذاكرة).
+       ساعة السيرفر (موش ساعة التليفون)، توقيت تونس، محفوظ لكلّ حساب وحدو. يتكتب بالـCSS: ما يعاود يرسم حتى صفحة. */
+    var SY = { at:0, uid:'', st:'wait', busy:false, last:0, n:0, was:false, t0:0 };
+    function syUid(){ try{ var u = firebase.auth().currentUser; return u ? u.uid : ''; }catch(e){ return ''; } }
+    function syFmt(t){ try{ var o = {}; new Intl.DateTimeFormat('en-GB', { timeZone:'Africa/Tunis', day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit', hourCycle:'h23' }).formatToParts(new Date(t)).forEach(function(x){ o[x.type] = x.value; }); return [o.day + '/' + o.month + '/' + o.year, o.hour + ':' + o.minute]; }catch(e){ var d = new Date(t + 3600000).toISOString(); return [d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4), d.slice(11, 16)]; } }
+    function syTxt(){ if(!SY.at) return 'لم تتم أول مزامنة بعد'; var f = syFmt(SY.at); return 'آخر تحديث ناجح: ' + f[0] + ' — ' + f[1]; }
+    function syPend(){ var n = 0; try{ n = window._wgPend ? window._wgPend() : 0; }catch(e){} try{ n += (JSON.parse(localStorage.getItem('offlineStudents')) || []).length; }catch(e){} return n; }
+    function syOff(){ return off() || SY.st === 'off'; }
+    function syHead(){ return syOff() ? '🔴 دون اتصال' : SY.st === 'fail' ? '🟠 التحديث ما كملش، نعاودو' : SY.st === 'ok' ? '🟢 متصل' : '🟡 نحدّثو'; }
+    function syPaint(){
+        var u = syUid(), t = u ? syHead() + ' • ' + syTxt() : '', n = u ? syPend() : 0; if(n) t += ' • ⏳ ' + n + ' تستنّى';
+        if(SY.tx !== t){ SY.tx = t; document.documentElement.style.setProperty('--paSync', JSON.stringify(t)); }
+        var m = document.getElementById('paSyM'); if(m && m._k !== SY.tx) syDraw(m);
+    }
+    /* بيانات الدور وصلت؟ */
+    function syReady(){
+        if(window._isAdmin) return !!window._moOK && typeof students !== 'undefined' && students.length > 0;
+        if(par()){ try{ var L = famChildren(String(window._parentFamId)) || []; return !!_parentLoaded && (!L.length ? Date.now() - SY.t0 > 15000 : L.every(function(k){ return window.parentFinReady(k); })); }catch(e){ return false; } }
+        return !!window._moOK || Date.now() - SY.t0 > 15000;
+    }
+    function syFlash(t, c){
+        var o = document.getElementById('paSyT'); if(!o){ o = document.createElement('div'); o.id = 'paSyT'; o.setAttribute('role', 'status'); o.style.cssText = 'position:fixed;top:calc(12px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:2147483400;color:#fff;border-radius:16px;padding:11px 16px;font-family:Cairo,sans-serif;font-weight:900;font-size:13.5px;line-height:1.7;direction:rtl;text-align:center;width:max-content;max-width:92vw;box-shadow:0 8px 24px rgba(0,0,0,.3);pointer-events:none;'; document.body.appendChild(o); }
+        o.style.background = c; o.textContent = t; o.style.display = 'block'; clearTimeout(o._t); o._t = setTimeout(function(){ o.style.display = 'none'; }, 5000);
+    }
+    /* سؤال صغير للسيرفر على نفس الخطّ: يتجاوب بعد ما تتبعث الروابط اللي قبلو. مفتاح جديد كلّ مرّة = ما ينجّمش يجي من الذاكرة */
+    function syAsk(){
+        return new Promise(function(ok, no){ var t = setTimeout(function(){ no(new Error('timeout')); }, 10000);
+            db.ref('GestionPetitAnge/tah/_syncPing/' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7)).once('value').then(function(){ clearTimeout(t); ok(); }, function(e){ clearTimeout(t); no(e); }); });
+    }
+    function syRun(force){
+        var u = syUid(); if(!u || SY.busy || document.getElementById('tvApp')) return;
+        if(navigator.onLine === false || down) return;
+        if(!syReady()){ if(Date.now() - SY.t0 > 40000 && SY.st !== 'fail'){ SY.st = 'fail'; syPaint(); } return; }
+        if(!force && Date.now() - SY.last < (SY.st === 'ok' ? 60000 : 12000)) return;
+        SY.busy = true; SY.last = Date.now();
+        syAsk().then(function(){
+            SY.busy = false; if(syUid() !== u) return;
+            if(navigator.onLine === false || down) return;
+            SY.at = Date.now() + off0; SY.st = 'ok'; SY.n = 0; try{ localStorage.setItem('paSyncAt:' + u, String(SY.at)); localStorage.setItem('paSyncLast', syFmt(SY.at).join(' — ')); }catch(e){}
+            if(SY.back){ SY.back = false; syFlash('✅ تمّ التحديث: ' + syFmt(SY.at)[1], '#2e7d32'); } syPaint();
+        }, function(){ SY.busy = false; if(syUid() !== u) return; SY.n++; SY.st = SY.n > 1 || navigator.onLine === false || down ? 'off' : 'fail'; syPaint(); });
+    }
+    function syTick(){
+        var u = syUid();
+        if(u !== SY.uid){ SY = { at:0, uid:u, st:'wait', busy:false, last:0, n:0, was:false, t0:Date.now(), tx:SY.tx }; if(u) try{ SY.at = +localStorage.getItem('paSyncAt:' + u) || 0; }catch(e){} else { var m = document.getElementById('paSyM'); if(m) m.remove(); } }
+        if(!u || document.getElementById('tvApp')){ syPaint(); return; }
+        if(off()) SY.st = 'off'; else if(SY.st === 'off' && !down && SY.n === 0){ SY.st = 'wait'; SY.last = 0; }
+        var o = syOff();
+        if(o !== SY.was){
+            SY.was = o;
+            if(o){ if(!window._isAdmin || navigator.onLine !== false) syFlash('⚠️ أنت تعمل حالياً دون اتصال بالإنترنت. تعرض التطبيقة آخر المعطيات المحفوظة.', '#c62828'); }
+            else { SY.back = true; if(SY.st !== 'ok') syFlash('🟢 عاد الاتصال بالإنترنت، جاري تحديث المعطيات…', '#00695c'); }
+        }
+        if(!document.hidden) syRun(); syPaint();
+    }
+    setInterval(syTick, 1500); window.addEventListener('offline', function(){ setTimeout(syTick, 0); }); window.addEventListener('online', function(){ SY.n = 0; setTimeout(syTick, 0); });
+    document.addEventListener('visibilitychange', function(){ if(!document.hidden && Date.now() - SY.last > 20000) SY.last = 0; });
+    function syDraw(m){
+        var n = syPend(), f = SY.at ? syFmt(SY.at) : null, R = function(a, b){ return '<div style="display:flex;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px solid #f0e8ee;font-size:14.5px;"><span style="color:#6b5966;">' + a + '</span><b style="color:#2b2430;">' + b + '</b></div>'; };
+        m._k = SY.tx; m.firstChild.innerHTML = '<div style="font-weight:900;font-size:17px;color:#1a365d;text-align:center;margin-bottom:8px;">' + (syOff() ? '🔴 دون اتصال بالإنترنت' : SY.st === 'ok' ? '🟢 متصل بالإنترنت' : syHead()) + '</div>'
+            + R('آخر تحديث ناجح', f ? f[0] + ' — ' + f[1] : 'لم تتم أول مزامنة بعد') + (n ? R('⏳ لديك تغييرات تنتظر المزامنة', n) : '')
+            + (syOff() ? '<div style="font-size:13px;color:#8a5a2b;line-height:1.8;margin-top:10px;text-align:center;">المعطيات اللي تشوف فيها هي متاع آخر تحديث. الحجز موقوف لين يرجع الأنترنت.</div>' : '')
+            + '<div style="display:flex;gap:8px;margin-top:14px;"><button type="button" data-a="go" style="flex:1;background:#D31E75;color:#fff;border:none;border-radius:12px;padding:12px;font-weight:900;font-family:Cairo;font-size:14.5px;cursor:pointer;">🔄 حدّث توّا</button><button type="button" data-a="x" style="flex:1;background:#eceff1;color:#455a64;border:none;border-radius:12px;padding:12px;font-weight:900;font-family:Cairo;font-size:14.5px;cursor:pointer;">سكّر</button></div>';
+    }
+    window.paSyncOpen = function(ev){
+        if(ev){ ev.stopPropagation(); ev.preventDefault(); } var m = document.getElementById('paSyM'); if(m) m.remove();
+        m = document.createElement('div'); m.id = 'paSyM'; m.style.cssText = 'position:fixed;inset:0;z-index:2147483350;background:rgba(26,54,93,.5);display:flex;align-items:center;justify-content:center;padding:20px;font-family:Cairo,sans-serif;direction:rtl;'; m.innerHTML = '<div style="background:#fff;border-radius:20px;width:350px;max-width:100%;padding:20px 18px 16px;"></div>';
+        m.onclick = function(e){ var a = e.target.getAttribute && e.target.getAttribute('data-a'); if(e.target === m || a === 'x') m.remove(); else if(a === 'go'){ if(syOff() && navigator.onLine === false) return syFlash('🔴 دون اتصال بالإنترنت', '#c62828'); SY.st = 'wait'; SY.n = 0; SY.back = true; syPaint(); syRun(true); } };
+        syDraw(m); document.body.appendChild(m);
+    };
+    window.paSync = function(){ var f = SY.at ? syFmt(SY.at) : null; return { at:SY.at, st:SY.st, tx:SY.tx, off:syOff(), sh:!f ? '' : (f[0] === syFmt(Date.now() + off0)[0] ? '' : f[0].slice(0, 5) + ' ') + f[1] }; };
+    var sy = document.createElement('style'); sy.textContent = '.paSync{display:block;cursor:pointer;font-family:Cairo,sans-serif;font-size:11.5px;font-weight:700;line-height:1.6;margin-top:3px;min-height:18px;opacity:.96;}.paSync::before{content:var(--paSync,"");}.paSyncA{text-align:center;color:#5b6b7f;margin:0 0 7px;}#wgNet{width:max-content;box-sizing:border-box}#wgNet.up{bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}'; document.head.appendChild(sy);
     /* قراية من السيرفر بالحقّ (موش من ذاكرة التليفون) */
     function fresh(p){
         var url = String(db.ref(p).toString()).replace(/\/+$/, '') + '.json?auth=';
@@ -8146,7 +8220,7 @@ function renderParentApp(){
         + '<button onclick="parentLogout()" style="background:rgba(255,255,255,.2); color:#fff; border:1px solid rgba(255,255,255,.5); border-radius:10px; padding:7px 10px; font-family:Cairo; font-weight:900; font-size:12px; cursor:pointer;">🚪 خروج</button>'
         + '</div>'
         + '<div style="margin-top:10px; background:rgba(255,255,255,.15); border-radius:12px; padding:7px; text-align:center; font-size:12px;">'
-        + '📅 ' + dateStr + ' — <span id="parentClock">' + now.toLocaleTimeString('ar-TN') + '</span></div>'
+        + '📅 ' + dateStr + ' — <span id="parentClock">' + now.toLocaleTimeString('ar-TN') + '</span><span class="paSync" onclick="paSyncOpen(event)"></span></div>'
         + '</div>';
     window._parHeadH = head;
     // شاشة الترحيب و الانتظار (البيانات مازالت ما وصلتش)
@@ -17953,7 +18027,7 @@ function adminLogout(){
             + '<div style="flex:1;min-width:0;">'
             + '<div style="font-size:12px;opacity:.9;">'+role+' — Petit Ange</div>'
             + '<div style="font-weight:900;font-size:21px;line-height:1.3;margin-top:2px;">'+esc(i.name||'—')+'</div>'
-            + '<div style="font-size:11.5px;opacity:.9;margin-top:2px;">'+(sub?('🏫 '+esc(sub)+' • '):'')+'<span id="anClock"></span></div></div>'
+            + '<div style="font-size:11.5px;opacity:.9;margin-top:2px;">'+(sub?('🏫 '+esc(sub)+' • '):'')+'<span id="anClock"></span></div><span class="paSync" onclick="paSyncOpen(event)"></span></div>'
             + '<button onclick="anLogout()" style="background:rgba(255,255,255,.2);color:#fff;border:1px solid rgba(255,255,255,.5);border-radius:12px;padding:9px 12px;font-family:Cairo;font-weight:900;font-size:12px;cursor:pointer;">🚪 خروج</button></div></div>';
     }
 
@@ -54572,7 +54646,7 @@ function boot(){
                 : '<button onclick="ckPunch(\'in\')" style="background:#2e7d32;color:#fff;border:none;border-radius:20px;padding:7px 13px;font-weight:900;font-family:Cairo;font-size:13px;cursor:pointer;">🟢 وصلت</button>';
         }
         return '<div style="display:flex;align-items:center;gap:8px;padding:12px 14px;background:linear-gradient(135deg,#fb8c00,#e65100);color:#fff;position:sticky;top:0;z-index:2;">'
-            + '<div onclick="ckdMenu()" style="flex:1;min-width:0;cursor:pointer;"><div style="font-weight:900;font-size:15px;">👩‍🍳 ' + esc(nm) + ' ▾</div><div style="font-size:11.5px;opacity:.92;">' + esc(dLong(today())) + '</div></div>'
+            + '<div onclick="ckdMenu()" style="flex:1;min-width:0;cursor:pointer;"><div style="font-weight:900;font-size:15px;">👩‍🍳 ' + esc(nm) + ' ▾</div><div style="font-size:11.5px;opacity:.92;">' + esc(dLong(today())) + '</div><span class="paSync" onclick="paSyncOpen(event)"></span></div>'
             + '<div style="background:#fff;border-radius:22px;padding:2px;">' + (pun || '') + '</div></div>';
     }
     function homeHtml(){
@@ -68941,6 +69015,7 @@ function boot(){
 
     /* ════ ④ 📴 بلا أنترنت / تبديلات تستنّى ════ */
     var payWarned = {};
+    window._wgPend = function(){ var n = Object.keys(PEND).filter(function(i){ return Date.now() - PEND[i].t > 5000; }).length; try{ var x = JSON.parse(localStorage.getItem('ptaOut')) || {}; Object.keys(x).forEach(function(i){ if(!PEND[i]) n++; }); }catch(e){} return n; };
     function netBar(){
         var r = role(); if(!r || r === 'tv') return;
         var ids = Object.keys(PEND), now = Date.now(), old = ids.filter(function(i){ return now - PEND[i].t > 5000; });
@@ -68949,7 +69024,8 @@ function boot(){
         if(!old.length && !CONN && !ids.length && !(r === 'parent' && window.__paHz && window.__paHz.off())){ if(b) b.remove(); return; }
         var t = !CONN ? '📴 بلا أنترنت — ' + (ids.length ? ids.length + ' تبديل يستنّى' + (OUTR[r] ? ' (محفوظ في التليفون)' : '، ما تسكّرش التطبيقة') : r === 'parent' ? 'الحجز موقوف لين يرجع الاتّصال' : 'التبديلات تتسجّل كي يرجع') : '⏳ ' + old.length + ' تبديل مازال يتبعث…';
         if(!b){ b = document.createElement('div'); b.id = 'wgNet'; b.style.cssText = 'position:fixed;bottom:12px;left:50%;transform:translateX(-50%);z-index:2147483300;background:#37474f;color:#fff;border-radius:22px;padding:8px 16px;font-family:Cairo,sans-serif;font-weight:900;font-size:13px;direction:rtl;box-shadow:0 6px 18px rgba(0,0,0,.3);max-width:92vw;text-align:center;'; document.body.appendChild(b); }
-        if(b.textContent !== t) b.textContent = t;
+        var sa = !CONN && window.paSync ? window.paSync().at : 0; if(sa) t += ' • آخر تحديث ' + window.paSync().sh;
+        if(b.textContent !== t) b.textContent = t; b.className = r === 'parent' || r === 'anissa' || r === 'sup' || r === 'cook' ? 'up' : '';
         b.style.background = !CONN ? '#c62828' : '#37474f';
         old.forEach(function(i){ var x = PEND[i]; if(x.pay && !payWarned[i] && now - x.t > 6000){ payWarned[i] = 1; toast('⏳ الخلاص مازال ما وصلش للسيرفر — ما تعاودش تسجّلو، يتبعث وحدو', '#e65100'); } });
     }
@@ -79897,12 +79973,12 @@ function printAugustList() {
     function hdr(ttl, sub){
         var t = thm(), lk = locked(), gr = lk ? 'linear-gradient(135deg,#7e57c2,#5e35b1)' : t ? 'linear-gradient(135deg,' + t.c1 + ',' + t.c2 + ')' : 'linear-gradient(135deg,#8e24aa,#5e35b1)', m = '';
         try{ m = t ? window._thm3.masc(t, lk ? 'sleep' : TB === 'home' ? 'hello' : 'happy', PH ? 32 : 58) : ''; }catch(e){}
-        return '<div class="hd" style="background:' + gr + '">' + (PH ? '<div class="av"><img src="' + esc(PH) + '" alt=""><div class="ms">' + m + '</div></div>' : '<div class="av m">' + (m || '<span style="font-size:44px;line-height:1;">👩‍🏫</span>') + '</div>') + '<div style="flex:1;min-width:0;"><b>' + ttl + '</b><small>' + sub + '</small></div></div>';
+        return '<div class="hd" style="background:' + gr + '">' + (PH ? '<div class="av"><img src="' + esc(PH) + '" alt=""><div class="ms">' + m + '</div></div>' : '<div class="av m">' + (m || '<span style="font-size:44px;line-height:1;">👩‍🏫</span>') + '</div>') + '<div style="flex:1;min-width:0;"><b>' + ttl + '</b><small>' + sub + '</small><span class="paSync" onclick="paSyncOpen(event)"></span></div></div>';
     }
     var VT = { att:'✅ الحضور', rep:'📝 التقرير', med:'💊 الدواء', pod:'📸 الصور', tools:'🧰 أدواتي', chat:'💬 الرسائل', child:'👶 ملفّ الطفل', live:'🔴 البثّ المباشر', meals:'🍽️ الوجبات' };
     window.an3Hdr = function(){
         var v = window._anView || 'list'; if(!on() || !VT[v]) return ''; css(); var y = thm(), lk = locked(), m = ''; try{ m = y ? window._thm3.masc(y, 'happy', 40) : ''; }catch(e){}
-        return '<div class="a3h" style="background:' + (lk ? 'linear-gradient(135deg,#7e57c2,#5e35b1)' : y ? 'linear-gradient(135deg,' + y.c1 + ',' + y.c2 + ')' : 'linear-gradient(135deg,#8e24aa,#5e35b1)') + ';color:#fff;padding:calc(10px + env(safe-area-inset-top,0px)) 16px 11px;border-bottom-left-radius:22px;border-bottom-right-radius:22px;display:flex;align-items:center;gap:11px;box-shadow:0 4px 14px rgba(0,0,0,.14);font-family:PrB,Cairo,sans-serif;">' + (PH ? '<img src="' + esc(PH) + '" alt="" style="width:46px;height:46px;border-radius:50%;object-fit:cover;border:2.5px solid #fff;flex:none;">' : '<div style="width:42px;flex:none;line-height:0;">' + m + '</div>') + '<div style="flex:1;min-width:0;"><b style="font-weight:800;font-size:19px;line-height:1.35;display:block;">' + VT[v] + '</b><span style="font-size:13px;opacity:.95;">' + esc(me().name || '') + ' • ' + esc(arr(me().classes).map(nick).join(' + ')) + '</span></div></div>';
+        return '<div class="a3h" style="background:' + (lk ? 'linear-gradient(135deg,#7e57c2,#5e35b1)' : y ? 'linear-gradient(135deg,' + y.c1 + ',' + y.c2 + ')' : 'linear-gradient(135deg,#8e24aa,#5e35b1)') + ';color:#fff;padding:calc(10px + env(safe-area-inset-top,0px)) 16px 11px;border-bottom-left-radius:22px;border-bottom-right-radius:22px;display:flex;align-items:center;gap:11px;box-shadow:0 4px 14px rgba(0,0,0,.14);font-family:PrB,Cairo,sans-serif;">' + (PH ? '<img src="' + esc(PH) + '" alt="" style="width:46px;height:46px;border-radius:50%;object-fit:cover;border:2.5px solid #fff;flex:none;">' : '<div style="width:42px;flex:none;line-height:0;">' + m + '</div>') + '<div style="flex:1;min-width:0;"><b style="font-weight:800;font-size:19px;line-height:1.35;display:block;">' + VT[v] + '</b><span style="font-size:13px;opacity:.95;">' + esc(me().name || '') + ' • ' + esc(arr(me().classes).map(nick).join(' + ')) + '</span><span class="paSync" onclick="paSyncOpen(event)"></span></div></div>';
     };
     function clsL(){ var t = thm(); return own().length > 1 ? own().map(nick).map(esc).join(' • ') : esc(nick(own()[0] || '')) + (t && t.txt ? ' • ' + esc(t.txt) : ''); }
     function row(ic, t, s, js, end){ return '<div class="rw" onclick="' + js + '"><em>' + ic + '</em><div><b>' + t + '</b>' + (s ? '<small>' + s + '</small>' : '') + '</div>' + (end || '<u>‹</u>') + '</div>'; }
@@ -80353,7 +80429,7 @@ function printAugustList() {
         h += wh('📅 برنامج الأسبوع', 'trWkRo()'); if(!force && h === DV.h && E('tdB')) return;
         var hd = E('tdH'), bd = E('tdB'), n0 = (function(){ try{ return _driverInfo && _driverInfo.name; }catch(e){ return ''; } })() || 'السوّاق';
         if(!hd || !box.contains(hd)){ box.innerHTML = ''; hd = document.createElement('div'); hd.id = 'tdH'; hd.className = 'tp'; hd.style.cssText = 'position:sticky;top:0;z-index:3;'; bd = document.createElement('div'); bd.id = 'tdB'; bd.className = 'tp'; box.appendChild(hd); box.appendChild(bd); }
-        var H = '<div class="hd" style="background:linear-gradient(120deg,#1565c0,#26327A);"><div><div style="flex:1;min-width:0;"><div style="font-size:20px;font-weight:800;line-height:1.3;">🚐 ' + esc(n0) + '</div><div style="font-size:14.5px;opacity:.93;">' + (dn(i) || 'الأحد') + ' ' + dOf(i).getDate() + ' ' + MN[dOf(i).getMonth()] + '</div></div><button onclick="firebase.auth().signOut()" style="width:auto;margin:0;background:rgba(255,255,255,.18);color:#fff;padding:7px 13px;font-size:14px;">خروج</button></div></div>'; if(hd._h !== H){ hd._h = H; hd.innerHTML = H; }
+        var H = '<div class="hd" style="background:linear-gradient(120deg,#1565c0,#26327A);"><div><div style="flex:1;min-width:0;"><div style="font-size:20px;font-weight:800;line-height:1.3;">🚐 ' + esc(n0) + '</div><div style="font-size:14.5px;opacity:.93;">' + (dn(i) || 'الأحد') + ' ' + dOf(i).getDate() + ' ' + MN[dOf(i).getMonth()] + '</div><span class="paSync" onclick="paSyncOpen(event)"></span></div><button onclick="firebase.auth().signOut()" style="width:auto;margin:0;background:rgba(255,255,255,.18);color:#fff;padding:7px 13px;font-size:14px;">خروج</button></div></div>'; if(hd._h !== H){ hd._h = H; hd.innerHTML = H; }
         DV.h = h; bd.innerHTML = '<div class="pw">' + h + '</div>';
         var sg = JSON.stringify(L.map(function(x){ return [x.s.id, x.l, x.add]; })); if(L.length && sg !== DV.s && DV.s0) beep(); DV.s = sg; DV.s0 = 1;
     }
