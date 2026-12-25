@@ -4490,10 +4490,10 @@ const db = firebase.database();
    ما يدخلش في طابور Firebase أبدا، يعني ما يتبعثش وحدو كي يرجع النت.
    الفريق: بلا أنترنت ما ينجّمش يحجز/يأكّد/يلغي. الخدمة الأخرى (حضور، تقارير…) تقعد كيف ما كانت. */
 window.__paHz = (function(){
-    var MSG = 'لا يمكن الحجز لعدم توفر ربط انترنيت في الوقت الحالي', LATE = 'فات آخر أجل للحجز', UNK = 'ما وصلناش تأكيد من السيرفر. كي يرجع الأنترنت، شوف قائمة الحجوزات قبل ما تعاود.';
-    var BK = /^GestionPetitAnge\/(mealOrders|satBookings|appointments|eventGuests|tah\/_trReq|tah\/_clm\/req|tah\/_bkW|parents\/[^\/]+\/sup)(\/|$)/;
+    var MSG = 'لا يمكن الحجز لعدم توفر ربط انترنيت في الوقت الحالي', LATE = 'فات آخر أجل للحجز', MED = 'ما فماش أنترنت: الدواء ما تبعثش للإدارة', UNK = 'ما وصلناش تأكيد من السيرفر. كي يرجع الأنترنت، شوف قائمة الحجوزات قبل ما تعاود.';
+    var BK = /^GestionPetitAnge\/(mealOrders|satBookings|appointments|medications|eventGuests|tah\/_trReq|tah\/_clm\/req|tah\/_bkW|parents\/[^\/]+\/sup)(\/|$)/;
     var ACT = /^GestionPetitAnge\/(mealOrders\/[^\/]+\/[^\/]+\/[^\/]+(\/status)?|satBookings\/[^\/]+\/[^\/]+(\/status)?|appointments\/[^\/]+(\/status)?|eventGuests\/[^\/]+\/[^\/]+(\/status)?|tah\/_trReq\/[^\/]+(\/st)?|tah\/_bkW\/.+)$/;
-    var NEWK = /^GestionPetitAnge\/(appointments|tah\/_trReq|tah\/_clm\/req\/[^\/]+|parents\/[^\/]+\/sup)\/[^\/]+$/;
+    var NEWK = /^GestionPetitAnge\/(appointments|medications\/[^\/]+|tah\/_trReq|tah\/_clm\/req\/[^\/]+|parents\/[^\/]+\/sup)\/[^\/]+$/;
     var down = true, downT = Date.now(), off0 = 0, tch = 0, FLY = {}, LAST = {};
     db.ref('.info/connected').on('value', function(s){ var c = s.val() !== false; if(!c && !down) downT = Date.now(); down = !c; });
     db.ref('.info/serverTimeOffset').on('value', function(s){ off0 = +s.val() || 0; });
@@ -4503,7 +4503,9 @@ window.__paHz = (function(){
     function human(){ return Date.now() - tch < 15000; }
     function par(){ return window._parentFamId != null && window._parentFamId !== ''; }
     function srvNow(){ return Date.now() + off0; }
-    function pathOf(r){ try{ return decodeURIComponent(String(r.toString()).replace(/^[a-z]+:\/\/[^\/]+\/?/i, '')).replace(/\/+$/, ''); }catch(e){ return ''; } }
+    function rawP(r){ try{ return decodeURIComponent(String(r.toString()).replace(/^[a-z]+:\/\/[^\/]+\/?/i, '')).replace(/\/+$/, ''); }catch(e){ return ''; } }
+    function norm(p){ return p.replace('GestionPetitAnge/tah/_tj/', 'GestionPetitAnge/'); }      /* 🧪 حساب التجربة: نفس القواعد */
+    function pathOf(r){ return norm(rawP(r)); }
     function err(m){ var e = new Error(m); e.paHz = 1; return e; }
     function show(m){
         if(!human()) return;
@@ -4514,7 +4516,7 @@ window.__paHz = (function(){
             o.style.cssText = 'position:fixed;inset:0;z-index:2147483646;background:rgba(26,54,93,.55);display:flex;align-items:center;justify-content:center;padding:22px;font-family:Cairo,sans-serif;direction:rtl;';
             o.innerHTML = '<div style="background:#fff;border-radius:22px;width:340px;max-width:100%;padding:24px 20px 18px;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.35);">'
                 + '<div style="font-size:44px;line-height:1;">' + (m === LATE ? '🔒' : '📡') + '</div><div style="font-weight:900;font-size:16.5px;color:#c62828;line-height:1.8;margin-top:12px;">' + m + '</div>'
-                + (m === MSG ? '<div style="font-size:13px;color:#666;line-height:1.8;margin-top:6px;">ما تسجّل حتى شي. كي يرجع الأنترنت، عاود من جديد.</div>' : '')
+                + (m === MSG || m === MED ? '<div style="font-size:13px;color:#666;line-height:1.8;margin-top:6px;">ما تسجّل حتى شي. كي يرجع الأنترنت، عاود من جديد.</div>' : '')
                 + '<button type="button" style="width:100%;margin-top:16px;background:#D31E75;color:#fff;border:none;border-radius:12px;padding:13px;font-weight:900;font-family:Cairo;font-size:15px;cursor:pointer;">فهمت</button></div>';
             o.onclick = function(e){ if(e.target === o || e.target.tagName === 'BUTTON') o.remove(); };
             document.body.appendChild(o);
@@ -4528,7 +4530,7 @@ window.__paHz = (function(){
         return 0;
     }
     function stamp(p, v){ if(!v || typeof v !== 'object' || v.status !== 'pending') return v; var d = dl(p); return d ? Object.assign({}, v, { dl:d }) : v; }
-    function sigOf(p, v){ var x = v; if(v && typeof v === 'object'){ x = Object.assign({}, v); ['ts', 'at', 'requestedAt'].forEach(function(k){ delete x[k]; }); } return p + '=' + JSON.stringify(x); }
+    function sigOf(p, v){ var x = v; if(v && typeof v === 'object'){ x = Object.assign({}, v); ['ts', 'at', 'requestedAt', 'createdAt'].forEach(function(k){ delete x[k]; }); } return p + '=' + JSON.stringify(x); }
     function rest(ref, how, val){
         var url = String(ref.toString()).replace(/\/+$/, ''); url += (/^[a-z]+:\/\/[^\/]+$/i.test(url) ? '/' : '') + '.json?print=silent&auth=';
         var ctl = typeof AbortController === 'function' ? new AbortController() : null, sent = false, tm;
@@ -4551,7 +4553,7 @@ window.__paHz = (function(){
     function send(ref, how, val, cb, sig, one){
         if(FLY[sig]) return FLY[sig];                                      /* ضغطة مكرّرة = طلب واحد */
         var pr = rest(ref, how, val).then(function(){ delete FLY[sig]; if(one) delete LAST[sig]; if(typeof cb === 'function') cb(null); },
-            function(e){ delete FLY[sig]; if(one && e.message !== UNK) delete LAST[sig]; if(e.paHz) show(e.message); if(typeof cb === 'function') try{ cb(e); }catch(x){} throw e; });
+            function(e){ delete FLY[sig]; if(one && e.message !== UNK) delete LAST[sig]; if(e.paHz && e.message === MSG && /\/medications\//.test(sig)) e.message = MED; if(e.paHz) show(e.message); if(typeof cb === 'function') try{ cb(e); }catch(x){} throw e; });
         return FLY[sig] = pr;
     }
     function staffWait(run, cb){
@@ -4562,16 +4564,16 @@ window.__paHz = (function(){
     Rp.set = function(v, cb){
         var self = this, a = arguments, p = pathOf(self); if(!BK.test(p)) return S0.apply(self, a);
         if(!par()) return human() && ACT.test(p) ? staffWait(function(){ return S0.apply(self, a); }, cb) : S0.apply(self, a);
-        if(off()) return no(MSG, cb);
+        if(off()) return no(/\/medications\//.test(p) ? MED : MSG, cb);
         v = v === undefined ? null : stamp(p, v); if(v && v.dl && srvNow() > v.dl) return no(LATE, cb);
         var one = v !== null && NEWK.test(p), sig = sigOf(one ? p.replace(/\/[^\/]+$/, '') : p, v), ref = self;
         /* نفس الطلب بعد جواب ضايع: نفس البلاصة، باش ما يتسجّلش زوز مرّات */
-        if(one){ var L = LAST[sig]; if(L && Date.now() - L.t < 600000) ref = db.ref(L.p); else LAST[sig] = { p:p, t:Date.now() }; }
+        if(one){ var L = LAST[sig]; if(L && Date.now() - L.t < 600000) ref = db.ref(L.p); else LAST[sig] = { p:rawP(self), t:Date.now() }; }
         return send(ref, 'PUT', v, cb, sig, one);
     };
     Rp.update = function(o, cb){
         var self = this, a = arguments, base = pathOf(self); if(!o || typeof o !== 'object') return U0.apply(self, a);
-        var F = Object.keys(o).map(function(k){ return [k, (base ? base + '/' : '') + String(k).replace(/^\/+|\/+$/g, '')]; });
+        var F = Object.keys(o).map(function(k){ return [k, norm((base ? base + '/' : '') + String(k).replace(/^\/+|\/+$/g, ''))]; });
         if(!F.some(function(x){ return BK.test(x[1]); })) return U0.apply(self, a);
         if(!par()) return human() && F.some(function(x){ return ACT.test(x[1]); }) ? staffWait(function(){ return U0.apply(self, a); }, cb) : U0.apply(self, a);
         if(off()) return no(MSG, cb);
@@ -4580,6 +4582,23 @@ window.__paHz = (function(){
         return send(self, 'PATCH', n, cb, sigOf(base, Object.keys(n).map(function(k){ return sigOf(k, n[k]); })), false);
     };
     if(T0) Rp.transaction = function(){ var p = pathOf(this); if(BK.test(p) && off() && human()) return no(MSG); return T0.apply(this, arguments); };
+    /* ══ 🔑 25/12: هالبيانات يلزمها حساب. كانت تتطلب وقت اللي الصفحة تتحمّل: كان الوليّ مازال ما دخلش، Firebase ترفضها و ما تتعاودش
+       → الحساب و الوجبات و الدواء ما يظهرو كان بـ«actualiser». توّا تستنّى الدخول، و كي يخرج و يدخل ترجع وحدها. ══ */
+    var NEED = /^GestionPetitAnge\/(mealMenu|mealOrders|medications|absences|appointments|photoOfDay|mealPrep(\/[^\/]+)?|monthlyNeeds|catPayments|mealProposals|catEvents|toolRequests|tvBoards|gallery|notifAck\/[^\/]+)$/;
+    var ON0 = Rp.on, OFF0 = Rp.off, WAIT = [], ever = false;
+    function signed(){ try{ return !!firebase.auth().currentUser; }catch(e){ return false; } }
+    Rp.on = function(ev, cb, er, ctx){
+        if(ev !== 'value' || typeof cb !== 'function' || !NEED.test(rawP(this))) return ON0.apply(this, arguments);
+        var x = { r:this, cb:cb, er:er, ctx:ctx }, f = typeof er === 'function' ? er : null, c = f ? ctx : (er || ctx);
+        if(!ever){ WAIT.push(x); return cb; }
+        return ON0.call(this, ev, cb, function(e){ if(!signed()){ if(!WAIT.some(function(w){ return w.cb === cb && w.r === x.r; })) WAIT.push(x); } else if(f) f.call(c || null, e); }, c);
+    };
+    Rp.off = function(ev, cb){ if(WAIT.length){ var p = rawP(this); WAIT = WAIT.filter(function(w){ return rawP(w.r) !== p || (cb && w.cb !== cb); }); } return OFF0.apply(this, arguments); };
+    function drain(){
+        if(!signed()) return; if(document.readyState === 'loading') return setTimeout(drain, 60);
+        ever = true; var L = WAIT; WAIT = []; L.forEach(function(x){ try{ x.r.on('value', x.cb, x.er, x.ctx); }catch(e){} });
+    }
+    firebase.auth().onAuthStateChanged(function(u){ if(u) setTimeout(drain, 0); });
     /* الأزرار: بلا أنترنت باهتين، و الضغطة تعطي السبب طول (قبل نافذة التأكيد) */
     var BTN = ['satSubmit(', 'hbGo(', 'apptAsk(', 'trFSend(', 'trStopAsk(', 'evGuestSend(', 'clmPR(', 'parentBookMeal(', 'supPGo(', 'bksWait(', 'satCancel(', 'apptCancel(', 'trCancel(', 'parentCancelMeal('];
     var SEL = BTN.map(function(b){ return '[onclick*="' + b + '"]'; }).join(',');
@@ -21737,30 +21756,57 @@ function adminLogout(){
         },function(){});
     }catch(e){}
 
+    /* الأيّام و الأوقات اللي الروضة محلولة فيهم (الإعدادات + الرزنامة). السبت لـ«قابل أنيستك» */
+    window._apSel=window._apSel||{ d:'', t:'', r:'' };
+    function apHours(d){
+        var h=((typeof settings!=='undefined'&&settings)||{}).hours||{}, a=parseInt(h.from||'07:00',10), to=String((window.earlyAt&&window.earlyAt(d))||h.to||'18:00').split(':'), z=(+to[0])*60+(+to[1]||0), o=[];
+        if(+String(h.from||'07:00').split(':')[1]>0) a++;
+        for(var x=a;x*60+30<=z;x++) o.push(String(x).padStart(2,'0')+':00');
+        return o;
+    }
+    function apOpen(d){
+        var w=new Date(d+'T12:00:00').getDay(); if(w===0||w===6) return false;
+        try{ if(window.calDay&&window.calDay(d).closed) return false; }catch(e){}
+        var H=((typeof settings!=='undefined'&&settings)||{}).holidays; if(H&&H.indexOf&&H.indexOf(d)!==-1) return false;
+        return true;
+    }
+    function apDays(){ var o=[], d=new Date(); for(var i=0;i<45&&o.length<10;i++){ d.setDate(d.getDate()+1); var x=isoD(d); if(apOpen(x)) o.push(x); } return o; }
+    window.apPick=function(k,v){ window._apSel[k]=window._apSel[k]===v&&k==='t'?'':v; if(k==='d'&&apHours(v).indexOf(window._apSel.t)===-1) window._apSel.t=''; var r=document.getElementById('apReason'); if(r) window._apSel.r=r.value; var b=document.getElementById('apForm'); if(b) b.innerHTML=apForm(); };
+    function apForm(){
+        var S=window._apSel, D=apDays(); if(D.indexOf(S.d)===-1) S.d='';
+        var N=['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+        var chip=function(on,js,h,w){ return '<button type="button" onclick="'+js+'" aria-pressed="'+(on?'true':'false')+'" style="'+(w||'')+'background:'+(on?'#D31E75':'#fff')+';color:'+(on?'#fff':'#5b3a4c')+';border:2px solid '+(on?'#D31E75':'#f1d9e5')+';border-radius:13px;padding:9px 4px;font-family:Cairo;font-weight:900;font-size:13.5px;line-height:1.5;cursor:pointer;min-height:46px;">'+h+'</button>'; };
+        var L=function(t){ return '<div style="font-weight:900;color:#a3175b;font-size:13.5px;margin:14px 0 7px;">'+t+'</div>'; };
+        var sm=null; try{ sm=window.smNext&&window.smNext(); }catch(e){}
+        return L('① اختار النهار')+'<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;">'+D.map(function(d){ var x=new Date(d+'T12:00:00'); return chip(S.d===d,"apPick('d','"+d+"')",N[x.getDay()]+'<br><span style="font-size:12.5px;font-weight:700;">'+x.getDate()+'/'+(x.getMonth()+1)+'</span>'); }).join('')+'</div>'
+            + (S.d?L('② الوقت <span style="font-weight:700;color:#8a7480;">(اختياري)</span>')+'<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;">'+apHours(S.d).map(function(t){ return chip(S.t===t,"apPick('t','"+t+"')",t); }).join('')+'</div>':'')
+            + (sm?'<button type="button" onclick="smOpen()" style="width:100%;margin-top:12px;background:#e0f2f1;color:#00695c;border:none;border-radius:13px;padding:11px;font-family:Cairo;font-weight:900;font-size:13px;line-height:1.7;cursor:pointer;">🤝 السبت '+(+sm.sat.slice(8))+'/'+(+sm.sat.slice(5,7))+': قابل الأنيسة '+esc(sm.n)+' بلا موعد</button>':'');
+    }
     window.apptAsk=function(){
         var kid=curKid(); if(!kid) return;
-        var d=((document.getElementById('apDate')||{}).value||'');
-        var t=((document.getElementById('apTime')||{}).value||'');
-        var r=((document.getElementById('apReason')||{}).value||'').trim();
-        if(!d) return pAlert('⚠️ تنبيه','اختار تاريخ مقترح','📅');
+        var S=window._apSel, d=S.d, t=S.t, r=((document.getElementById('apReason')||{}).value||'').trim();
+        if(!d) return pAlert('⚠️ تنبيه','اختار النهار','📅');
+        if(!apOpen(d)||d<=isoD(new Date())){ S.d=''; renderParentApp(); return pAlert('⚠️ تنبيه','الروضة مسكّرة في النهار هذا. اختار نهار آخر.','📅'); }
         if(!r) return pAlert('⚠️ تنبيه','اكتب سبب الموعد','📝');
+        var dup=Object.keys(window._appts||{}).some(function(id){ var x=window._appts[id]||{}; return String(x.childId)===String(kid.id)&&x.wantDate===d&&(x.status||'pending')==='pending'; });
+        if(dup) return pAlert('عندك طلب','بعثت طلب موعد لنفس النهار، و هو يستنّى جواب الإدارة.','⏳');
         var famId=(typeof famKeyOf==='function'?famKeyOf(kid):(kid.familyId||kid.id));
         db.ref('GestionPetitAnge/appointments').push({
             childId:kid.id, childName:kid.name||'', familyId:famId,
             cls:(kid.life&&kid.life.cls)||'', wantDate:d, wantTime:t, reason:r,
             by:(_parentInfo&&_parentInfo.name)||'', ts:Date.now(), status:'pending'
         }).then(function(){
-            ['apDate','apTime','apReason'].forEach(function(id){ var e=document.getElementById(id); if(e) e.value=''; });
+            window._apSel={ d:'', t:'', r:'' }; var e0=document.getElementById('apReason'); if(e0) e0.value='';
             try{ db.ref('GestionPetitAnge/adminNotifs').push({ type:'appt', title:'📅 طلب موعد', body:(kid.name||'')+' — '+r, ts:Date.now(), seen:false }); }catch(e){}
             pModal({ title:'تمّ الإرسال ✅', icon:'📅',
-                message:'📨 طلب الموعد وصل للإدارة.<br>📅 التاريخ المقترح: <b>'+fmt(d)+'</b>'+(t?('<br>🕐 '+esc(t)):'')+'<br><br>⚠️ <span style="color:#e65100;">ما فماش مواعيد وقت النشاط.</span><br>الإدارة تأكّدلك الموعد النهائي.',
+                message:'📨 طلب الموعد وصل للإدارة.<br>📅 التاريخ المقترح: <b>'+fmt(d)+'</b>'+(t?('<br>🕐 '+esc(t)):'')+'<br><br><span style="color:#e65100;">⏳ استنّى تأكيد الإدارة.</span><br>الإدارة تأكّدلك الموعد النهائي.',
                 buttons:[{ text:'تمام', bg:'#D31E75', color:'#fff' }] });
             renderParentApp();
         }).catch(function(e){ pAlert('خطأ',(e.message||e.code),'❌'); });
     };
     window.apptCancel=function(id){
         pConfirm('إلغاء الطلب','تحبّ تلغي طلب الموعد؟','🗑️','نعم','رجوع', function(){
-            db.ref('GestionPetitAnge/appointments/'+id).remove().catch(function(){});
+            db.ref('GestionPetitAnge/appointments/'+id).remove().then(function(){ pAlert('تمّ الإلغاء','طلب الموعد تشطب.','✅'); }).catch(function(e){ if(!e||!e.paHz) pAlert('ما تلغاش','الإدارة ينجّم تكون أكّدت الموعد. كلّمها 📞','⚠️'); });
         });
     };
     window.parentApptHTML=function(){
@@ -21784,16 +21830,12 @@ function adminLogout(){
                 + '</div></div>';
         }).join(''):'<div style="text-align:center;color:#bba9b3;padding:18px;font-size:13px;">ما فماش مواعيد</div>';
 
-        var min=isoD(new Date(Date.now()+86400000));
         return '<div style="background:#fff;border-radius:18px;padding:14px;margin:12px;box-shadow:0 3px 14px rgba(211,30,117,.08);">'
-            + '<div style="font-weight:900;color:#D31E75;margin-bottom:10px;">📅 طلب موعد جديد</div>'
-            + '<div style="background:#fff3e0;border-radius:10px;padding:9px;font-size:11.5px;color:#e65100;font-weight:900;margin-bottom:10px;">⚠️ ما فماش مواعيد وقت النشاط — الإدارة تختار الوقت المناسب.</div>'
-            + '<div style="display:flex;gap:8px;margin-bottom:9px;">'
-            + '<div style="flex:1;"><label style="font-size:11.5px;font-weight:900;color:#a3175b;display:block;margin-bottom:4px;">التاريخ المقترح *</label>'
-            + '<input type="date" id="apDate" min="'+min+'" style="width:100%;box-sizing:border-box;padding:9px;border:2px solid #eee;border-radius:9px;font-family:Cairo;font-size:12.5px;"></div>'
-            + '<div style="flex:1;"><label style="font-size:11.5px;font-weight:900;color:#a3175b;display:block;margin-bottom:4px;">الوقت (اختياري)</label>'
-            + '<input type="time" id="apTime" style="width:100%;box-sizing:border-box;padding:9px;border:2px solid #eee;border-radius:9px;font-family:Cairo;font-size:12.5px;"></div></div>'
-            + '<textarea id="apReason" placeholder="سبب الموعد *" style="width:100%;box-sizing:border-box;min-height:58px;padding:9px;border:2px solid #eee;border-radius:10px;font-family:Cairo;font-size:12.5px;margin-bottom:10px;"></textarea>'
+            + '<div style="font-weight:900;color:#D31E75;font-size:15px;">📅 طلب موعد جديد</div>'
+            + '<div style="font-size:12.5px;color:#8a5a2b;margin-top:3px;">الإدارة تأكّد الوقت و يوصلك إشعار.</div>'
+            + '<div id="apForm">'+apForm()+'</div>'
+            + '<div style="font-weight:900;color:#a3175b;font-size:13.5px;margin:14px 0 7px;">③ السبب</div>'
+            + '<textarea id="apReason" oninput="window._apSel.r=this.value" placeholder="اكتب سبب الموعد" style="width:100%;box-sizing:border-box;min-height:74px;padding:11px;border:2px solid #f1d9e5;border-radius:12px;font-family:Cairo;font-size:16px;margin-bottom:10px;">'+esc(window._apSel.r||'')+'</textarea>'
             + '<button onclick="apptAsk()" style="width:100%;background:linear-gradient(135deg,#D31E75,#a3175b);color:#fff;border:none;border-radius:12px;padding:13px;font-weight:900;font-family:Cairo;cursor:pointer;font-size:14px;">📨 اطلب الموعد</button>'
             + '</div>'
             + '<div style="font-weight:900;color:#D31E75;margin:0 12px 8px;">📋 مواعيدي</div>'
@@ -23145,7 +23187,7 @@ function adminLogout(){
     window._pMedSub=function(){
         var k=curKid(); if(!k) return 'سجلّ دواء';
         var n=medsOf(k.id).length;
-        return n?(n+' دواء نشيط'):'ما فماش دواء';
+        return n?(n+' دواء نشيط'):'سجّل دواء';
     };
     window._pApptSub=function(){
         var k=curKid(); if(!k) return 'احجز موعد';
@@ -23161,10 +23203,12 @@ function adminLogout(){
         var kid=curKid(); if(!kid) return '';
         var meds=medsOf(kid.id);
         var doses=window._doses||{};
-        if(!meds.length) return '<div style="background:#fff;border-radius:18px;padding:28px;margin:12px;text-align:center;color:#bba9b3;box-shadow:0 3px 14px rgba(211,30,117,.08);">'
+        var add='<div style="padding:0 12px;"><button type="button" onclick="medWarn()" style="width:100%;background:linear-gradient(135deg,#43a047,#2e7d32);color:#fff;border:none;border-radius:16px;padding:16px;font-weight:900;font-family:Cairo;font-size:16px;cursor:pointer;box-shadow:0 5px 16px rgba(46,125,50,.28);">➕ سجّل دواء لطفلك</button>'
+            + '<div style="text-align:center;font-size:12.5px;color:#66806a;margin-top:7px;">حضّر صورة الوصفة الطبية</div></div>';
+        if(!meds.length) return add+'<div style="background:#fff;border-radius:18px;padding:28px;margin:12px;text-align:center;color:#bba9b3;box-shadow:0 3px 14px rgba(211,30,117,.08);">'
             + '<div style="font-size:42px;">💊</div><div style="font-weight:900;margin-top:8px;font-size:14.5px;">ما فماش دواء نشيط</div>'
             + '<div style="font-size:12px;margin-top:5px;">كي تسجّل دواء لطفلك يبان هنا</div></div>';
-        return meds.map(function(r){
+        return add+meds.map(function(r){
             var got=(((doses||{})[kid.id]||{})[r._id]||{}).list||[];
             var need=(r.meds||[]).reduce(function(a,x){ return a+(parseInt(x.freq)||1); },0);
             var items=(r.meds||[]).map(function(x){
@@ -24842,7 +24886,7 @@ function adminLogout(){
                 /* نزيدو التويلة في الرئيسية */
                 if((!window._parentView||window._parentView==='home')){
                     var kid=curKid();
-                    if(kid && !satIncluded(kid) && !document.getElementById('satTile')){
+                    if(kid && !document.getElementById('satTile')){
                         var grids=app.querySelectorAll('div[style*="grid-template-columns:1fr 1fr"]');
                         var grid=null;
                         for(var g=0;g<grids.length;g++){ if((grids[g].textContent||'').indexOf('معلومات طفلي')!==-1){ grid=grids[g]; break; } }
@@ -24854,7 +24898,7 @@ function adminLogout(){
                             t.style.cssText='background:#fff;border-radius:18px;padding:16px 10px;text-align:center;cursor:pointer;box-shadow:0 3px 14px rgba(0,0,0,.07);';
                             t.innerHTML='<div style="font-size:30px;line-height:1;">🗓️</div>'
                                 + '<div style="font-weight:900;color:#6a1b9a;font-size:13px;margin-top:8px;">حضور السبت</div>'
-                                + '<div style="font-size:10px;color:#bba9b3;margin-top:3px;">'+(conf?(conf+' مؤكّد'):(pend?(pend+' في الانتظار'):satPrice().toFixed(0)+' د.ت/سبت'))+'</div>';
+                                + '<div style="font-size:10px;color:#bba9b3;margin-top:3px;">'+(satIncluded(kid)?'✅ مشترك':conf?(conf+' مؤكّد'):(pend?(pend+' في الانتظار'):satPrice().toFixed(0)+' د.ت/سبت'))+'</div>';
                             grid.appendChild(t);
                         }
                     }
@@ -47312,7 +47356,25 @@ function sendCampaignMsg(phone, name, type) {
     /* الخلاصات و المعاليم و الوجبات وصلو الكلّ؟ */
     window.parentFinReady = function(s){ try{ return !!(s && parentPay && Object.prototype.hasOwnProperty.call(parentPay, s.id) && window._exOK && window._moOK && (!window._exIds || window._exIds.indexOf(String(s.id)) !== -1)); }catch(e){ return false; } };
     var finReady = window.parentFinReady, finT0 = 0;
-    function waitTxt(){ finT0 = finT0 || Date.now(); return Date.now() - finT0 > 20000 ? '⚠️ ما وصلناش للحساب. ثبّت الأنترنت و عاود' : '⏳ نحضّرو في الحساب…'; }
+    /* الانتظار يتحسب من وقت الدخول (موش من أوّل مرّة في الجلسة)، و نعاودو وحدنا: بعد 10 ثواني، و من بعد كلّ 15 */
+    var finKey = '', finTry = 0;
+    function waitTxt(){ var k = String((_parentInfo || {}).familyId || '') + '|' + (window._parentFinSes || 0); if(k !== finKey){ finKey = k; finT0 = Date.now(); finTry = finT0; } return Date.now() - finT0 > 25000 ? '⚠️ الحساب مازال ما وصلش' : '⏳ نحضّرو في الحساب…'; }
+    function finAgain(){
+        var L = famChildren((_parentInfo || {}).familyId) || []; finTry = Date.now();
+        L.forEach(function(k){
+            if(Object.prototype.hasOwnProperty.call(parentPay, k.id)) return;
+            var o = _parentPayRefs[k.id]; if(o){ try{ o.ref.off('value', o.cb); }catch(e){} delete _parentPayRefs[k.id]; }
+        });
+        parentBindPayments(L);
+    }
+    window.finRetry = function(){ finT0 = Date.now(); finAgain(); renderParentApp(); };
+    function waitCard(){ var t = waitTxt(); return '<div style="text-align:center;font-weight:900;color:#6b5966;padding:18px 0;">' + t + '</div>' + (/⚠️/.test(t) ? '<button type="button" onclick="finRetry()" style="display:block;margin:0 auto 10px;background:#D31E75;color:#fff;border:none;border-radius:12px;padding:12px 26px;font-weight:900;font-family:Cairo;font-size:14.5px;cursor:pointer;">🔄 عاود</button>' : ''); }
+    setInterval(function(){ try{
+        if(!document.getElementById('parentApp')){ window._parentFinSes = (window._parentFinSes || 0) + (finKey ? 1 : 0); finKey = ''; return; }
+        var L = famChildren((_parentInfo || {}).familyId) || []; if(!L.length || L.every(finReady)) return;
+        waitTxt(); if(Date.now() - finTry > (finTry === finT0 ? 10000 : 15000) && !document.hidden) finAgain();
+        if(Date.now() - finT0 > 25000 && window._parentView === 'finance' && !document.querySelector('[onclick="finRetry()"]')) renderParentApp();
+    }catch(e){} }, 2000);
     /* 🎬 شاشة البداية تستنّى باش الصفحة تتحلّ مرّة وحدة كاملة (5 ثواني على الأكثر للحساب، 9 للباقي) */
     window.parentOpenOk = function(t){ try{ var sn = window.__paSnd && window.__paSnd.on; if(t > (sn ? 20000 : 9000)) return true; if(!_parentLoaded || !document.getElementById('parentClock')) return false; return t > (sn ? 18000 : 5000) || (famChildren((_parentInfo || {}).familyId) || []).every(finReady); }catch(e){ return true; } };
 
@@ -47426,7 +47488,7 @@ function sendCampaignMsg(phone, name, type) {
 
     /* المالية كاملة — تعوّض النسخة القديمة اللي كانت تحسب بالمعلوم الحالي */
     window.parentFinanceHTML = function(s){
-        if(!finReady(s)) return card('', '<div style="text-align:center;font-weight:900;color:#6b5966;padding:18px 0;">' + waitTxt() + '</div>');
+        if(!finReady(s)) return card('', waitCard());
         var x = summary(s);
         return nowCard(s, x) + debtCard(x) + familyCard(s) + monthsCard(s, x) + regCard(x) + histCard(s, x) + '<div id="rcpPar" data-c="' + esc(s.id) + '"></div>'
             + '<div style="text-align:center;font-size:11px;color:#bbb;margin:6px 12px 20px;">نفس الحساب اللي عند الإدارة • كل خلاص يتسجّل يبان هنا في نفس اللحظة</div>';
@@ -52087,7 +52149,7 @@ function boot(){
     function tjToast(){
         var t = E('tjToast');
         if(!t){ t = document.createElement('div'); t.id = 'tjToast'; t.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#6a1b9a;color:#fff;border-radius:14px;padding:11px 16px;font-family:Cairo,sans-serif;font-size:13px;font-weight:900;z-index:2147483600;box-shadow:0 6px 20px rgba(0,0,0,.3);direction:rtl;max-width:90vw;text-align:center;'; document.body.appendChild(t); }
-        t.textContent = '🧪 حساب تجربة: هالحاجة ما تتسجّلش (المالية و الماكلة و النقل محميّين)';
+        t.textContent = '🧪 حساب تجربة: هالحاجة ما تتسجّلش';
         t.style.display = ''; clearTimeout(toastT); toastT = setTimeout(function(){ t.style.display = 'none'; }, 3500);
     }
     function denied(ref, obj){
@@ -52098,13 +52160,38 @@ function boot(){
         return true;
     }
     function fakeThen(){ var pr = Promise.resolve(); return { key:'tj_' + Date.now(), then:function(a, b){ return pr.then(a, b); }, catch:function(b){ return pr.catch(b); } }; }
+    /* 🧪 25/12: طلبات حساب التجربة (حجز، موعد، دواء، غياب…) تمشي لـ tah/_tj/{نفس المسار} — الإدارة تشوفهم بعلامة 🧪،
+       و ما يدخلو لا في المالية لا المطبخ لا الحضور. tah/_tj/log = القائمة. */
+    var TJP = P + 'tah/_tj/', tchT = 0, tjAt = 0;
+    ['pointerdown','touchend','click'].forEach(function(e){ document.addEventListener(e, function(){ tchT = Date.now(); }, true); });
+    function relOf(r){ return refPath(r).replace(/^[a-z]+:\/\/[^\/]+\/?/i, '').replace(/^\/+|\/+$/g, '').replace(/^GestionPetitAnge\/?/, ''); }
+    function isReq(rel, v){ return window._tjPath(rel) || !!(v && typeof v === 'object' && /^(pending|wait|res)$/.test(String(v.status || v.st || '')) && !TOK.test(rel.split('/')[0])); }
+    function tjLog(op, rel, v){
+        var x = v && typeof v === 'object' ? Object.assign({}, v) : v; if(x && typeof x === 'object') ['photo','img','image'].forEach(function(k){ if(typeof x[k] === 'string' && x[k].length > 400) x[k] = '📷'; });
+        try{ db.ref(TJP + 'log').push({ at:Date.now(), op:op, p:rel, v:x == null ? null : JSON.stringify(x).slice(0, 1200) }).catch(function(){}); }catch(e){}
+    }
+    /* undefined = موش طلب (يتبع الطريق القديم) */
+    function tjSend(ref, n, args, f0){
+        var base = relOf(ref), v = args[0]; if(base.indexOf('tah/_tj') === 0) return { go:f0.apply(ref, args) };
+        if(n === 'update'){
+            var m = {}, hit = [], rest = false; Object.keys(v || {}).forEach(function(k){ var rel = ((base ? base + '/' : '') + String(k).replace(/^\/+|\/+$/g, '')).replace(/^GestionPetitAnge\/?/, ''); if(isReq(rel, v[k])){ m[TJP + rel] = v[k]; hit.push([rel, v[k]]); } else rest = true; });
+            if(!hit.length) return null;
+            return { go:Promise.resolve(f0.call(db.ref(), m)).then(function(){ hit.forEach(function(h){ tjLog(h[1] === null ? 'del' : 'set', h[0], h[1]); }); }) };
+        }
+        if(!isReq(base, n === 'set' || n === 'push' ? v : null)) return null;
+        var r2 = db.ref(TJP + base);
+        if(n === 'push'){ var k = r2.push(); var pr = Promise.resolve(v === undefined ? null : k.set(v)); pr = pr.then(function(){ if(v !== undefined) tjLog('set', base + '/' + k.key, v); return k; }); return { go:{ key:k.key, set:function(x){ return k.set(x); }, then:function(a, b){ return pr.then(a, b); }, catch:function(b){ return pr.catch(b); } } }; }
+        var g = f0.apply(r2, args); if(n === 'set' || n === 'remove') g = Promise.resolve(g).then(function(){ tjLog(n === 'remove' || v == null ? 'del' : 'set', base, n === 'remove' ? null : v); });
+        return { go:g };
+    }
     function hookWrite(){
         var O = ownerOf(db.ref(P + 'x'), 'set'); if(!O || O.set._tj) return;
         ['set','update','push','remove','transaction','setWithPriority'].forEach(function(n){
             var O2 = ownerOf(db.ref(P + 'x'), n); if(!O2 || typeof O2[n] !== 'function' || O2[n]._tj) return;
             var f0 = O2[n];
             O2[n] = function(v){
-                if(denied(this, n === 'update' ? v : null)){ tjToast(); if(n === 'push') return fakeThen(); if(n === 'transaction') return Promise.resolve({ committed:false }); return Promise.resolve(); }
+                if(keepTest()){ var tj = tjSend(this, n, arguments, f0); if(tj){ tjAt = Date.now(); return tj.go; } }
+                if(denied(this, n === 'update' ? v : null)){ if(Date.now() - tchT < 4000 && Date.now() - tjAt > 6000 && !/^adminNotifs/.test(relOf(this))) tjToast(); if(n === 'push') return fakeThen(); if(n === 'transaction') return Promise.resolve({ committed:false }); return Promise.resolve(); }
                 return f0.apply(this, arguments);
             };
             O2[n]._tj = 1;
@@ -52112,6 +52199,67 @@ function boot(){
     }
     try{ hookRead(); }catch(e){}
     try{ hookWrite(); }catch(e){}
+
+    /* 🧪 الإدارة: طلبات حساب التجربة */
+    var TJ = {}, tjRef = null, tjN = -1;
+    function tjGet(rel){ return rel.split('/').reduce(function(o, k){ return o == null ? null : o[k]; }, TJ); }
+    function tjKind(rel){
+        var a = rel.split('/');
+        if(a[0] === 'mealOrders') return ['🍽️', 'حجز وجبة', a[1], a.length === 4];
+        if(a[0] === 'satBookings') return ['🗓️', 'حجز سبت', a[1], a.length === 3];
+        if(a[0] === 'appointments') return ['📅', 'طلب موعد', '', a.length === 2];
+        if(a[0] === 'medications') return ['💊', 'دواء', '', false];
+        if(a[0] === 'absences' || a[1] === '_absH') return ['🤒', 'غياب', a[0] === 'absences' ? '' : a[2], false];
+        if(a[0] === 'eventGuests') return ['🎉', 'ضيوف حفلة', '', false];
+        if(a[1] === '_trReq') return ['🚌', 'طلب نقل', '', false];
+        if(a[1] === '_clm') return ['🎪', 'طلب نادي', '', false];
+        if(a[1] === '_bkW') return ['⏳', 'قائمة الانتظار', '', false];
+        if(a[0] === 'parents') return ['👕', 'مستلزمات', '', false];
+        return ['📨', 'طلب', '', false];
+    }
+    /* آخر حالة لكلّ مسار (الجديد الأوّل) */
+    function tjList(){
+        var L = TJ.log || {}, by = {};
+        Object.keys(L).forEach(function(k){ var x = L[k]; if(x && x.p && !/\/(status|setDate|setTime)$/.test(x.p) && (!by[x.p] || by[x.p].at < x.at)) by[x.p] = x; });
+        return Object.keys(by).map(function(p){ return by[p]; }).sort(function(a, b){ return b.at - a.at; });
+    }
+    function tjSum(x){
+        var v = null; try{ v = JSON.parse(x.v); }catch(e){} if(!v || typeof v !== 'object') return '';
+        var o = [], M = { breakfast:'🥐 الفطور', morning:'🍎 لمجة صباحية', evening:'🌙 لمجة مسائية' }, a = x.p.split('/');
+        if(a[0] === 'mealOrders') o.push(M[v.meal || a[3]] || ''); if(v.wantDate) o.push('📅 ' + v.wantDate + (v.wantTime ? ' • ' + v.wantTime : '')); if(v.reason) o.push(v.reason);
+        if(v.meds) o.push(v.meds.map(function(m){ return m.name + ' (' + m.qty + '، ' + m.freq + '×/يوم، ' + m.days + ' أيّام)'; }).join('، '));
+        if(v.price) o.push(v.price + ' د.ت'); if(v.item || v.name) o.push(v.item || v.name); if(v.kind) o.push(v.kind); if(v.note) o.push(v.note);
+        return o.filter(Boolean).join(' • ');
+    }
+    window.tjPend = function(){ return tjList().filter(function(x){ if(x.op === 'del') return false; var r = tjGet(x.p); return r && !/confirmed|approved|rejected/.test(String(r.status || r.st || '')) && x.at > (+(TJ.seen || 0)); }); };
+    function tjBind(){
+        if(!window._isAdmin || tjRef) return;
+        try{ tjRef = db.ref(P + 'tah/_tj'); tjRef.on('value', function(s){
+            TJ = s.val() || {}; var n = window.tjPend().length;
+            if(tjN !== -1 && n > tjN && typeof adminToast === 'function'){ var t = tjList()[0]; adminToast('🧪 طلب من حساب التجربة' + (t ? ' — <b>' + tjKind(t.p)[1] + '</b>' : '')); }
+            tjN = n; if(E('tjModal')) window.tjOpen(); try{ if(typeof renderNotifBell === 'function') renderNotifBell(); }catch(e){}
+        }, function(){ tjRef = null; }); }catch(e){}
+    }
+    setInterval(tjBind, 4000);
+    window.tjOpen = function(){
+        tjBind(); var o = E('tjModal'), L = tjList(); if(!o){ o = document.createElement('div'); o.id = 'tjModal'; o.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.58);z-index:2147483500;display:flex;align-items:center;justify-content:center;font-family:Cairo,sans-serif;direction:rtl;padding:10px;'; o.onclick = function(e){ if(e.target === o) o.remove(); }; document.body.appendChild(o); }
+        var SL = { pending:['⏳ يستنّى', '#e65100'], confirmed:['✅ مؤكّد', '#2e7d32'], approved:['✅ مؤكّد', '#2e7d32'], rejected:['❌ مرفوض', '#c62828'] };
+        o.innerHTML = '<div style="background:#fff;border-radius:20px;width:480px;max-width:100%;max-height:90vh;overflow:auto;"><div style="background:linear-gradient(135deg,#8e24aa,#6a1b9a);color:#fff;padding:13px 16px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:2;"><b style="font-size:16px;">🧪 طلبات حساب التجربة</b><span onclick="document.getElementById(\'tjModal\').remove()" style="cursor:pointer;font-size:26px;line-height:1;">×</span></div>'
+            + '<div style="padding:12px 14px 16px;"><div style="background:#f3e5f5;color:#4a148c;border-radius:12px;padding:9px 12px;font-size:12.5px;line-height:1.8;margin-bottom:10px;">للتجربة برك: ما يدخلوش في المالية و لا المطبخ و لا الحضور.</div>'
+            + (L.length ? L.slice(0, 60).map(function(x){
+                var k = tjKind(x.p), r = tjGet(x.p), st = x.op === 'del' || !r ? ['🗑️ تلغى', '#78909c'] : (SL[r.status || r.st || 'pending'] || SL.pending), pend = x.op !== 'del' && r && k[3] && (r.status || 'pending') === 'pending';
+                return '<div style="border:1.5px solid #e1bee7;border-radius:14px;padding:11px 12px;margin-bottom:9px;"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;"><b style="color:#4a148c;font-size:14.5px;">' + k[0] + ' ' + k[1] + (k[2] ? ' • ' + esc(k[2]) : '') + '</b><span style="color:' + st[1] + ';font-weight:900;font-size:12px;white-space:nowrap;">' + st[0] + '</span></div>'
+                    + '<div style="font-size:13px;color:#444;line-height:1.8;margin-top:3px;">' + esc(tjSum(x)) + '</div><div style="font-size:11.5px;color:#999;">' + new Date(x.at).toLocaleString('ar-TN', { day:'numeric', month:'numeric', hour:'2-digit', minute:'2-digit' }) + '</div>'
+                    + (pend ? '<div style="display:flex;gap:7px;margin-top:8px;">' + btn('✅ قبول', "tjSet('" + esc(x.p) + "',1)", '#2e7d32') + btn('❌ رفض', "tjSet('" + esc(x.p) + "',0)", '#c62828') + '</div>' : '') + '</div>';
+            }).join('') + btn('🗑️ امسح طلبات التجربة', 'tjClear()', '#78909c') : '<div style="text-align:center;color:#999;padding:24px 0;">ما فماش طلبات</div>') + '</div></div>';
+        if(L.length && !(+(TJ.seen || 0) >= L[0].at)) db.ref(P + 'tah/_tj/seen').set(L[0].at).catch(function(){});
+    };
+    window.tjSet = function(rel, ok){
+        var r = tjGet(rel) || {}, ap = rel.indexOf('appointments/') === 0, u = { status:ok ? (ap ? 'approved' : 'confirmed') : 'rejected', decidedAt:Date.now() };
+        if(ap && ok){ u.setDate = r.wantDate || ''; u.setTime = r.wantTime || ''; }
+        db.ref(P + 'tah/_tj/' + rel).update(u).catch(function(e){ alert('ما تسجّلش: ' + ((e && (e.code || e.message)) || '')); });
+    };
+    window.tjClear = function(){ if(!confirm('تمسح طلبات حساب التجربة الكلّ؟ (الطلبات الحقيقية ما يتمسّوش)')) return; db.ref(P + 'tah/_tj').remove().then(function(){ var m = E('tjModal'); if(m) m.remove(); }).catch(function(e){ alert('ما تمسحش: ' + ((e && e.code) || '')); }); };
 
     /* 🧪 تبويب «تجربة» في نافذة البثّ (الإدارة) */
     var TK = null, tkRef = null;
@@ -52125,7 +52273,7 @@ function boot(){
         var TP = tParents(), h = '<div style="background:#f3e5f5;border-radius:12px;padding:10px 12px;font-size:12.5px;color:#4a148c;line-height:1.9;margin-bottom:12px;">'
             + '🧪 <b>حساب التجربة</b>: طفل اسمو «' + TNAME + '» و وليّ تجربة. تدخل بيه من تليفون آخر و تشوف كيف يشوف الوليّ.<br>'
             + '✅ ما يدخلش في: المالية، النقل، الماكلة، الحضور، الأنيسات، التلفاز، السائق، الطبّاخ.<br>'
-            + '✅ وليّ التجربة ما يقدرش يحجز ماكلة و لا يسجّل غياب و لا دواء (يطلعلو تنبيه).<br>'
+            + '✅ كي وليّ التجربة يحجز ولّا يطلب موعد ولّا يسجّل دواء: يوصلك هوني بعلامة 🧪 برك، ما يمشيش للمطبخ و لا للحساب. <button type="button" onclick="tjOpen()" style="background:#6a1b9a;color:#fff;border:none;border-radius:9px;padding:5px 11px;font-weight:900;font-family:Cairo;font-size:12px;cursor:pointer;">🧪 شوف الطلبات</button><br>'
             + '🔴 البثّ: اختار «🧪 تجربة» في «شكون يتفرّج» → الإدارة و حساب التجربة برك يشوفوه و يجيهم الإشعار.</div>';
         if(!TK){
             return h + btn('➕ اعمل حساب التجربة', 'lvTestMake()', '#6a1b9a');
@@ -52177,7 +52325,7 @@ function boot(){
     window.lvTestDel = function(){
         if(!confirm('تمسح حساب التجربة (الطفل و الوليّ و إشعاراتو)؟')) return;
         var TP = tParents(), u = {};
-        u[P + 'students/' + TKEY] = null; u[P + 'parentNotifs/' + TFAM] = null;
+        u[P + 'students/' + TKEY] = null; u[P + 'parentNotifs/' + TFAM] = null; u[P + 'tah/_tj'] = null;
         u[P + 'famChat/' + TFAM] = null; u[P + 'famChat/' + TFAM + '_pay'] = null; u[P + 'famChatMeta/' + TFAM] = null; u[P + 'famChatMetaPay/' + TFAM + '_pay'] = null;
         TP.forEach(function(p){ if(p.uid) u[P + 'parents/' + p.uid] = null; });
         /* نمسحو حساب الدخول زادة (كيما تبديل كلمة السرّ: ندخلو بيه في تطبيقة ثانية و نفسخوه) */
@@ -61113,6 +61261,8 @@ function boot(){
         var k = 'smPop_' + m.sat + '_' + s.id; if(snz(k)) return;
         snz(k, '1'); window.smOpen();
     }
+    /* أوّل سبت تنجّم تقابل فيه الأنيسة (لصفحة الموعد) */
+    window.smNext = function(){ var s = pKid(), m = SM().on ? pMeetFor(s) : null; return m && m.sat ? { sat:m.sat, n:m.n } : null; };
     window.smOpen = function(){
         var s = pKid(), m = pMeetFor(s); if(!s || !m) return;
         var rp = myReply(m.sat, s.id), lv = live(m.sat);
@@ -74086,7 +74236,8 @@ function boot(){
         var acc = parCard(s, false).html;
         if(hasSat(s)) return '<div style="background:#e8f5e9;border-radius:18px;padding:24px;margin:12px;text-align:center;color:#2e7d32;font-weight:900;box-shadow:0 3px 14px rgba(0,0,0,.06);">'
             + '<div style="font-size:38px;">✅</div><div style="margin-top:8px;font-size:14.5px;">طفلك مشترك في السبت</div>'
-            + '<div style="font-size:12px;font-weight:normal;margin-top:5px;color:#558b2f;">ما تحتاجش تحجز و ما تخلّصش زايد</div></div>' + acc;
+            + '<div style="font-size:13px;font-weight:normal;margin-top:5px;color:#558b2f;">ما تحتاجش تحجز و ما تخلّصش زايد</div>'
+            + '<div style="background:#fff;border-radius:12px;padding:10px 12px;margin-top:12px;font-size:13.5px;line-height:1.9;color:#33691e;">' + (ahead()[0] ? '📅 السبت الجاي: <b>' + dS(ahead()[0]) + '</b><br>' : '') + '🕐 من <b>' + esc(S().satFrom || '07:00') + '</b> إلى <b>' + esc(S().satTo || '14:00') + '</b><br>🎒 ما فماش وجبات، جيب معاه أكلو</div></div>' + acc;
         var sats = ahead(), pick = window._satPick || {};
         var picked = Object.keys(pick).filter(function(k){ return pick[k] && sats.indexOf(k) !== -1 && isOpen(k); });
         var mode = window._satPayMode === 'day' || !window._satPayMode ? 'day' : 'monthly';
@@ -75975,6 +76126,12 @@ function printAugustList() {
     var DAY  = ['attendance', 'medDoses', 'transportLog', 'dailyReports', 'mealOrders', 'satBookings'];   /* العقدة/{النهار}/{الطفل} */
     var ALLD = { mealOrders:1, satBookings:1 };                                     /* نحتاجو الأيّام الكلّ (الحساب): نهار بنهار، متاع صغارو برك */
     var QRY  = ['students', 'appointments'];                                        /* طلب بـ familyId */
+    /* 🧪 حساب التجربة يقرا و يكتب طلباتو في tah/_tj/{نفس المسار} */
+    var TJM = /^(mealOrders|satBookings|appointments|medications|absences|eventGuests|payments|parents\/[^\/]+\/sup|tah\/_trReq|tah\/_clm\/req|tah\/_bkW|tah\/_absH)(\/|$)/;
+    window._tjPath = function(rel){ return TJM.test(rel); };
+    function root(base){ return fam() === 'TEST' && TJM.test(base) ? P + 'tah/_tj/' : P; }
+    /* المسارات العادية (موش المقسّمة بالطفل): نفس التحويلة */
+    function mirror(r){ if(fam() !== 'TEST' || window._isAdmin || !r || typeof r.set !== 'function') return null; var p = pathOf(r); if(p.indexOf(P) !== 0) return null; var rel = p.slice(P.length); return TJM.test(rel) && rel.indexOf('tah/_tj') !== 0 ? db.ref(P + 'tah/_tj/' + rel) : null; }
     var NONE = ['workShifts', 'toolRequests'];                                      /* متاع الفريق: الوليّ ما يحتاجهمش */
 
     function pad(n){ return (n < 10 ? '0' : '') + n; }
@@ -76049,7 +76206,7 @@ function printAugustList() {
         var L = [], live = addD(t, -BACK);
         for(var d = a; d <= z; d = addD(d, 1)){
             var w = new Date(d + 'T12:00:00').getDay(); if(w === 0 || (base === 'satBookings' && w !== 6)) continue;
-            K.forEach(function(s){ L.push({ d:d, id:String(s.id), path:P + base + '/' + d + '/' + s.id, live:d >= live }); });
+            K.forEach(function(s){ L.push({ d:d, id:String(s.id), path:root(base) + base + '/' + d + '/' + s.id, live:d >= live }); });
         }
         return L;
     }
@@ -76087,8 +76244,8 @@ function printAugustList() {
     /* ══ الربط المركّب ══ */
     var REG = [], RAW = {};
     function childPaths(k){
-        if(k.t === 'tree') { var t = today(); return kids().map(function(id){ return { id:id, path:P + k.base + '/' + t + '/' + id }; }); }
-        return kids().map(function(id){ return { id:id, path:P + k.base + '/' + id }; });
+        if(k.t === 'tree') { var t = today(); return kids().map(function(id){ return { id:id, path:root(k.base) + k.base + '/' + t + '/' + id }; }); }
+        return kids().map(function(id){ return { id:id, path:root(k.base) + k.base + '/' + id }; });
     }
     function fire(g){
         var v = g.data, out = v; if(g.k.base === 'extras') window._exIds = Object.keys(v);      /* وصلت معاليم أيّ طفل؟ (الحساب يستنّاهم) */
@@ -76110,7 +76267,7 @@ function printAugustList() {
         if(!want.length) fire(g);
     }
     function detach(g){ clearTimeout(g.tm); Object.keys(g.subs).forEach(function(p){ try{ RAW.off.call(db.ref(p), 'value', g.subs[p]); }catch(e){} }); g.subs = {}; g.dead = true; }
-    function qref(k){ return db.ref(P + k.base).orderByChild('familyId').equalTo(fam()); }
+    function qref(k){ return db.ref(root(k.base) + k.base).orderByChild('familyId').equalTo(fam()); }
 
     function hook(){
         var D0 = null; try{ D0 = (typeof db !== 'undefined') ? db : null; }catch(e){}
@@ -76122,7 +76279,7 @@ function printAugustList() {
 
         Rp.on = function(ev, cb, err, ctx){
             var k = (ev === 'value' && typeof cb === 'function') ? kindOf(this) : null;
-            if(!k || window._isAdmin) return RAW.on.apply(this, arguments);
+            if(!k || window._isAdmin) return RAW.on.apply((!k && mirror(this)) || this, arguments);
             var self = this, args = arguments, c = (err && typeof err === 'object') ? err : ctx;
             var g = { k:k, path:pathOf(this), cb:cb, err:(typeof err === 'function' ? err : null), ctx:c, subs:{}, data:{}, sig:null, dead:false, q:null };
             ready().then(function(){
@@ -76141,11 +76298,12 @@ function printAugustList() {
                 if(g.q){ try{ g.q.off('value', g.cb); }catch(e){} g.dead = true; } else detach(g);
             });
             REG = REG.filter(function(g){ return !g.dead; });
+            var mr = mirror(this); if(mr) try{ RAW.off.apply(mr, arguments); }catch(e){}
             return RAW.off.apply(this, arguments);
         };
         Rp.once = function(ev, cb, err){
             var k = (ev === 'value') ? kindOf(this) : null;
-            if(!k || window._isAdmin) return RAW.once.apply(this, arguments);
+            if(!k || window._isAdmin) return RAW.once.apply((!k && mirror(this)) || this, arguments);
             var self = this, args = arguments;
             var give = function(s){ if(typeof cb === 'function'){ try{ cb(s); }catch(e){} } return s; };
             return ready().then(function(){
@@ -76168,7 +76326,16 @@ function printAugustList() {
     /* الأطفال يوصلو بعد الربط، ولّا يتبدّل النهار: نعاودو نربطو الصغار */
     setInterval(function(){
         try{ hook(); }catch(e){}
-        REG.forEach(function(g){ if(!g.dead && !g.q) try{ attach(g); }catch(e){} });
+        var out = !fam();
+        REG.forEach(function(g){
+            if(g.dead) return;
+            if(out){      /* خرج: Firebase تقصّ الروابط متاعو. نفرّغوهم باش يرجعو كي يدخل */
+                if(g.q){ try{ g.q.off('value', g.cb); }catch(e){} g.q = null; g.w = 1; }
+                else if(g.k.t !== 'qry' && g.k.t !== 'days' && g.sig){ Object.keys(g.subs).forEach(function(p){ try{ RAW.off.call(db.ref(p), 'value', g.subs[p]); }catch(e){} }); g.subs = {}; g.data = {}; g.sig = null; }
+                return;
+            }
+            try{ if(g.w){ g.w = 0; g.q = qref(g.k); g.q.on('value', g.cb, g.err || function(){}, g.ctx); } else if(!g.q) attach(g); }catch(e){}
+        });
         if(!fam()) Object.keys(HUB).forEach(function(b){ var h = HUB[b]; if(h.fam){ hubStop(h); h.fam = ''; } });   /* خرج من الحساب */
     }, 1500);
 })();
@@ -82610,6 +82777,7 @@ function printAugustList() {
             });
         }
         pend(window._appts, 'appt', 'طلب موعد', function(r){ return esc(r.childName) + ' — ' + esc(r.reason || ''); }, 'openApptAdmin');
+        try{ var TJL = window.tjPend ? window.tjPend() : []; if(TJL.length) add({ k:'tj_' + (TJL[0].at || 0), ty:'g:other', g:tyOf('appt')[2], icon:'🧪', who:'حساب التجربة', title:'حساب التجربة', body:TJL.length + (TJL.length === 1 ? ' طلب جديد' : ' طلبات جدد') + ' (للتجربة برك)', ts:TJL[0].at || 0, open:'tjOpen()' }); }catch(e){}
         pend(window._tools, 'tool', 'طلب أدوات', function(r){ return esc(r.by || '') + ' — ' + esc(r.item || '') + ' × ' + esc(r.qty || '1'); }, 'openToolsAdmin');
         pend(window._photoDay, 'pod', 'صورة اليوم تستنّى موافقتك', function(r){ return 'الأنيسة ' + esc(r.by || ''); }, 'openPodAdmin', function(r){ return r.date === t; });
 
@@ -83310,7 +83478,7 @@ function printAugustList() {
         var t = ev.target && ev.target.closest ? ev.target.closest('.ptDim') : null;
         if(!t || !E('parentApp') || !E('parentApp').contains(t)) return;
         ev.preventDefault(); ev.stopPropagation(); if(ev.stopImmediatePropagation) ev.stopImmediatePropagation();
-        var k = t.getAttribute('data-ptk') || keyOf(t), D = (t.getAttribute('data-ptg') ? GH[k] : DIM[k]) || GH[k] || DIM[k], ic = icOf(t) || '🌸', lb = labOf(t);
+        var k = t.getAttribute('data-ptk') || keyOf(t), D = (t.getAttribute('data-ptg') ? GH[k] : DIM[k]) || GH[k] || DIM[k], ic = icOf(t) || '🌸', lb = labOf(t); if(/^[\x00-\x7F]*$/.test(ic)) ic = (DEF.par.filter(function(d){ return d[0] === k; })[0] || [])[1] || '🌸';      /* التويلة فيها تصويرة موش رمز */
         var old = E('ptPop'); if(old) old.remove();
         var m = document.createElement('div'); m.id = 'ptPop';
         m.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:2147483300;display:flex;align-items:center;justify-content:center;padding:18px;font-family:Cairo,sans-serif;direction:rtl;';
@@ -93530,6 +93698,7 @@ function printAugustList() {
         var app = E('parentApp'), el = E('payFinB');
         if(!app || window._parentView !== 'finance'){ if(el) el.remove(); return; }
         if(el && app.contains(el)) return;
+        if(app.querySelector('[onclick*="parentGo(\'finance\')"]')) return;      /* مازالت الرئيسية هي المرسومة */
         var first2 = app.querySelector('div[style*="border-radius:18px"]'); if(!first2 || !first2.parentNode) return;
         el = document.createElement('div'); el.id = 'payFinB'; el.style.cssText = 'margin:12px 12px 0;';
         el.innerHTML = B('💳 كيفاش نخلّص', 'payHow()', 'linear-gradient(135deg,#2e7d32,#1b5e20)', '#fff', 'width:100%;padding:13px;font-size:14.5px;');
