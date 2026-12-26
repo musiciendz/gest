@@ -42,3 +42,12 @@ f:staffPass
 f:syncBlocks
 f:syncFaces
 f:syncUsers
+f:bookHTML
+f:decoBtns
+f:decoGrid
+f:morningNudge
+f:noteHTML
+f:renderMealOrders
+w:_pBookLock
+w:pConfirm
+w:parBD
