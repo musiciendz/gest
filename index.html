@@ -44002,13 +44002,14 @@ function sendCampaignMsg(phone, name, type) {
             return el.nodeType === 1 && (el.textContent || '').trim().length > 10;
         });
     }
+    function vis(el, on){ el._shide = !on; var w = el._shide || el._ohide ? 'none' : ''; if(el.style.display !== w) el.style.display = w; }
     function apply(){
         var inp = document.getElementById('finSearch');
         if(!inp) return;
         var q = (inp.value || '').trim();
         var all = cards(), shown = 0;
         if(!q){
-            all.forEach(function(el){ el.style.display = ''; shown++; });
+            all.forEach(function(el){ vis(el, true); shown++; });
         } else {
             var ok = matchKid(q), qq = norm(q), digits = q.replace(/\D/g, '');
             all.forEach(function(el){
@@ -44017,12 +44018,12 @@ function sendCampaignMsg(phone, name, type) {
                 if(!hit){
                     hit = Object.keys(ok).some(function(nm){ return nm && txt.indexOf(nm) !== -1; });
                 }
-                el.style.display = hit ? '' : 'none';
+                vis(el, hit);
                 if(hit) shown++;
             });
         }
-        var lab = document.getElementById('finSearchCount');
-        if(lab) lab.textContent = shown + ' من ' + all.length;
+        var lab = document.getElementById('finSearchCount'), lt = shown + ' من ' + all.length;
+        if(lab && lab.textContent !== lt) lab.textContent = lt;
         var none = document.getElementById('finSearchNone');
         if(none) none.style.display = (q && shown === 0) ? 'block' : 'none';
     }
@@ -44061,6 +44062,7 @@ function sendCampaignMsg(phone, name, type) {
         if(typeof f !== 'function' || f._finS) return;
         var g = function(){
             var r = f.apply(this, arguments);
+            try{ after(); if(window._odApply) window._odApply(); }catch(e){}   /* في نفس اللحظة: القائمة الكاملة ما تبانش قبل البحث */
             setTimeout(after, 60);
             setTimeout(after, 350);
             return r;
@@ -51129,7 +51131,7 @@ function sendCampaignMsg(phone, name, type) {
                 + '<div class="hmSec" id="hmSecT"><div class="hmHd" style="color:#1565c0;">📅 اليوم <span id="hmN_T"></span></div><div id="hmS_T"></div></div>'
                 + '<div class="hmSec" id="hmSecL"><div class="hmHd" onclick="hmToggleL()" style="color:#6a1b9a;cursor:pointer;background:#f3e5f5;border-radius:12px;padding:9px 12px;"><span>📋 للمتابعة <span id="hmN_L"></span></span><span id="hmArr">▾</span></div><div id="hmS_L" style="margin-top:8px;"></div></div>';
         }
-        if(b.parentNode !== home || b.nextSibling !== anchor) anchor.parentNode.insertBefore(b, anchor);
+        if(b.parentNode !== home) anchor.parentNode.insertBefore(b, anchor);
         return b;
     }
     function setTxt(e, v){ if(e && e.textContent !== v) e.textContent = v; }
@@ -51157,7 +51159,7 @@ function sendCampaignMsg(phone, name, type) {
         var x = E('pnHome'); if(!x){ x = document.createElement('div'); x.id = 'pnHome'; x.addEventListener('click', function(e){ var t = e.target.closest('[data-g]'); if(!t) return; var g = t.getAttribute('data-g'); try{
             if(g === 'close') window.whoClose(); else if(g === 'req'){ var bl = E('adminNotifBell'); if(bl) bl.click(); } else if(g === 'book') window.openFinBook(); else if(g === 'late') window.payDash(); else if(g === 'kids') window.openChildrenModal(); else if(g === 'pay') window.ftPick(); else if(g === 'exp') window.openFinMove(); else if(g === 'wa'){ var q = E('hxWaQ'); if(q) (q.querySelector('button,a,[onclick]') || q).click(); }
         }catch(er){} }); }
-        if(x.nextSibling !== b) b.parentNode.insertBefore(x, b);
+        if(x.parentNode !== b.parentNode) b.parentNode.insertBefore(x, b);
         var d = new Date(), t = iso(d), all = stu().filter(function(s){ return !s.test; }), off = offDay(d), sat = d.getDay() === 6, C = {}, n = 0, tot = 0;
         if(sat){ var B = (window._sat || {})[t] || {}; all = all.filter(function(s){ return B[s.id] && B[s.id].status === 'confirmed'; }); }
         all.forEach(function(s){ var c = (s.life && s.life.cls) || 'بلا قسم', a = ATD[s.id] || ATD[String(s.id)] || {}, on = !!(a.st && a.st !== 'absent'); C[c] = C[c] || [0, 0]; C[c][1]++; tot++; if(on){ C[c][0]++; n++; } });
@@ -55218,7 +55220,7 @@ function boot(){
                 return '<span onclick="event.stopPropagation();tmMark(\'' + esc(o.s.id) + '\')" style="cursor:pointer;background:' + (k ? k[3] : '#e8f5e9') + ';color:' + (k ? k[2] : '#2e7d32') + ';border-radius:20px;padding:6px 11px;font-size:12.5px;font-weight:900;">' + lbl + '</span>';
             }).join('') + '</div>'
             + '<div style="font-size:11px;color:#888;margin-top:7px;">الكل حاضر وحدو • اضغط على إسم باش تسجّل غياب</div>';
-        if(old && old.getAttribute('data-h') === html && old.nextSibling === anchor) return;
+        if(old && old.getAttribute('data-h') === html && old.parentNode === anchor.parentNode) return;
         if(old) kill('tmToday');
         var d = document.createElement('div'); d.id = 'tmToday'; d.setAttribute('data-h', html);
         d.style.cssText = 'max-width:650px;margin:12px auto;background:#fff;border:2px solid #80cbc4;border-radius:16px;padding:12px 14px;font-family:Cairo,sans-serif;direction:rtl;';
@@ -76936,10 +76938,11 @@ function printAugustList() {
         Array.prototype.slice.call(list.children).forEach(function(card){
             if(!card.querySelector || !card.querySelector('div[style*="font-size:16px"]')) return;
             try{ decorate(card); }catch(e){}
-            card.style.display = (OTHER && card.getAttribute('data-od-n') !== '1') ? 'none' : '';
+            card._ohide = !!(OTHER && card.getAttribute('data-od-n') !== '1'); var w = card._ohide || card._shide ? 'none' : ''; if(card.style.display !== w) card.style.display = w;   /* _shide: خبّاه البحث */
         });
         filterBtn(); summary();
     }
+    window._odApply = apply;
     setInterval(function(){ try{ wrapFilter(); apply(); }catch(e){} }, 900);
 })();
 </script>
@@ -77215,17 +77218,17 @@ function printAugustList() {
     if(window._finStabV1) return;
     window._finStabV1 = 1;
 
-    var RAW = null;      /* آخر رسمة «خام» (قبل ما البلوكات الأخرى يزيدو عليها) */
+    var RAW = null, IN = false;      /* آخر رسمة «خام» (قبل ما البلوكات الأخرى يزيدو عليها) • IN: الحارس تلفّ مرّتين = الداخلاني يتعدّى، وإلّا ترجع القائمة القديمة بعد تبديل الفلتر */
     function wrap(){
         var g = window.renderFinance; if(typeof g !== 'function' || g._stab) return;
         var w = function(){
             var list = document.getElementById('financeList');
-            if(!list) return g.apply(this, arguments);
+            if(!list || IN) return g.apply(this, arguments);
             /* الكروت الحاليين (بزياداتهم) يتحطّو على جنب، بلا ما يتمسّو */
             var keep = document.createDocumentFragment();
             while(list.firstChild) keep.appendChild(list.firstChild);
             var r, err = null;
-            try{ r = g.apply(this, arguments); }catch(e){ err = e; }
+            IN = true; try{ r = g.apply(this, arguments); }catch(e){ err = e; } IN = false;
             var now = list.innerHTML;
             if(RAW !== null && now === RAW && keep.childNodes.length){
                 /* نفس الرسمة بالضبط: نرجّعو القدم كيف ما كانو (و المتصفّح ما يلحقش يرسم الفراغ) */
@@ -83515,7 +83518,7 @@ function printAugustList() {
             + '<span onclick="amOpen()" style="cursor:pointer;font-size:12px;font-weight:900;color:#fb8c00;">🔍 طفل</span><span onclick="amHide()" title="خبّي اليوم" style="cursor:pointer;color:#bbb;font-size:18px;">✕</span></div>'
             + '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:7px;">' + L.map(function(k){ return tileHTML(k, true); }).join('') + '</div>';
         if(!s){ s = document.createElement('div'); s.id = 'amStrip'; s.style.cssText = 'max-width:680px;margin:10px auto 4px;background:linear-gradient(135deg,#fff8e1,#fff3e0);border:2px solid #ffe0b2;border-radius:16px;padding:10px 11px;font-family:Cairo,sans-serif;direction:rtl;'; }
-        if(s.parentNode !== anchor.parentNode || s.nextSibling !== anchor) anchor.parentNode.insertBefore(s, anchor);
+        if(s.parentNode !== anchor.parentNode) anchor.parentNode.insertBefore(s, anchor);
         if(force || s.getAttribute('data-h') !== h){ s.setAttribute('data-h', h); s.innerHTML = h; }
     }
 
@@ -106811,7 +106814,7 @@ function printAugustList() {
 (function(){
     if(window._ndLoad) return; window._ndLoad = 1;
     var on = 0; function ls(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
-    function go(){ if(on || window._ndV1) return; on = 1; var s = document.createElement('script'); s.src = '/occ/idara.js?v=35678f1c'; s.async = true; s.onerror = function(){ s.remove(); setTimeout(function(){ on = 0; }, 15000); }; document.head.appendChild(s); }
+    function go(){ if(on || window._ndV1) return; on = 1; var s = document.createElement('script'); s.src = '/occ/idara.js?v=642228ca'; s.async = true; s.onerror = function(){ s.remove(); setTimeout(function(){ on = 0; }, 15000); }; document.head.appendChild(s); }
     if(ls('paAdm') === '1' && !/[?&]tv\b/.test(location.search)) go();
     setInterval(function(){ if(window._isAdmin) go(); }, 500);
 })();
@@ -106842,7 +106845,7 @@ function printAugustList() {
         var hb = E('hmBox'), b = E('qwBox'); if(!adm()){ Q.forEach(function(x){ x.e.remove(); }); Q = []; }
         if(!Q.length || !hb){ if(b) b.remove(); return; }
         if(!b){ b = D.createElement('div'); b.id = 'qwBox'; b.style.cssText = 'max-width:680px;margin:0 auto 10px;font-family:Cairo,sans-serif;direction:rtl;'; b.onclick = function(ev){ var r = ev.target.closest('[data-q]'); if(!r) return; var x = Q[+r.getAttribute('data-q')]; if(!x) return; if(ev.target.closest('[data-x]')){ x.e.remove(); draw(); return; } x.e.style.display = x.d || 'flex'; draw(); }; }
-        if(b.nextSibling !== hb) hb.parentNode.insertBefore(b, hb);
+        if(b.parentNode !== hb.parentNode) hb.parentNode.insertBefore(b, hb);
         var esc = function(t){ return t.replace(/[&<>"]/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]; }); };
         var h = '<div style="font-weight:700;font-size:15px;color:#1c2445;margin:4px 2px 6px;">تستنّى قرارك (' + Q.length + ')</div>' + Q.map(function(x, i){ return '<div data-q="' + i + '" role="button" tabindex="0" style="display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #dcdff6;border-radius:12px;padding:4px 14px;min-height:48px;margin-bottom:7px;cursor:pointer;font-weight:600;font-size:14px;color:#1c2445;"><span style="flex:1;">' + esc(x.t) + '</span><span data-x aria-label="نحّيها" style="padding:10px 4px;color:#8088a8;font-size:16px;">✕</span></div>'; }).join('');
         if(b._h !== h){ b._h = h; b.innerHTML = h; }
