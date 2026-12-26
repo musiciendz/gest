@@ -286,10 +286,10 @@ W.pnOn = function(){
     nav(); watch();
     var lc = D.querySelector('header .logo-container'); if(lc && !E('pnT')){ var t = D.createElement('div'); t.id = 'pnT'; t.innerHTML = '<img src="/logo-hd.webp" alt="Petit Ange"><p><b></b><span></span></p>'; t.onclick = meMenu; t.setAttribute('role', 'button'); t.setAttribute('aria-label', 'حسابي: القفل، الكود والأشخاص'); lc.appendChild(t); }
 };
-function off(){ H.classList.remove('pn', 'ksOn', 'nvT', 'kbOn'); ['pnNav', 'pnT', 'pnHome', 'pnMore', 'pnAdd'].forEach(function(i){ var e = E(i); if(e) e.remove(); }); if(OB){ OB.disconnect(); OB = null; } }
+function off(){ H.classList.remove('pn', 'ksOn', 'nvT', 'kbOn'); ['pnNav', 'pnT', 'pnHome', 'pnMore', 'pnAdd', 'pnCss'].forEach(function(i){ var e = E(i); if(e) e.remove(); }); if(OB){ OB.disconnect(); OB = null; } }
 var TT = { registration:'الترسيم', prospects:'آفاق', summerClub:'النادي الصيفي', finance:'المالية', settings:'الإعدادات', staff:'الفريق' };
 function tick(){
-    if(!on()) return; if(!W._isAdmin || role()){ var b0 = E('adminNav2'); off(); if(b0) b0.remove(); return; }
+    if(!on() || H.hasAttribute('data-r')) return; if(!W._isAdmin || role()){ var b0 = E('adminNav2'); off(); if(b0) b0.remove(); return; }
     if(H.classList.contains('ksOn') && !E('ksP')) H.classList.remove('ksOn');
     var a = D.querySelector('.section.active'), id = a ? a.id : 'home', d = new Date(), t = E('pnT'), n = (W.whoName && W.whoName()) || '';
     if(t){ var b = t.querySelector('b'), s = t.querySelector('span'), x = TT[id] || (d.getHours() < 12 ? 'صباح الخير' : 'مساء الخير') + (n ? ' ' + n : ''), y = DN[d.getDay()] + ' ' + d.getDate() + ' ' + MN[d.getMonth()]; if(b.textContent !== x) b.textContent = x; if(s.textContent !== y) s.textContent = y; }

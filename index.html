@@ -58428,6 +58428,7 @@ function boot(){
         }
         return out.sort(function(a, b){ return (a.date + a.time).localeCompare(b.date + b.time); });
     }
+    window.csMine = parentEvents;   /* نهار ولدي (occ/ahl.js) */
     /* 🎪 معلومات الأفيش الحيّ: st = ok | time | move | cancel | comp */
     function cln(x){ return String(x || '').replace(/<[^>]+>/g, '').replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, '').trim(); }
     function whyP(r){ r = r || {}; return cln(r.note) || cln(WHY[r.why]); }
@@ -104778,7 +104779,7 @@ function printAugustList() {
     function ckey(el){ return el.id || ('t:' + (el.textContent || '').replace(/[^\u0621-\u064A]+/g, ' ').trim().slice(0, 14)); }
     function only(a){
         var N = a.children, main = 0, i, L = [];
-        for(i = 0; i < N.length; i++){ var el = N[i]; if(/^(STYLE|SCRIPT|LINK)$/.test(el.tagName)) continue; if(el.querySelector('#parentClock')) continue; if(el.id && HC.indexOf(el.id) !== -1) L.push(el); else if((el.textContent || '').trim() && !/^ph(Tog|Today|Fav|All)/.test(el.id || '')) main++; }
+        for(i = 0; i < N.length; i++){ var el = N[i]; if(/^(STYLE|SCRIPT|LINK)$/.test(el.tagName) || /^wa(H|Net)$/.test(el.id)) continue; if(el.querySelector('#parentClock')) continue; if(el.id && HC.indexOf(el.id) !== -1) L.push(el); else if((el.textContent || '').trim() && !/^ph(Tog|Today|Fav|All)/.test(el.id || '')) main++; }
         if(main) L.forEach(function(el){ if(!el.classList.contains('phOffV')) el.classList.add('phOffV'); });
     }
     /* 🔔 الجرس في الراس بحذا 🔑 (ما عادش يغطّي الأزرار) */
@@ -104802,7 +104803,7 @@ function printAugustList() {
         if(!home){ if(a && on() && view() !== 'home') only(a); return; }
         var K = Array.prototype.slice.call(a.children), gi = K.indexOf(g), cards = [], vis = function(el){ try{ return getComputedStyle(el).display !== 'none' && !el.classList.contains('phOff') ? true : el.classList.contains('phOff'); }catch(e){ return true; } };
         K.forEach(function(el, i){
-            if(/^(STYLE|SCRIPT|LINK)$/.test(el.tagName)) return;
+            if(/^(STYLE|SCRIPT|LINK)$/.test(el.tagName) || /^wa(H|Hero|Day|Net)$/.test(el.id)) return;
             var id = el.id || '', o;
             if(id === 'occGreet') o = 210;      /* بطاقة المناسبة لوطة: ما تدزّش الراس */
             else if(el.querySelector && el.querySelector('[onclick*="parentLogout"],#parentClock')) o = 0;
@@ -104824,7 +104825,7 @@ function printAugustList() {
         /* 📌 اليوم: المهمّ ديما ظاهر، و الوليّ يحلّ الباقي */
         var all = ls('phTodayAll') === '1', nP = cards.filter(function(x){ return x.p; }).length, N = Math.max(3, nP);      /* الثابتين يظهرو ديما */
         cards.forEach(function(x, i){ var off = !all && i >= N; if(x.el.classList.contains('phOff') !== off) x.el.classList.toggle('phOff', off); });
-        mk(a, 'phTodayH', 'div', 'phSec', cards.length ? '📌 اليوم' : '');
+        mk(a, 'phTodayH', 'div', 'phSec', cards.length ? 'يهمّك' : '');
         var tb = mk(a, 'phTogB', 'button', '', cards.length > N ? (all ? '➖ أقلّ' : '➕ عرض الكلّ (' + (cards.length - N) + ' أخرى)') : '');
         if(tb && !tb._ph){ tb._ph = 1; tb.onclick = function(){ ls('phTodayAll', ls('phTodayAll') === '1' ? '0' : '1'); layout(); }; }
         mk(a, 'phFavH', 'div', 'phSec', '⭐ الأكثر استعمال');
@@ -106859,9 +106860,19 @@ function printAugustList() {
 (function(){
     if(window._ndLoad) return; window._ndLoad = 1;
     var on = 0; function ls(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
-    function go(){ if(on || window._ndV1) return; on = 1; var s = document.createElement('script'); s.src = '/occ/idara.js?v=9cd343f0'; s.async = true; s.onerror = function(){ s.remove(); setTimeout(function(){ on = 0; }, 15000); }; document.head.appendChild(s); }
+    function go(){ if(on || window._ndV1) return; on = 1; var s = document.createElement('script'); s.src = '/occ/idara.js?v=40aa73d2'; s.async = true; s.onerror = function(){ s.remove(); setTimeout(function(){ on = 0; }, 15000); }; document.head.appendChild(s); }
     if(ls('paAdm') === '1' && !/[?&]tv\b/.test(location.search)) go();
     setInterval(function(){ if(window._isAdmin) go(); }, 500);
+})();
+</script>
+<!-- ══ 🎨 شكل الوليّ والفريق (26/12): occ/ahl.js، بلون كلّ قسم. يتحمّل عند الوليّ والأنيسات والمسؤولة برك ══ -->
+<script>
+(function(){
+    if(window._ahLoad) return; window._ahLoad = 1;
+    var on = 0; function ls(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+    function go(){ if(on || window._ahV1) return; on = 1; var s = document.createElement('script'); s.src = '/occ/ahl.js?v=d36326a5'; s.async = true; s.onerror = function(){ s.remove(); setTimeout(function(){ on = 0; }, 15000); }; document.head.appendChild(s); }
+    if(ls('paAhl') === '1' && !/[?&]tv\b/.test(location.search)) go();
+    setInterval(function(){ if(!window._isAdmin && (window.isParentMode || document.getElementById('anissaApp'))) go(); }, 300);
 })();
 </script>
 <!-- ══ 🤫 الإدارة: حتى نافذة ما تتحلّ وحدها (25/12). النافذة اللي تجي بلا ضغطة تستنّى في سطر في الرئيسية، ضغطة تحلّها كيما هي. ما يتنحّى شي ══ -->
