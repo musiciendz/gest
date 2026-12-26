@@ -179,7 +179,7 @@ function base(st){   /* العلامات اللي تجي من الستايل و�
 }
 function isPanel(e){ var q = e && e.parentNode; if(!q || q.nodeType !== 1) return false; return /\bov\b/.test(q.getAttribute('data-n') || '') && e === firstEl(q); }
 function firstEl(q){ var x = q.firstElementChild; while(x && /^(STYLE|SCRIPT)$/.test(x.tagName)) x = x.nextElementSibling; return x; }
-var KEEPO = /^(paSplash|lkO|occModal|ksP|parentApp|anissaApp|catApp|driverApp|tvApp|loginScreen|dataLoadingOverlay|maintOverlay)$/;
+var KEEPO = /^(bbP|bbS|paSplash|lkO|occModal|ksP|parentApp|anissaApp|catApp|driverApp|tvApp|loginScreen|dataLoadingOverlay|maintOverlay)$/;
 function tag(e){
     if(e.nodeType !== 1 || NOT.test(e.tagName) && e.tagName !== 'SELECT' && e.tagName !== 'TEXTAREA') return; if(e.closest('#paSplash,#lkO,svg,.nx,#occModal,#ksP,#pnNav,#pnHome,#adminNav2,[data-raw],.kL,.kH,.kC,.kF,#pfHd,#pfTabs,#pfDay')) return;
     var st = e.getAttribute('style'), own = e.getAttribute('data-n'); if(!st){ if(own && !e._nk) e.removeAttribute('data-n'); else if(!own && e.classList.contains('close-btn')) cx(e); return; }

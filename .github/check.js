@@ -1,7 +1,7 @@
 // فحص الأمان قبل كل deploy: الملف كامل + كل السكريبتات سليمة
 const fs = require('fs');
 let bad = 0;
-for (const f of ['index.html', 'tv.html']) {
+for (const f of ['index.html', 'tv.html', 'jisr.html']) {
   if (!fs.existsSync(f)) continue;
   const h = fs.readFileSync(f, 'utf8');
   const lines = h.split('\n').length;
