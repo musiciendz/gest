@@ -24,3 +24,4 @@ i:pnX
 w:_pnV1
 w:pnOn
 w:pnSheet
+f:newHTML

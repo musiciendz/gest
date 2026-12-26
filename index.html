@@ -83214,6 +83214,7 @@ function printAugustList() {
     window.nfAct = function(k){ if(BYK[k]) markRead([BYK[k]]); setTimeout(window.nfRefresh, 400); };
     /* التوافق مع الكود القديم */
     window.ptaAck = window.nfAck; window.ptaAckAll = window.nfAckAll;
+    try{ firebase.auth().onAuthStateChanged(function(u){ if(!u){ var m = E('notifPanel'); if(m) m.remove(); } }); }catch(e){}   /* الخروج من الحساب يسكّر النافذة */
 
     /* ══ ④ النافذة ══ */
     var V = { tab:'new', cat:'all', open:{}, q:'' };
