@@ -59,4 +59,14 @@ if (fs.existsSync('occ/ahl.js')) {
   try { new Function(m); } catch (e) { console.log('❌ occ/ahl.js: ' + e.message); bad++; }
   if (!n.length || n.some((x) => !x.endsWith(v))) { console.log('❌ رقم ملفّ شكل الوليّ والأنيسات في الصفحة غالط (لازم ' + v + ')'); bad++; } else console.log('✓ occ/ahl.js سليم (' + v + ')');
 }
+if (fs.existsSync('occ/fariq.js')) {
+  const m = fs.readFileSync('occ/fariq.js', 'utf8'), v = require('crypto').createHash('md5').update(m).digest('hex').slice(0, 8), n = (fs.readFileSync('index.html', 'utf8').match(/fariq\.js\?v=([0-9a-f]{8})/g) || []);
+  try { new Function(m); } catch (e) { console.log('❌ occ/fariq.js: ' + e.message); bad++; }
+  if (!n.length || n.some((x) => !x.endsWith(v))) { console.log('❌ رقم ملفّ الفريق والسبت في الصفحة غالط (لازم ' + v + ')'); bad++; } else console.log('✓ occ/fariq.js سليم (' + v + ')');
+}
+if (fs.existsSync('occ/tilfaz.js')) {
+  const m = fs.readFileSync('occ/tilfaz.js', 'utf8'), v = require('crypto').createHash('md5').update(m).digest('hex').slice(0, 8), n = (fs.readFileSync('index.html', 'utf8').match(/tilfaz\.js\?v=([0-9a-f]{8})/g) || []);
+  try { new Function(m); } catch (e) { console.log('❌ occ/tilfaz.js: ' + e.message); bad++; }
+  if (!n.length || n.some((x) => !x.endsWith(v))) { console.log('❌ رقم ملفّ التلفاز في الصفحة غالط (لازم ' + v + ')'); bad++; } else console.log('✓ occ/tilfaz.js سليم (' + v + ')');
+}
 if (bad) { console.log('⛔ الـdeploy توقّف باش ما يفسدش الموقع'); process.exit(1); }

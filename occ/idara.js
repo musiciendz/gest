@@ -294,7 +294,7 @@ function tick(){
     var a = D.querySelector('.section.active'), id = a ? a.id : 'home', d = new Date(), t = E('pnT'), n = (W.whoName && W.whoName()) || '';
     if(t){ var b = t.querySelector('b'), s = t.querySelector('span'), x = TT[id] || (d.getHours() < 12 ? 'صباح الخير' : 'مساء الخير') + (n ? ' ' + n : ''), y = DN[d.getDay()] + ' ' + d.getDate() + ' ' + MN[d.getMonth()]; if(b.textContent !== x) b.textContent = x; if(s.textContent !== y) s.textContent = y; }
     var hh = id === 'home'; if(H.classList.contains('pnH') !== hh) H.classList.toggle('pnH', hh); var mb = D.querySelector('#pnNav [data-k=more]'), cn = !!chatN(); if(mb && mb.classList.contains('dot') !== cn) mb.classList.toggle('dot', cn);
-    var w = topWin(), k = w ? (w.id === 'ksP' ? 'money' : TOP[w.id] || '') : E('pnMore') ? 'more' : MAP[id] || '', nv = E('pnNav'), B = E('adminNav2'), tp = !!(w ? TOP[w.id] : E('pnMore')); if(H.classList.contains('nvT') !== tp) H.classList.toggle('nvT', tp);
+    var w = topWin(), k = w ? (w.id === 'ksP' ? 'money' : TOP[w.id] || '') : E('pnMore') ? 'more' : MAP[id] || '', nv = E('pnNav'), B = E('adminNav2'), tp = !E('bbP') && !!(w ? TOP[w.id] : E('pnMore')); if(H.classList.contains('nvT') !== tp) H.classList.toggle('nvT', tp);
     if(nv) Array.prototype.forEach.call(nv.children, function(z){ var q = z.getAttribute('data-k'), o = q === k || q === 'more' && (k === 'sys' || k === 'team'); if(z.classList.contains('on') !== o){ z.classList.toggle('on', o); if(o) z.setAttribute('aria-current', 'page'); else z.removeAttribute('aria-current'); } });
     if(B) Array.prototype.forEach.call(B.children, function(z){ var o = z.id === 'navG_' + (k === 'more' ? '' : k); if(z.classList.contains('on') !== o) z.classList.toggle('on', o); });
 }

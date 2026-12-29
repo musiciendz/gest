@@ -9,10 +9,12 @@
 
     function css(){
         b.css(); if(E('fqCss')) return; var s = document.createElement('style'); s.id = 'fqCss';
-        s.textContent = '.bbx .mn{display:flex;align-items:center;gap:8px;margin:0 0 11px}.bbx .mn b{flex:1;text-align:center;font-size:18px;font-weight:700}'
+        s.textContent = ''
+            + '.bbx .cp{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:13px}body .bbx .cp button{width:auto;min-height:44px;padding:7px 15px;border-radius:14px;background:#fff;color:var(--t);font-size:15px}body .bbx button.tg{flex:none;width:54px;height:32px;min-height:32px;padding:0;border-radius:16px;background:#cfd2df;position:relative}body .bbx button.tg:after{content:"";position:absolute;right:3px;top:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:transform .15s}body .bbx button.tg.on{background:#0f7d5c}body .bbx button.tg.on:after{transform:translateX(-22px)}.bbx .lb{margin:4px 4px 6px;font-size:14.5px;color:var(--m)}'
+            + '.bbx .mn{display:flex;align-items:center;gap:8px;margin:0 0 11px}.bbx .mn b{flex:1;text-align:center;font-size:18px;font-weight:700}'
             + '.bbx .sd{display:block;width:100%;box-sizing:border-box;margin:0 0 10px;padding:13px 15px;border-radius:22px;background:#fff;text-align:right;cursor:pointer}.bbx .sd:focus-visible{outline:3px solid var(--a);outline-offset:2px}.bbx .sd.now{box-shadow:inset 0 0 0 2px var(--a)}.bbx .sd.old{background:#fbfbfd}'
             + '.bbx .sd>p{display:flex;align-items:center;gap:8px;margin:0 0 7px;font-size:17px;font-weight:700}.bbx .sd>p span:first-child{flex:1}.bbx .sg{margin:7px 0 0;font-size:14.5px;line-height:1.65}.bbx .sg>i{display:block;font-style:normal;color:var(--m);font-size:13.5px}'
-            + '.bbx .pp{display:flex;flex-wrap:wrap;gap:6px;margin-top:3px}.bbx .pp span{padding:4px 11px;border-radius:11px;font-weight:700;font-size:14.5px;line-height:1.5}.bbx .pp .w{background:#d3f1e4;color:#0b6148}.bbx .pp .r{display:inline;min-height:0;background:#eceef4;color:#5c6078}.bbx .pp .l{background:#ffe6c9;color:#8a4604}.bbx .pp bdi{font-weight:500}'
+            + '.bbx .pp{display:flex;flex-wrap:wrap;align-items:flex-start;align-content:flex-start;gap:6px;margin-top:3px}.bbx .pp span{padding:4px 11px;border-radius:11px;font-weight:700;font-size:14.5px;line-height:1.5}.bbx .pp .cw{background:#d3f1e4;color:#0b6148}.bbx .pp .cr{background:#eceef4;color:#5c6078}.bbx .pp .co{background:#ffe6c9;color:#8a4604}.bbx .pp bdi{font-weight:500}'
             + '.bbx .al{display:flex;gap:9px;align-items:flex-start;margin:0 0 11px;padding:11px 14px;border-radius:17px;background:#ffe6c9;color:#7a3e04;font-size:14.5px;line-height:1.6}.bbx .al svg{flex:none;margin-top:2px}.bbx .al.bd{background:#fde0e5;color:#a3203d}.bbx .al.nt{background:var(--s);color:var(--t)}'
             + '.bbx .hd{padding:11px 0}.bbx .hd+.hd{border-top:1px solid var(--l)}.bbx .hd>p{display:flex;align-items:center;gap:10px;margin:0;min-height:36px;font-size:16px;font-weight:700}.bbx .hd>p span{flex:1}.bbx .hd>p small{font-weight:500;font-size:14px;color:var(--m)}'
             + '.bbx .tt{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:8px}.bbx .tt label{display:block;font-size:13.5px;color:var(--m)}body .bbx .tt input{display:block;margin:3px 0 0;min-width:0;direction:ltr;text-align:center;-webkit-appearance:none;appearance:none}.bbx .tt input.er{border-color:#c4304f!important}.bbx .hh{margin:5px 2px 0;font-size:13.5px;color:var(--m);line-height:1.5}.bbx .hh.er{color:#b3233f;font-weight:700}'
@@ -74,7 +76,7 @@
     function pub(d){ var w = addD(d, -3), t = b.today(); return d >= t && (t > w || (t === w && b.HM() >= '18:00')); }
     function dl(d, y){ var p = d.split('-'); return DN[dow(d)] + ' ' + (+p[2]) + ' ' + MN[+p[1] - 1] + (y ? ' ' + p[0] : ''); }
     function ds(d){ var p = d.split('-'); return (+p[2]) + '/' + (+p[1]); }
-    function hr(v){ return '<bdi dir="ltr">' + esc(v.f) + ' – ' + esc(v.t) + '</bdi>'; }
+    function hr(v){ return '<bdi>' + esc(v.f) + '</bdi> لـ <bdi>' + esc(v.t) + '</bdi>'; }
     function mi(x){ var m = /^(\d{1,2}):(\d\d)$/.exec(x || ''); return m ? +m[1] * 60 + +m[2] : null; }
     function span(f, t, sat){ var a = mi(f), z = mi(t); if(a === null || z === null || z <= a) return ''; var n = z - a, s = b.S(), full = sat ? (mi(s.satTo || '14:00') - mi(s.satFrom || '07:00')) : 420; return Math.floor(n / 60) + ' س' + (n % 60 ? ' ' + (n % 60) + ' د' : '') + '، ' + (n >= full ? 'نهار كامل' : 'جزء من النهار'); }
 
@@ -95,10 +97,10 @@
         h += sats(m).map(function(d){
             if(hol(d)) return '<div class="sd old" style="cursor:default;"><p style="margin:0;"><span>' + dl(d) + '</span>' + b.K('الروضة مسكّرة', 'n') + '</p></div>';
             var o = sets(d), w = d >= t ? warn(d, o.work) : [];
-            return '<div class="sd' + (d === t ? ' now' : d < t ? ' old' : '') + '" role="button" tabindex="0" onclick="FQU.day(' + q(d) + ')"><p><span>' + dl(d) + '</span>' + (d === t ? b.K('اليوم', 'g') : d < t ? b.K('فات', 'n') : '') + '</p>'
-                + '<div class="sg"><i>يخدمو (' + o.work.length + ')</i><div class="pp">' + (o.work.map(function(x){ var v = val(x, d); return '<span class="w">' + esc(x.n) + ' ' + hr(v) + '</span>'; }).join('') || '<span class="l">حتّى حدّ</span>') + '</div></div>'
-                + (o.rest.length ? '<div class="sg"><i>راحة</i><div class="pp">' + o.rest.map(function(x){ return '<span class="r">' + esc(x.n) + '</span>'; }).join('') + '</div></div>' : '')
-                + (o.off.length ? '<div class="sg"><i>موش موجودين</i><div class="pp">' + o.off.map(function(x){ return '<span class="l">' + esc(x.n) + ' (' + reason(x, d) + ')</span>'; }).join('') + '</div></div>' : '')
+            return '<div class="sd' + (d === t ? ' now' : d < t ? ' old' : '') + '" role="button" tabindex="0" onclick="FQU.day(' + q(d) + ')"><p><span>' + dl(d) + (rotOn() ? ' <small style="font-weight:500;font-size:14px;color:var(--m);">فرقة ' + (letter(D.ro, d) === 'A' ? 'أ' : 'ب') + '</small>' : '') + '</span>' + (d === t ? b.K('اليوم', 'g') : d < t ? b.K('فات', 'n') : '') + '</p>'
+                + '<div class="sg"><i>يخدمو (' + o.work.length + ')</i><div class="pp">' + (o.work.map(function(x){ var v = val(x, d); return '<span class="cw">' + esc(x.n) + ' ' + hr(v) + '، ' + (/كامل/.test(span(v.f, v.t, 1)) ? 'كامل' : 'جزء') + '</span>'; }).join('') || '<span class="co">حتّى حدّ</span>') + '</div></div>'
+                + (o.rest.length ? '<div class="sg"><i>راحة</i><div class="pp">' + o.rest.map(function(x){ return '<span class="cr">' + esc(x.n) + '</span>'; }).join('') + '</div></div>' : '')
+                + (o.off.length ? '<div class="sg"><i>موش موجودين</i><div class="pp">' + o.off.map(function(x){ return '<span class="co">' + esc(x.n) + ' (' + reason(x, d) + ')</span>'; }).join('') + '</div></div>' : '')
                 + (w.length ? '<div class="al" style="margin:10px 0 0;">' + b.svg('triangle-alert', 19) + '<span>' + w.join('، و') + '</span></div>' : '') + '</div>';
         }).join('');
         h += '<div class="c">' + b.row('undo-2', '', 'التبديلات والطلبات', n ? n + ' طلب يستنّى تأكيدك' : 'بين الأنيسات، والموازنة', b.svg('chevron-left', 20), 'FQU.old()') + '</div>';
@@ -182,14 +184,14 @@
     }
 
     /* ══ ⏰ الموظّفين والأوقات ══ */
-    function MT(p){ var m = mode(p), n = nxS(8).filter(function(d){ return !hol(d) && cur(p, d).w; })[0]; return m === 'all' ? 'كلّ سبت' : m === 'alt' ? 'سبت إيه، سبت لا' + (n ? ' (الجاي ' + ds(n) + ')' : '') : m === 'sel' ? 'سبوت مختارة' + (n ? ' (الجاي ' + ds(n) + ')' : '') : 'ما تخدمش السبت'; }
-    function wkTxt(p){ var w = (D.sh || {})[p.uid]; if(!w) return 'التوقيت مازال ما تعمّرش'; var g = [1,2,3,4,5].map(function(i){ var x = w[i] || {}; return !w[i] || x.off ? 'راحة' : (x.from || '؟') + ' – ' + (x.to || '؟'); }), o = [], i = 0; while(i < 5){ var j = i; while(j < 4 && g[j + 1] === g[i]) j++; o.push((i === j ? DN[i + 1] : DN[i + 1] + ' → ' + DN[j + 1]) + ' ' + (g[i] === 'راحة' ? 'راحة' : '<bdi dir="ltr">' + esc(g[i]) + '</bdi>')); i = j + 1; } return o.join('<br>'); }
+    function MT(p){ var m = mode(p), n = nxS(8).filter(function(d){ return !hol(d) && cur(p, d).w; })[0]; return m === 'all' ? 'كلّ سبت' : m === 'alt' ? 'سبت إيه، سبت لا' + (n ? '، الجاي ' + ds(n) : '') : m === 'sel' ? 'سبوت مختارة' + (n ? '، الجاي ' + ds(n) : '') : 'ما تخدمش السبت'; }
+    function wkTxt(p){ var w = (D.sh || {})[p.uid]; if(!w) return 'التوقيت مازال ما تعمّرش'; var g = [1,2,3,4,5].map(function(i){ var x = w[i] || {}; return !w[i] || x.off ? 'راحة' : hr({ f:x.from || '؟', t:x.to || '؟' }); }), o = [], i = 0; while(i < 5){ var j = i; while(j < 4 && g[j + 1] === g[i]) j++; o.push((i === j ? DN[i + 1] : DN[i + 1] + ' → ' + DN[j + 1]) + ' ' + g[i]); i = j + 1; } return o.join('<br>'); }
     function pHours(){
         if(!ready()) return wait('الفريق'); var t = b.today(), L = ppl(), g = dow(t);
         var h = tabs() + '<div class="c">' + L.map(function(p){
             var pu = p.uid ? (D.pu || {})[p.uid] || {} : {}, on = t >= p.from && t <= p.to && F.works({ id:p.sid, uid:p.uid }, t, (D.sh || {})[p.uid]), a = rk(p, t);
             var c = !p.uid ? b.K('بلا حساب', 'n') : a ? b.K(F.WHY[a], 'o') : pu.out ? b.K('خرجت ' + esc(pu.out.at), 'n') : pu['in'] ? b.K('وصلت ' + esc(pu['in'].at), 'g') : g === 0 || !on ? b.K('راحة اليوم', 'n') : b.K('تخدم اليوم', 'g');
-            return b.row('user-round', p.uid ? '' : 'n', esc(p.n), RN[p.kind] + '<br>' + (p.uid ? wkTxt(p) + '<br>' : '') + 'السبت: ' + (can(p) ? MT(p) + (mode(p) !== 'none' && p.uid ? ' <bdi dir="ltr">' + esc(dh(p).f) + ' – ' + esc(dh(p).t) + '</bdi>' : '') : 'يحتاج حساب'), c, can(p) || p.uid ? 'FQU.edit(' + q(p.k) + ')' : '');
+            return b.row('user-round', p.uid ? '' : 'n', esc(p.n), RN[p.kind] + '<br>' + (p.uid ? wkTxt(p) + '<br>' : '') + 'السبت: ' + (can(p) ? MT(p) + (mode(p) !== 'none' && p.uid ? '<br>وقت السبت: ' + hr(dh(p)) : '') : 'يحتاج حساب'), c, can(p) || p.uid ? 'FQU.edit(' + q(p.k) + ')' : '');
         }).join('') + '</div>';
         return { t:'الفريق', s:'اضغط على إسم باش تبدّل توقيتو', h:h };
     }
