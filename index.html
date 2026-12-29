@@ -61134,7 +61134,7 @@ function boot(){
         var me = window._anissaInfo; if(!me || me.role === 'cleaner' || !E('anissaApp') || E('srRemPop')) return;
         var g = new Date().getDay(), n = nowHM(); if(window.attNight && window.attNight()) return;
         if(!((g === 3 && n >= '18:00') || g === 4 || g === 5)) return;
-        if(!rotaOn() && !SHF) return;
+        if((!rotaOn() && !SHF) || (window.FQ && !FQ.ok)) return;
         var uid = me.uid || uidMe(), sat = nextSat(today()); if(hol(sat)) return;
         var k = 'srRem_' + sat + '_' + uid; if(snz(k)) return;
         var w = worksOn(uid, sat), mates = rotaOn() ? workersOn(sat).filter(function(u){ return u !== uid; }).map(nm) : [], sw = swapOf(uid, sat);
@@ -107281,7 +107281,7 @@ function printAugustList() {
 (function(){
     if(window._ndLoad) return; window._ndLoad = 1;
     var on = 0; function ls(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
-    function go(){ if(on || window._ndV1) return; on = 1; var s = document.createElement('script'); s.src = '/occ/idara.js?v=080e0f6c'; s.async = true; s.onerror = function(){ s.remove(); setTimeout(function(){ on = 0; }, 15000); }; document.head.appendChild(s); }
+    function go(){ if(on || window._ndV1) return; on = 1; var s = document.createElement('script'); s.src = '/occ/idara.js?v=51a085a7'; s.async = true; s.onerror = function(){ s.remove(); setTimeout(function(){ on = 0; }, 15000); }; document.head.appendChild(s); }
     if(ls('paAdm') === '1' && !/[?&]tv\b/.test(location.search)) go();
     setInterval(function(){ if(window._isAdmin) go(); }, 500);
 })();
@@ -107319,7 +107319,7 @@ function printAugustList() {
     function bind(){
         if(on || !(window._isAdmin || document.getElementById('anissaApp') || document.getElementById('catApp') || document.getElementById('cleanerApp'))) return;
         try{ if(!firebase.auth().currentUser) return; }catch(e){ return; }
-        on = true; db.ref(P + 'tah/_satHr').orderByKey().startAt(addD(iso(), window._isAdmin ? -400 : -7)).on('value', function(s){ HR = s.val() || {}; FQ.hr = HR; if(FQ.onHr) FQ.onHr(); }, function(){ on = false; });
+        on = true; db.ref(P + 'tah/_satHr').orderByKey().startAt(addD(iso(), window._isAdmin ? -400 : -7)).on('value', function(s){ HR = s.val() || {}; FQ.ok = 1; FQ.hr = HR; if(FQ.onHr) FQ.onHr(); }, function(){ on = false; FQ.ok = 1; });
     }
     var FQ = window.FQ = { WHY:WHY, hr:HR, shut:shut, shift:shift, dow:dow, addD:addD,
         rec:function(d, k){ return ((HR[d] || {})[k]) || null; },
@@ -107334,7 +107334,7 @@ function printAugustList() {
     try{ firebase.auth().onAuthStateChanged(function(u){ if(!u){ try{ if(on) db.ref(P + 'tah/_satHr').off(); }catch(e){} on = false; HR = FQ.hr = {}; } }); }catch(e){}
 
     /* الصفحة متاع الإدارة تتحمّل كي تتحلّ */
-    var SRC = '/occ/fariq.js?v=e9047ced', ask = 0;
+    var SRC = '/occ/fariq.js?v=edf48207', ask = 0;
     function open(tab, x){
         if(window.FQU) return window.FQU.open(tab, x);
         if(ask) return; ask = 1; var s = document.createElement('script'); s.src = SRC;

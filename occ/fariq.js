@@ -78,7 +78,7 @@
     function ds(d){ var p = d.split('-'); return (+p[2]) + '/' + (+p[1]); }
     function hr(v){ return '<bdi>' + esc(v.f) + '</bdi> لـ <bdi>' + esc(v.t) + '</bdi>'; }
     function mi(x){ var m = /^(\d{1,2}):(\d\d)$/.exec(x || ''); return m ? +m[1] * 60 + +m[2] : null; }
-    function span(f, t, sat){ var a = mi(f), z = mi(t); if(a === null || z === null || z <= a) return ''; var n = z - a, s = b.S(), full = sat ? (mi(s.satTo || '14:00') - mi(s.satFrom || '07:00')) : 420; return Math.floor(n / 60) + ' س' + (n % 60 ? ' ' + (n % 60) + ' د' : '') + '، ' + (n >= full ? 'نهار كامل' : 'جزء من النهار'); }
+    function span(f, t, sat){ var a = mi(f), z = mi(t); if(a === null || z === null || z <= a) return ''; var n = z - a, s = b.S(), full = sat ? (mi(s.satTo || '14:00') - mi(s.satFrom || '07:00') - 60) : 420; return Math.floor(n / 60) + ' س' + (n % 60 ? ' ' + (n % 60) + ' د' : '') + '، ' + (n >= full ? 'نهار كامل' : 'جزء من النهار'); }
 
     /* ══ 📅 الرزنامة ══ */
     function warn(d, W){
