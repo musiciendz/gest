@@ -25,6 +25,7 @@
         /* الأفيشات ما يتحمّلو كان وقت تتحلّ صفحتهم */
         if(window._spdGo) window._spdGo('tvBoards');
         db.ref(P + 'tvBoards').on('value', function(s){ BO = s.val() || {}; later(); }, function(){ BO = BO || {}; later(); });
+        db.ref('.info/serverTimeOffset').on('value', function(s){ OFF = +s.val() || 0; });
         db.ref(P + 'tah/_tv').on('value', function(s){ ST = s.val() || {}; later(); }, function(){});
     }
     /* ══ الحالة ══ */
@@ -43,6 +44,30 @@
             + (k === 'now' && L.length > 1 && !auto(id) ? '<div class="ud">' + (i ? '<button type="button" aria-label="قدّمو" onclick="TVU.mv(' + q(id) + ',-1)">' + svg('arrow-up', 20) + '</button>' : '') + (i < L.length - 1 ? '<button type="button" aria-label="أخّرو" onclick="TVU.mv(' + q(id) + ',1)">' + svg('arrow-down', 20) + '</button>' : '') + '</div>' : '') + '</div>';
     }
     function sec(t, L, e){ return L.length || e ? '<h4>' + t + ' (' + L.length + ')</h4>' + (L.length ? '<div class="c">' + L.map(card).join('') + '</div>' : b.empty(e)) : ''; }
+    /* 👋 «مرحبا» بالـporte-clé: علاش تخرج ولّا ما تخرجش. التلفاز ما يشوفش الجهاز وحدو، كمبيوتر الكاسة هو اللي يقوللو */
+    var OFF = 0, TRY = null, tT = 0;
+    function why(){
+        var h = window.hikHB ? window.hikHB() : null, s = tvs(), lk = window.hikLinks ? window.hikLinks() || {} : {}, n = Object.keys(lk).filter(function(k){ return lk[k] && lk[k].t === 'k'; }).length;
+        if(!h || !h.ts) return ['o', 'كمبيوتر الكاسة مازال ما تربطش. هو اللي يقول للتلفاز شكون دخل', 'كيفاش نركّبو'];
+        if(Date.now() + OFF - h.ts > 180000) return ['o', 'كمبيوتر الكاسة مقطوع من ' + (b.iso(new Date(h.ts)) === b.today() ? b.HM(h.ts) : ds(b.iso(new Date(h.ts)))) + '. شعّلو باش ترجع', 'الأجهزة'];
+        if(!h.page) return ['o', 'كمبيوتر الكاسة فيه الجسر القديم. يلزمو الجديد', 'كيفاش نركّبو'];
+        if(!h.ok) return ['o', 'جهاز الباب ما يجاوبش', 'الأجهزة'];
+        if(!n) return ['o', 'ما فمّا حتّى طفل مربوط بـporte-clé', 'الأجهزة'];
+        if(!s.on) return ['o', 'التلفاز طافي ولّا بلا أنترنت', ''];
+        return ['g', 'تخدم، ' + n + ' طفل مربوط بـporte-clé', ''];
+    }
+    function hiCard(){
+        var w = why(), x = TRY && (TRY.st === 'ok' ? 'التجربة خرجت على التلفاز' : TRY.st === 'no' ? 'التجربة ما خرجتش: حدّث التلفاز وعاود' : 'نستنّاو التلفاز…');
+        return '<h4>«مرحبا» بالـporte-clé</h4><div class="c">' + b.row('key-round', w[0], w[0] === 'g' ? 'التلفاز يقول «مرحبا»' : '«مرحبا» ما تخرجش توّا', w[1], w[2] ? '<button type="button" class="s l" onclick="bebOpen(\'v\')">' + w[2] + '</button>' : '')
+            + b.row('monitor', !TRY ? '' : TRY.st === 'ok' ? 'g' : TRY.st === 'no' ? 'x' : '', 'جرّب على التلفاز', x || 'تخرج «مرحبا» تجربة، بلا إسم طفل', '<button type="button" class="s l"' + (TRY && TRY.st === 'w' ? ' disabled' : '') + ' onclick="TVU.hi()">جرّب</button>') + '</div>';
+    }
+    function hi(){
+        if(TRY && TRY.st === 'w') return; if(!b.net()) return b.toast('ما فماش أنترنت', 1);
+        var id = 'try_' + Date.now(), R = db.ref(P + 'tah/_tvx/hiAck'), f, me = TRY = { id:id, st:'w' }; rd();
+        var end = function(st){ if(me.st !== 'w') return; me.st = st; clearTimeout(tT); R.off('value', f); later(); };
+        f = R.on('value', function(s){ var v = s.val(); if(v && v.id === id) end('ok'); }, function(){}); tT = setTimeout(function(){ end('no'); }, 20000);
+        db.ref(P + 'tah/_tvx/hello').set({ n:'Petit Ange', f:'أولادنا', id:id, at:Date.now() + OFF, p:null }).catch(function(e){ end('no'); b.err(e); });
+    }
     function page(){
         var s = tvs(), h = '<div class="c">' + b.row('monitor', s.on ? 'g' : 'o', s.on ? 'التلفاز شاعل' : 'التلفاز طافي ولّا بلا أنترنت', s.at ? 'آخر علامة ' + (b.iso(new Date(s.at)) === b.today() ? 'اليوم ' : ds(b.iso(new Date(s.at))) + ' ') + b.HM(s.at) : 'ما بعث حتّى علامة', s.on ? '<button type="button" class="s l" onclick="tvCmd(\'reload\')">حدّثو</button>' : '') + '</div>';
         h += '<div class="two"><label class="up">' + svg('image', 20) + 'زيد أفيش<input type="file" accept="image/*" multiple onchange="TVU.up(this)"></label>' + '<button type="button" class="l" onclick="TVU.vid()">' + svg('play', 20) + 'زيد فيديو</button></div>';
@@ -52,6 +77,7 @@
             h += sec('يتعدّاو توّا، بالترتيب', N, 'ما فماش أفيش يتعدّى توّا') + sec('مبرمجين لقدّام', ids('soon')) + sec('موقّفين', ids('off')) + sec('وفى وقتهم', ids('old'));
             h += '<p class="sub" style="margin-top:13px;">يدخلو وحدهم في الدورة: المناسبات، النوادي' + (A.length ? ' (' + A.length + ')' : '') + '، الطبيبة، الخروج بكري وصور اليوم.</p>';
         }
+        h += hiCard();
         h += '<h4>التلفاز</h4><div class="c">' + b.row('bell-ring', '', 'رسالة عاجلة', 'تغطّي الشاشة توّا', b.svg('chevron-left', 20), 'TVU.go(\'urg\')') + b.row('settings', '', 'الموسيقى والطقس والليل', 'شنوّة يخدم ووقتاش', b.svg('chevron-left', 20), 'TVU.go(\'music\')')
             + b.row('monitor', '', 'إعدادات الشاشة والحسابات', 'مدّة الشاشات، السرعة، حساب التلفاز', b.svg('chevron-left', 20), 'TVU.go(\'cfg\')') + b.row('baby', '', 'صور اليوم وفيديوات الأولياء', 'نحّي تصويرة ولّا وافق على فيديو', b.svg('chevron-left', 20), 'TVU.go(\'old\')') + '</div>';
         return { t:'التلفاز', s:'اضغط على الأفيش باش تشوفو ولّا تبدّلو', h:h };
@@ -94,7 +120,7 @@
             db.ref(P + 'tvBoards').push({ d:c.toDataURL('image/jpeg', .9), w:w, h:h, title:'', on:true, fit:'contain', anim:'fade', ken:false, sec:15, gap:60, stay:true, ord:Date.now() + n, at:Date.now() }).then(function(){ ok++; end(); }, function(){ bad++; end(); }); }; im.src = rd0.result; }; rd0.readAsDataURL(f); });
     }
     function home(){ css(); on = 1; ED = null; b.page(page, function(){ on = 0; }); low(); }
-    window.TVU = { open:function(){ ['navGroupModal','tvModal','tvxM'].forEach(function(i){ var e = E(i); if(e) e.remove(); }); bind(); home(); var p = E('bbP'); if(p) p.scrollTop = 0; }, home:home, ed:ed, mv:mv, up:up, save:save, del:del,
+    window.TVU = { open:function(){ ['navGroupModal','tvModal','tvxM'].forEach(function(i){ var e = E(i); if(e) e.remove(); }); bind(); home(); var p = E('bbP'); if(p) p.scrollTop = 0; }, home:home, hi:hi, ed:ed, mv:mv, up:up, save:save, del:del,
         delGo:function(){ var u = {}, id = ED.id; u[id] = null; ED0 = JSON.stringify(ED); send(u, 'الأفيش تحذف', home); },
         set:function(k, v){ ED[k] = v; rd(); }, val:function(k, v){ ED[k] = v; },
         vid:function(){ b.sheet('<h3>زيد فيديو</h3><p class="sub">من التليفون (لين 100 ميغا) ولّا من YouTube.</p><div class="one">' + b.B('من التليفون', 'bbX();pvUp()') + b.B('من YouTube', 'bbX();pvYt()', 'l') + '</div>'); },

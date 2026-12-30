@@ -20106,7 +20106,9 @@ function adminLogout(){
             E('rep7No').onclick = function(){ o.remove(); };
             E('rep7Ok').onclick = function(){ o.remove(); cb(); };
         }
+        var INGO = null;   /* الزرّ ملفوف برشا مرّات: السؤال والتسجيل مرّة وحدة */
         chain('repSave', function(f){ var w = function(cid){
+            if(INGO !== null && INGO === String(cid)) return f.apply(this, arguments);
             var self = this, args = arguments, s = kidById(cid), iso = rd();
             if(!s) return f.apply(self, args);
             if(!isSup() && iso === isoD() && !(attOf(cid, iso) || {}).st && !parentAbs(cid, iso)) return anAlert('🔒', 'سجّل حضور الطفل أوّل', '✅', '#e65100');
@@ -20115,7 +20117,7 @@ function adminLogout(){
             var cur = { mood:d.mood || r.mood, eat:d.eat || r.eat, sleep:d.sleep || r.sleep };
             var miss = missOf(s, cur, iso);
             function go(partial){
-                var res = f.apply(self, args);
+                var res; INGO = String(cid); try{ res = f.apply(self, args); } finally{ INGO = null; }
                 try{
                     var u = {}; u.partial = partial.length ? partial : null;
                     var a = attOf(cid, iso); if(a && a.early) u.early = a.early;
@@ -20126,7 +20128,7 @@ function adminLogout(){
                 return res;
             }
             if(!cur.mood && !cur.eat && !cur.sleep) return f.apply(self, args);   /* فارغ: الرسالة الأصلية */
-            if(miss.length) return ask('ناقص: ' + miss.map(function(k){ return FL[k]; }).join('، '), 'تقرير <b>' + esc(s.name) + '</b> — تبعثو هكّا للوليّ؟', '📨 نبعث هكّا', function(){ go(miss); });
+            if(miss.length) return ask('ناقص: ' + miss.map(function(k){ return FL[k]; }).join('، '), 'تقرير <b>' + esc(s.name) + '</b> — تبعثو هكّا للوليّ؟', '📨 نبعث هكّا', function(){ if(window.rpWait) window.rpWait(cid); go(miss); });
             return go([]);
         }; w._r7 = 1; return w; });
 
@@ -20640,7 +20642,7 @@ function adminLogout(){
 
     /* ---------- ① حارس عام: أي نافذة تطلع فوق الكل ---------- */
     var BASE=2147480000;
-    var SKIP={ paSplash:1, paSndUi:1, dataLoadingOverlay:1, lkO:1, ckDash:1, anissaApp:1, cleanerApp:1, parentApp:1, tvApp:1, catApp:1, driverApp:1, adminNav2:1, occDecor:1, ramaDecor:1, ramaBand:1, maintOverlay:1 };
+    var SKIP={ paSplash:1, paSndUi:1, dataLoadingOverlay:1, lkO:1, ckDash:1, anissaApp:1, cleanerApp:1, parentApp:1, tvApp:1, catApp:1, driverApp:1, adminNav2:1, occDecor:1, ramaDecor:1, ramaBand:1, maintOverlay:1, hkTvHi:1, tvxUrg:1 };   /* hkTvHi/tvxUrg: لازم يقعدو فوق أفيشات التلفاز */
     function isOverlay(el){
         if(!el || el.nodeType!==1) return false;
         if(SKIP[el.id]) return false;
@@ -77295,6 +77297,7 @@ function printAugustList() {
         try{ window.repSave(cid); }catch(e){ WAIT = null; seq(); }
         if(WAIT && !E('anAlertWin') && !saved(cid)) setTimeout(function(){ if(WAIT && WAIT.cid === cid && !E('anAlertWin')){ WAIT = null; seq(); } }, 1500);
     };
+    window.rpWait = function(cid){ cid = String(cid); if(E('anissaApp') && cid === CUR && E('rn_' + cid)){ WAIT = { cid:cid, at:Date.now() }; seq(); } };
     /* نستنّاو «تمّ الحفظ» → نسكّروها وحدها و نعدّيو للّي بعدو */
     setInterval(function(){
         if(!WAIT) return;
@@ -105158,11 +105161,12 @@ function printAugustList() {
     window.hkPMok = function(id){ ls('hkPM_' + id, '1'); try{ db.ref(P + 'parentNotifs/' + PB.fam + '/' + id + '/seen').set(true).catch(function(){}); }catch(e){} var m = E('hkPM'); if(m) m.remove(); setTimeout(parentPop, 400); };
 
     /* ══ ⑧ 📺 التلفاز: «مرحبا ليان» بالصوت ══ */
-    var TV = { b:false, q:[], busy:false, seen:{}, vo:null };
+    var TV = { b:false, q:[], busy:false, seen:{}, vo:null, off:0 };
     function bindTv(){
         if(TV.b || !isTV() || !uid()) return;
         TV.b = true;
-        try{ db.ref(P + 'tah/_tvx/hello').on('value', function(s){ var v = s.val(); if(!v || !v.id || TV.seen[v.id] || Date.now() - (+v.at || 0) > 90000) return; TV.seen[v.id] = 1; TV.q.push(v); tvNext(); }, function(){}); }catch(e){}
+        try{ db.ref('.info/serverTimeOffset').on('value', function(s){ TV.off = +s.val() || 0; }); }catch(e){}   /* ساعة الـbox تنجّم تكون غالطة */
+        try{ db.ref(P + 'tah/_tvx/hello').on('value', function(s){ var v = s.val(); if(!v || !v.id || TV.seen[v.id] || Date.now() + TV.off - (+v.at || 0) > 90000) return; TV.seen[v.id] = 1; TV.q.push(v); tvNext(); }, function(){}); }catch(e){}
         try{ speechSynthesis.onvoiceschanged = function(){ TV.vo = null; }; }catch(e){}
         /* الصوت يلزمو ضغطة وحدة على الشاشة (المتصفّح يمنع الصوت وحدو) */
         var C = window.AudioContext || window.webkitAudioContext;
@@ -105204,6 +105208,7 @@ function printAugustList() {
             + '<div style="font-size:30px;color:#7b1fa2;margin-top:6px;">نهارك زين 🌸</div></div>';
         document.body.appendChild(o);
         requestAnimationFrame(function(){ o.style.opacity = '1'; o.firstChild.style.transform = 'scale(1)'; });
+        try{ db.ref(P + 'tah/_tvx/hiAck').set({ id:v.id, at:firebase.database.ServerValue.TIMESTAMP }).catch(function(){}); }catch(e){}
         chime();
         setTimeout(function(){ speak('مرحبا بيك يا ' + (v.f || v.n)); }, 900);
         setTimeout(function(){ o.style.opacity = '0'; setTimeout(function(){ o.remove(); TV.busy = false; tvNext(); }, 450); }, 5200);
@@ -105265,7 +105270,7 @@ function printAugustList() {
     /* ══ الشكل: صفحة كاملة ونافذة من اللوطة، بنفس ألوان التطبيقة اللي محلولة ══ */
     function css(){
         if(E('bbCss')) return; var s = document.createElement('style'); s.id = 'bbCss';
-        s.textContent = '#bbP,#bbS,#waPk{--a:var(--pa,#6a4fd0);--b:var(--pb,#f4f2fc);--t:var(--pt,#2b2550);--m:var(--pm,#665f8a);--l:var(--pl,#e3def4);--s:var(--as,#e6e0fb);direction:rtl;color:var(--t);font-family:PrB,PaA,Cairo,sans-serif;font-size:15px;line-height:1.5;-webkit-tap-highlight-color:transparent}'
+        s.textContent = '#bbP,#bbS,#waPkR{--a:var(--pa,#6a4fd0);--b:var(--pb,#f4f2fc);--t:var(--pt,#2b2550);--m:var(--pm,#665f8a);--l:var(--pl,#e3def4);--s:var(--as,#e6e0fb);direction:rtl;color:var(--t);font-family:PrB,PaA,Cairo,sans-serif;font-size:15px;line-height:1.5;-webkit-tap-highlight-color:transparent}'
             + '#bbP{position:fixed;inset:0;z-index:2147483200;overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--b);display:flex;flex-direction:column}#bbP>div{flex:1 0 auto;width:100%;max-width:712px;box-sizing:border-box;margin:0 auto;padding:0 16px calc(30px + env(safe-area-inset-bottom,0px))}#bbP>div.bbf{flex:none;position:sticky;bottom:0;z-index:6;padding:14px 16px calc(16px + env(safe-area-inset-bottom,0px));border-radius:26px 26px 0 0;background:#fff;box-shadow:0 -6px 22px rgba(40,45,90,.1)}'
             + '#bbP .bbh{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:11px;margin:0 -16px;padding:calc(10px + env(safe-area-inset-top,0px)) 16px 11px;background:var(--b)}#bbP .bbh>div{flex:1;min-width:0}#bbP .bbh b{display:block;font-size:19.5px;font-weight:700;line-height:1.35}#bbP .bbh small{display:block;font-size:13.5px;color:var(--m)}'
             + '#bbS{position:fixed;inset:0;z-index:2147483400;display:flex;align-items:flex-end;justify-content:center;background:rgba(35,35,60,.5)}#bbS>div{width:100%;max-width:560px;max-height:92vh;overflow-y:auto;box-sizing:border-box;padding:19px 16px calc(20px + env(safe-area-inset-bottom,0px));border-radius:28px 28px 0 0;background:var(--b)}@media(min-width:700px){#bbS{align-items:center}#bbS>div{border-radius:28px}}'
@@ -107291,7 +107296,7 @@ function printAugustList() {
 (function(){
     if(window._ahLoad) return; window._ahLoad = 1;
     var on = 0; function ls(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
-    function go(){ if(on || window._ahV1) return; on = 1; var s = document.createElement('script'); s.src = '/occ/ahl.js?v=52a71bf8'; s.async = true; s.onerror = function(){ s.remove(); setTimeout(function(){ on = 0; }, 15000); }; document.head.appendChild(s); }
+    function go(){ if(on || window._ahV1) return; on = 1; var s = document.createElement('script'); s.src = '/occ/ahl.js?v=629bfce6'; s.async = true; s.onerror = function(){ s.remove(); setTimeout(function(){ on = 0; }, 15000); }; document.head.appendChild(s); }
     if(ls('paAdm') !== '1' && !/[?&]tv\b/.test(location.search)) setTimeout(go, ls('paAhl') === '1' ? 0 : 1500);   /* يوصل قبل الدخول: ما يبانش الشكل القديم */
     setInterval(function(){ if(!window._isAdmin && (window.isParentMode || document.getElementById('anissaApp'))) go(); }, 300);
 })();
@@ -107411,7 +107416,7 @@ function printAugustList() {
 <script>
 (function(){
     if(window.tvOpen) return;
-    var SRC = '/occ/tilfaz.js?v=3ab7000d', ask = 0, ST = null, bd = 0;
+    var SRC = '/occ/tilfaz.js?v=fd53e944', ask = 0, ST = null, bd = 0;
     function E(i){ return document.getElementById(i); }
     window.tvOpen = function(){
         if(!window._isAdmin) return; if(window.TVU) return window.TVU.open();
