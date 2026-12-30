@@ -104947,14 +104947,14 @@ function printAugustList() {
 
     /* ══ ① البيانات عند الإدارة ══ */
     var CFG = { late:'08:45', gap:30 }, LINK = {}, USERS = {}, HB = null, DAY = {}, AL = {}, UNKS = {}, AB = {}, B0 = {};
-    function cfg(){ return { late:(CFG && /^\d{1,2}:\d{2}$/.test(CFG.late || '') ? CFG.late : '08:45'), gap:(CFG && +CFG.gap > 0 ? +CFG.gap : 30) }; }
+    function cfg(){ return { late:(CFG && /^\d{1,2}:\d{2}$/.test(CFG.late || '') ? CFG.late : '08:45'), gap:(CFG && +CFG.gap > 0 ? +CFG.gap : 30), exitOpen:!!(CFG && CFG.exitOpen) }; }
     function linkOfKid(cid){ for(var k in LINK){ var l = LINK[k]; if(l && l.t === 'k' && String(l.id) === String(cid)) return l; } return null; }
     function bindAdmin(){
         if(!admin() || !uid()) return;
         var t = today();
         if(!B0.base){
             B0.base = 1;
-            [['cfg', function(v){ CFG = v || {}; }], ['link', function(v){ LINK = v || {}; B0.lk = 1; if(window.pkLink) window.pkLink(); }], ['users', function(v){ USERS = v || {}; }], ['hb', function(v){ HB = v; }], ['unk', function(v){ UNKS = v || {}; }]].forEach(function(p){
+            [['cfg', function(v){ CFG = v || {}; B0.cf = 1; }], ['link', function(v){ LINK = v || {}; B0.lk = 1; if(window.pkLink) window.pkLink(); }], ['users', function(v){ USERS = v || {}; }], ['hb', function(v){ HB = v; }], ['unk', function(v){ UNKS = v || {}; }]].forEach(function(p){
                 try{ db.ref(H + p[0]).on('value', function(s){ p[1](s.val()); soon(); }, function(){}); }catch(e){}
             });
             try{ db.ref(P + 'accessBlocks').on('value', function(s){ AB = s.val() || {}; soon(); }, function(){}); }catch(e){}
@@ -104982,6 +104982,16 @@ function printAugustList() {
     }
     setInterval(function(){ try{ brDown(); }catch(e){} }, 30000);
     window.hikAuto = function(){ return live(); };
+    /* وقت التسكير: الجسر يرجّع الـporte-clés يحلّو قبل ما يطفى الكمبيوتر */
+    function clNorm(){ var h = {}; try{ h = settings || {}; }catch(e){} var i = today(), n = (h.hours && h.hours.to) || '18:00', s = h.satTo || '14:00', e = window.earlyAt ? window.earlyAt(i) : ''; return { d:i, t:e || (new Date().getDay() === 6 ? s : n), n:n, s:s }; }
+    window.hikClose = function(){ return clNorm().t; };
+    setInterval(function(){ try{ if(!admin() || !HB || !HB.page || !B0.cf || document.hidden) return; var c = clNorm(), o = CFG.close || {}; if(['d','t','n','s'].every(function(k){ return c[k] === o[k]; })) return; CFG.close = c; (window.paAuto || function(f){ return f(); })(function(){ return db.ref(H + 'cfg/close').set(c); }).catch(function(){}); }catch(e){} }, 20000);
+    /* الكمبيوتر طفى وفمّا أطفال الجهاز ما يحلّلهمش: إعلام مرّة في العشيّة */
+    window.hikStuck = function(){ return Object.keys(LINK).filter(function(k){ var l = LINK[k]; return l && l.t === 'k' && USERS[k] && USERS[k].ao === true && !(AB[l.id] || {}).blocked && !(window.pkLost && window.pkLost(l.id)); }).length; };
+    setInterval(function(){ try{
+        if(!admin() || !HB || !HB.page || !HB.ts || !window.paLink || !window.paLink.ok(60000)) return; var i = today(), n = window.paLink.now(), d = new Date(), m = d.getHours() * 60 + d.getMinutes(), c = clNorm().t.split(':'); if(m < +c[0] * 60 + +c[1] + 30 || n - HB.ts < 600000 || iso(new Date(HB.ts)) !== i) return; var k = window.hikStuck(); if(!k) return;
+        db.ref(H + 'stuck').transaction(function(v){ return v === i ? undefined : i; }).then(function(r){ if(r && r.committed) adminNotif('🚪 شعّل كمبيوتر الكاسة غدوة قبل ' + (window.openAt ? window.openAt() : '07:00'), 'طفى قبل ما يرجّع ' + (k === 1 ? 'porte-clé واحد' : k + ' porte-clés') + '. كان يقعد طافي، الباب ما يحلّلهمش في الدخول.'); }).catch(function(){});
+    }catch(e){} }, 60000);
 
     /* ══ ② الجسر (كمبيوتر الكاسة برك): الربط ══ */
     function get(path, ms){
@@ -105094,7 +105104,7 @@ function printAugustList() {
         return { ok:false, t:'⚪ موش مربوط مازال' };
     }
     window.hkOpen = function(){ bindAdmin(); window.bebOpen('d'); };
-    window.hikLinks = function(){ return LINK; }; window.hikUsers = function(){ return USERS; }; window.hikHB = function(){ return HB; }; window.hikDay = function(){ return DAY[today()] || {}; }; window.hikCfg = function(){ return cfg(); }; window.hikUnk = function(){ return UNKS; };
+    window.hikLinks = function(){ return LINK; }; window.hikBlk = function(c){ return !!(AB[c] || {}).blocked; }; window.hikUsers = function(){ return USERS; }; window.hikHB = function(){ return HB; }; window.hikDay = function(){ return DAY[today()] || {}; }; window.hikCfg = function(){ return cfg(); }; window.hikUnk = function(){ return UNKS; };
     /* ── 🖥️ التركيب في كمبيوتر الكاسة ── */
     window.bebSetup = function(){ if(MOBILE) return modal('hkSM', '🖥️ كمبيوتر الكاسة', '<div style="text-align:center;padding:14px 6px;font-size:14.5px;line-height:1.9;">التركيب يصير من <b>كمبيوتر الكاسة</b>: حلّ فيه تطبيقة الإدارة ← الباب ← الأجهزة ← كمبيوتر الكاسة.</div>'); setupDraw(true); probe(); };
     function setupDraw(force){
@@ -105450,7 +105460,7 @@ function printAugustList() {
         if(ST.att === null) h = empty('نجيبو في القائمة…');
         else if(!n && !o.ask.length && !o.door.length && !o.done.length) h = empty('ما فمّا حتّى طفل حاضر. سجّل الحضور قبل.');
         if(o.ask.length) h += '<div class="c">' + o.ask.map(function(s){ var a = att(s.id).slm; return row('clock', 'o', esc(s.name), esc(a.n) + ' موش في القائمة. خلّي' + g(s, 'ه', 'ها') + ' معاك', K('الإدارة تقرّر', 'o')); }).join('') + '</div>';
-        if(o.door.length) h += '<h4>خرجو، مع شكون؟</h4><div class="c">' + o.door.map(function(s){ var a = att(s.id); return row('door-open', 'p', esc(s.name), a.hikOut ? 'الـporte-clé ' + esc(a.hikOut) : 'روّح' + g(s, '', 'ت') + ' ' + esc(a.early === true ? '' : a.early), '<button type="button" class="s l" onclick="slmPick(' + q(s.id) + ')">اختار</button>'); }).join('') + '</div>';
+        if(o.door.length) h += '<h4>خرجو، وما تسجّلش مع شكون</h4><div class="c">' + o.door.map(function(s){ var a = att(s.id); return row('door-open', 'p', esc(s.name), a.hikOut ? 'الـporte-clé ' + esc(a.hikOut) : 'روّح' + g(s, '', 'ت') + ' ' + esc(a.early === true ? '' : a.early), '<button type="button" class="s l" onclick="slmPick(' + q(s.id) + ')">اختار</button>'); }).join('') + '</div>';
         if(n) h += '<div class="c">' + o.left.map(function(s){ return row(bus(s) ? 'bus' : 'baby', '', esc(s.name), wt(s, att(s.id)), b(s)); }).join('') + '</div>';
         if(o.done.length) h += '<h4>تسلّمو</h4><div class="c">' + o.done.sort(function(x, y){ return (sl(y, att(y.id)).ts || 0) - (sl(x, att(x.id)).ts || 0); }).map(function(s){ var a = sl(s, att(s.id)); return row(a.k === 'd' ? 'bus' : 'check', 'g', esc(s.name), (a.hm ? esc(a.hm) + '، ' : '') + 'مع ' + esc(a.n) + (a.syn ? '' : '، ' + esc(first(a.by))), a.syn ? '' : '<button type="button" class="s l" onclick="slmUndo(' + q(s.id) + ')">غلطت</button>'); }).join('') + '</div>';
         return { t:'التسليم', s:(r === 'an' ? esc((me().classes || []).map(nick).join('، ')) + '، ' : 'الأقسام الكلّ، ') + ST.d.slice(8) + '/' + ST.d.slice(5, 7), h:h };
@@ -105466,12 +105476,12 @@ function printAugustList() {
     };
     window.slmGo = function(c, i){ var s = kid(c), z = s && rel(s)[i]; if(!z) return; var more = [].map.call(document.querySelectorAll('.slmSb:checked'), function(e){ return e.value; }); save(c, z); more.forEach(function(x){ var s2 = kid(x), z2 = s2 && rel(s2).filter(function(y){ return y.k === z.k || y.n === z.n; })[0]; if(z2) save(x, z2, 1); else if(s2) toast(s2.name + ': ' + z.n + ' موش في قائمتو، سلّمو وحدو', 1); }); };
     function save(c, z, quiet){
-        var s = kid(c), t = today(), a = att(c), hm = a.hikOut && !a.hikRet ? a.hikOut : HM(), u = {}, b = P + 'attendance/' + t + '/' + c + '/'; if(!s) return; if(!net()){ toast('ما فمّاش أنترنت. اكتبها كي يرجع', 1); return; }
+        var s = kid(c), t = today(), a = att(c), aft = !a.hikOut && !!window.hikClose && mins(HM()) >= mins(window.hikClose()) + 30, hm = a.hikOut && !a.hikRet ? a.hikOut : aft ? '' : HM(), u = {}, b = P + 'attendance/' + t + '/' + c + '/'; if(!s) return; if(!net()){ toast('ما فمّاش أنترنت. اكتبها كي يرجع', 1); return; }
         u[b + 'slm'] = { st:'done', k:z.k, n:z.n, hm:hm, ts:Date.now(), by:who(), uid:uid(), d:z.ok || null };
         var bk = z.k !== 'd' && bus(s), ed = window.earlyAt ? window.earlyAt(t) : '';
-        if(z.k !== 'd' && !bk && !a.early && a.st === 'present' && hm < '15:00' && !(ed && mins(hm) >= mins(ed) - 45)){ u[b + 'early'] = hm; u[b + 'earlyBy'] = who(); u[b + 'earlyTs'] = Date.now(); }
+        if(z.k !== 'd' && !bk && !a.early && a.st === 'present' && hm && hm < '15:00' && !(ed && mins(hm) >= mins(ed) - 45)){ u[b + 'early'] = hm; u[b + 'earlyBy'] = who(); u[b + 'earlyTs'] = Date.now(); }
         window.bbX();
-        db.ref().update(u).then(function(){ window.attLg(t, c, 'slm', z.n); if(!quiet) toast(s.name + ': مع ' + z.n); if(!a.hikOut) pn(s, '👋 ' + g(s, 'خرج ', 'خرجت ') + s.name, hm + ' — مع ' + z.n + '. بالسلامة 🌸', '🏠', 'slm_' + t + '_' + c + '_' + Date.now().toString(36)); if(bk && window.trHe) try{ window.trHe(c, 1); }catch(e){} }).catch(err);
+        db.ref().update(u).then(function(){ window.attLg(t, c, 'slm', z.n); if(!quiet) toast(s.name + ': مع ' + z.n); if(!a.hikOut && !aft) pn(s, '👋 ' + g(s, 'خرج ', 'خرجت ') + s.name, hm + ' — مع ' + z.n + '. بالسلامة 🌸', '🏠', 'slm_' + t + '_' + c + '_' + Date.now().toString(36)); if(bk && window.trHe) try{ window.trHe(c, 1); }catch(e){} }).catch(err);
     }
     window.slmUndo = function(c){ var s = kid(c), a = att(c); if(!s || !a.slm) return; if(!confirm('ترجّع ' + s.name + ' «مازال في الروضة»؟')) return; var u = {}, b = P + 'attendance/' + today() + '/' + c + '/'; u[b + 'slm'] = null; if(a.early && a.early === a.slm.hm){ u[b + 'early'] = null; u[b + 'earlyBy'] = null; u[b + 'earlyTs'] = null; } db.ref().update(u).then(function(){ window.attLg(today(), c, 'slmX', a.slm.n); toast('رجع' + g(s, '', 'ت') + ' في القائمة'); }).catch(err); };
     window.slmOther = function(c){ var s = kid(c); if(!s) return; sheet('<h3>شكون جا ياخذ ' + esc(first(s.name)) + '؟</h3><div class="sub">' + g(s, 'خلّيه معاك في الروضة حتّى الإدارة تجاوب.', 'خلّيها معاك في الروضة حتّى الإدارة تجاوب.') + '</div><input id="slmN" placeholder="الاسم الكامل" autocomplete="off"><input id="slmR" placeholder="شنوّة يقربلو؟ عمّو، جارتهم…" autocomplete="off"><div class="one">' + B('ابعث للإدارة', 'slmAsk(' + q(c) + ')', '', 'send') + B('رجوع', 'slmPick(' + q(c) + ')', 'l') + '</div>'); setTimeout(function(){ var e = E('slmN'); if(e) e.focus(); }, 60); };
@@ -105547,17 +105557,18 @@ function printAugustList() {
     window.pkTellGo = function(){ var F = {}, u = {}, k = 'pkT_' + today(); act().forEach(function(s){ if(pst(s.id).st === 'ok') F[famOf(s)] = 1; }); Object.keys(F).forEach(function(f){ u[P + 'parentNotifs/' + f + '/' + k] = { title:'🔑 جيبو الـporte-clé كلّ يوم', body:'بيه يتسجّل الدخول والخروج متاع طفلكم بالساعة. كان ضاع ولّا تكسّر، قولولنا من التطبيقة.', icon:'🔑', ts:Date.now(), seen:false }; }); window.bbX(); db.ref().update(u).then(function(){ toast('تبعث ل' + Object.keys(F).length + ' عايلة'); }).catch(err); };
     /* الأطفال المربوطين في الجهاز = عندهم واحد (مرّة وحدة) */
     function link(){ if(role() !== 'admin' || !PK || !window.hikLinks) return; var L = window.hikLinks(), u = {}, n = 0; Object.keys(L).forEach(function(k){ var l = L[k]; if(l && l.t === 'k' && kid(l.id) && !PK[l.id]){ var b = P + 'tah/_pk/' + l.id + '/'; u[b + 'st'] = 'ok'; u[b + 'n'] = 1; u[b + 'at'] = Date.now(); u[b + 'by'] = 'الجهاز'; n++; } }); if(n) (window.paAuto || function(f){ return f(); })(function(){ return db.ref().update(u); }).catch(function(){}); }
-    window.pkLink = link;
+    window.pkLink = link; window.pkLost = function(c){ var p = (PK || {})[c]; return !!p && (p.st === 'lost' || !!(p.req && p.req.t === 'lost' && p.req.at > (p.at || 0))); };
 
     /* ══ 🔑 الباب (الإدارة): اليوم • الـporte-clés • الأجهزة ══ */
     var TB = 'd';
+    function dur(m){ m = +m || 0; return m < 60 ? m + ' دقيقة' : Math.floor(m / 60) + ' س' + (m % 60 ? ' و' + m % 60 + ' د' : ''); }
     function dayTab(){
-        if(ST.att === null) return empty('نجيبو في الحضور…'); var L = act().map(function(s){ return { s:s, a:att(s.id) }; }), H = L.filter(function(x){ return here(x.a); }), O = H.filter(function(x){ return gone(x.s, x.a) && gone(x.s, x.a) !== 'ask'; }), Q = H.filter(function(x){ return gone(x.s, x.a) === 'ask'; }), D = window.hikDay ? window.hikDay() : {}, lt = H.filter(function(x){ return (D[x.s.id] || {}).late || x.a.st === 'late'; }).length;
-        var h = '<div class="q"><div><b>' + H.length + '</b>دخلو</div><div><b style="color:#0f7d5c">' + (H.length - O.length) + '</b>في الروضة</div><div><b>' + O.length + '</b>خرجو</div><div><b style="color:#a85605">' + lt + '</b>متأخّرين</div></div>';
+        if(ST.att === null) return empty('نجيبو في الحضور…'); var L = act().map(function(s){ return { s:s, a:att(s.id) }; }), H = L.filter(function(x){ return here(x.a); }), O = H.filter(function(x){ return gone(x.s, x.a) && gone(x.s, x.a) !== 'ask'; }), Q = H.filter(function(x){ return gone(x.s, x.a) === 'ask'; }), D = window.hikDay ? window.hikDay() : {}, lt = H.filter(function(x){ return (D[x.s.id] || {}).late || x.a.st === 'late'; }).length, shut = window.hikClose ? mins(HM()) >= mins(window.hikClose()) + 30 : false, or = function(t){ return '<span style="display:block;color:#a85605;font-weight:700">' + t + '</span>'; }, pk = function(s){ return '<button type="button" class="s l" onclick="event.stopPropagation();slmPick(' + q(s.id) + ')">سجّل</button>'; };
+        var h = '<div class="q"><div><b>' + H.length + '</b>دخلو</div><div><b style="color:#0f7d5c">' + (H.length - O.length) + '</b>' + (shut ? 'بلا خروج' : 'في الروضة') + '</div><div><b>' + O.length + '</b>خرجو</div><div><b style="color:#a85605">' + lt + '</b>متأخّرين</div></div>';
         if(Q.length) h += '<div class="c">' + Q.map(function(x){ return row('user-round-x', 'x', esc(x.s.name), esc(x.a.slm.n) + ' موش في القائمة', '<button type="button" class="s rr" onclick="slmAskWin(' + q(x.s.id) + ')">قرّر</button>'); }).join('') + '</div>';
         if(!H.length) return h + empty('ما دخل حدّ مازال.');
         var V = H.filter(function(x){ return gone(x.s, x.a) !== 'ask'; }).sort(function(x, y){ return (gone(x.s, x.a) ? 1 : 0) - (gone(y.s, y.a) ? 1 : 0) || String(x.a.hikIn || x.a.at || '').localeCompare(String(y.a.hikIn || y.a.at || '')); });
-        return h + '<div class="c">' + V.map(function(x){ var a = x.a, s = x.s, z = gone(s, a), l = (D[s.id] || {}).late; return row(z ? 'door-open' : 'baby', z ? 'n' : '', esc(s.name), 'دخل' + g(s, '', 'ت') + ' ' + esc(a.hikIn || a.at || '') + (a.hikIn ? '' : '، ' + esc(first(a.by))) + (z ? '. خرج' + g(s, '', 'ت') + ' ' + esc(sl(s, a) && sl(s, a).st === 'done' ? sl(s, a).hm + ' مع ' + sl(s, a).n : a.hikOut || (a.early === true ? '' : a.early) || '') : ''), z && z !== 'done' ? K('مع شكون؟', 'o') : l ? K('+' + l + ' د', 'o') : '', 'bbLog(' + q(s.id) + ')'); }).join('') + '</div>';
+        return h + '<div class="c">' + V.map(function(x){ var a = x.a, s = x.s, z = gone(s, a), l = (D[s.id] || {}).late; return row(z ? 'door-open' : 'baby', z ? 'n' : '', esc(s.name), 'دخل' + g(s, '', 'ت') + ' ' + esc(a.hikIn || a.at || '') + (a.hikIn ? '' : '، ' + esc(first(a.by))) + (z ? '. خرج' + g(s, '', 'ت') + ' ' + esc(sl(s, a) && sl(s, a).st === 'done' ? sl(s, a).hm + ' مع ' + sl(s, a).n : a.hikOut || (a.early === true ? '' : a.early) || '') : '') + (l ? or('متأخّر' + g(s, '', 'ة') + ' ' + dur(l)) : '') + (z && z !== 'done' ? or('ما تسجّلش مع شكون خرج' + g(s, '', 'ت')) : !z && shut ? or('ما تسجّلش خروج' + g(s, 'و', 'ها')) : ''), (z && z !== 'done') || (!z && shut) ? pk(s) : '', 'bbLog(' + q(s.id) + ')'); }).join('') + '</div><div class="sub">«متأخّر» محسوب من ' + esc((window.hikCfg && window.hikCfg().late) || '08:45') + '. تتبدّل من «الأجهزة».</div>';
     }
     /* علاش الجسر ساكت؟ bye = النافذة تسكّرت، off = السيرفر شاف الاتّصال تقطع */
     window.hikWhy = function(ag){
@@ -105575,9 +105586,11 @@ function printAugustList() {
             + row('printer', 'n', 'طابعة A4', 'تطبع من نافذة Windows، والتطبيقة ما تنجّمش تراقبها', K('ما تتراقبش', 'n')) + row('wifi', on ? 'g' : 'x', 'الأنترنت في الجهاز هذا', '', K(on ? 'متّصل' : 'مقطوع', on ? 'g' : 'x')) + '</div>';
         if(h && fr && Math.abs(h.skew || 0) > 120) o += '<div class="w o">ساعة جهاز الباب غالطة بـ' + Math.round(Math.abs(h.skew) / 60) + ' دقيقة. صلّحها في الجهاز باش الأوقات تكون صحيحة.</div>';
         if(h && fr && h.wait) o += '<div class="w o">فمّا حركات تستنّى باش تتبعث.</div>';
-        var U = window.hikUsers ? window.hikUsers() : {}, L = window.hikLinks ? window.hikLinks() : {}, kl = Object.keys(L).filter(function(k){ return L[k] && L[k].t === 'k'; }), na = kl.filter(function(k){ return U[k] && U[k].ao === false; }), un = kl.filter(function(k){ return U[k] && U[k].ao == null; });
-        if(na.length) o += '<div class="w o"><b style="font-weight:700">' + na.length + ' أطفال مازال الجهاز يحلّلهم الباب حتّى في الخروج.</b> شعّللهم «حضور برك» من هوني.</div>' + B('شعّل «حضور برك» للأطفال', 'bebAO()', '', 'check') + '<div style="height:11px"></div>';
-        else if(kl.length && un.length === kl.length && fr) o += '<div class="w o">الجهاز ما يقولش كان «Attendance Check Only» مشعول. شعّلو باليد لكلّ طفل من صفحة الجهاز، وإلّا الباب يتحلّ حتّى في الخروج.</div>';
+        var U = window.hikUsers ? window.hikUsers() : {}, L = window.hikLinks ? window.hikLinks() : {}, kl = Object.keys(L).filter(function(k){ return L[k] && L[k].t === 'k'; }), CF0 = window.hikCfg ? window.hikCfg() : {}, un = kl.filter(function(k){ return U[k] && U[k].ao == null; }), bl = kl.filter(function(k){ return U[k] && U[k].ao === false && (window.pkLost(L[k].id) || window.hikBlk(L[k].id)); }), sk = !fr && window.hikStuck ? window.hikStuck() : 0;
+        if(kl.length && un.length === kl.length && fr) o += '<div class="w o">الجهاز ما يقولش كان «Attendance Check Only» مشعول. الباب ينجّم يتحلّ حتّى في الخروج.</div>';
+        if(bl.length) o += '<div class="w o">' + (bl.length === 1 ? 'porte-clé موقوف مازال يحلّ' : bl.length + ' porte-clés موقوفين مازالو يحلّو') + ' الباب. ' + (fr ? 'يتوقّفو في دقيقة.' : 'يتوقّفو كي يشعل كمبيوتر الكاسة.') + '</div>';
+        if(sk) o += '<div class="w o"><b style="font-weight:700">شعّل كمبيوتر الكاسة قبل الدخول.</b> فمّا ' + (sk === 1 ? 'طفل' : sk + ' أطفال') + ' الجهاز ما يحلّلهمش الباب حتّى يشعل.</div>';
+        o += '<div class="c">' + row('door-open', CF0.exitOpen ? 'g' : '', 'الباب في الخروج', CF0.exitOpen ? 'يتحلّ بالـporte-clé، ويتسجّل' : 'يتسجّل الخروج برك، والفريق يحلّ', '<button type="button" class="s l" onclick="bebExit()">بدّل</button>') + '</div>';
         var CF = window.hikCfg ? window.hikCfg() : {}, UK = window.hikUnk ? window.hikUnk() : {}, uk = Object.keys(UK).filter(function(c){ return UK[c] && Date.now() - (+UK[c].ts || 0) < 7 * 864e5; });
         if(uk.length) o += '<h4>بطاقات موش معروفة</h4><div class="c">' + uk.map(function(c){ return row('key-round', 'o', esc(c), esc(UK[c].i.slice(8) + '/' + UK[c].i.slice(5, 7)) + ' ' + esc(UK[c].hm) + '. سجّلها في الجهاز على صاحبها', '<button type="button" class="s l" onclick="hkUnkX(' + q(c) + ')">نحّيها</button>'); }).join('') + '</div>';
         o += '<div class="c" style="padding:11px 15px"><div style="display:flex;gap:9px;align-items:center"><b style="flex:1;font-weight:700">متأخّر بعد</b><input id="hkLate" type="time" value="' + esc(CF.late || '08:45') + '" style="width:128px;margin:0"><button type="button" class="s" onclick="hkSaveLate()">احفظ</button></div></div>';
@@ -105592,6 +105605,8 @@ function printAugustList() {
     window.bebDoor = function(){ sheet('<h3>تحلّ الباب توّا؟</h3><div class="sub">يتسجّل بإسمك. ثبّت شكون قدّام الباب.</div><div class="one">' + B('نعم، حلّو', 'bebCmd(\'open\')', '', 'door-open') + B('رجوع', 'bbX()', 'l') + '</div>'); };
     /* السبب يقعد قدّامو، موش 4 ثواني */
     function bebNo(t){ sheet('<h3 class="r">الباب ما تحلّش</h3><div class="sub">' + esc(t) + '</div><div class="w n">حلّ الباب بيدّك توّا.</div><div class="one">' + B('عاود جرّب', 'bebDoor()', '', 'door-open') + B('سكّر', 'bbX()', 'l') + '</div>'); }
+    window.bebExit = function(){ var x = !!((window.hikCfg && window.hikCfg()) || {}).exitOpen; sheet('<h3>' + (x ? 'الخروج: ما يتحلّش بالـporte-clé؟' : 'الخروج: يتحلّ بالـporte-clé؟') + '</h3><div class="sub">' + (x ? 'الباب يتحلّ في الدخول برك. في الخروج يتسجّل الوقت، والفريق يحلّ الباب.' : 'أيّ واحد عندو porte-clé متاع طفل ينجّم يحلّ الباب في الخروج.') + '</div><div class="one">' + B('نعم، بدّل', 'bebExitGo(' + (x ? 0 : 1) + ')', '', 'check') + B('رجوع', 'bbX()', 'l') + '</div>'); };
+    window.bebExitGo = function(v){ window.bbX(); db.ref(P + 'tah/_hik/cfg/exitOpen').set(v ? true : null).then(function(){ toast('تبدّل. يوصل للجهاز في دقيقة كان الكمبيوتر شاعل'); draw(); }).catch(err); };
     window.bebAO = function(){ window.bebCmd('ao', 90000); };
     window.bebCmd = function(op, ms){
         window.bbX(); var H = P + 'tah/_hik/', id = db.ref(H + 'cmd').push().key, r = db.ref(H + 'cmd/' + id + '/done'), end = false, t = setTimeout(function(){ if(end) return; end = true; r.off(); if(op === 'open') return bebNo('كمبيوتر الكاسة ما جاوبش. ' + window.hikWhy()); toast('كمبيوتر الكاسة ما جاوبش', 1); }, ms || 15000); toast('نبعثو في الأمر…');

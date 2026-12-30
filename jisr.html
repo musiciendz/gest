@@ -75,7 +75,7 @@ function ppl(){
     var o = ['cfg|' + (X.cfg.off ? '0' : '1') + '|' + (+X.cfg.gap > 0 ? +X.cfg.gap : 30)];
     Object.keys(X.link).sort().forEach(function(k){
         var l = X.link[k]; if(!l || !/^[A-Za-z0-9_\-]{1,32}$/.test(String(l.e)) || /[|\n]/.test(String(l.id))) return;
-        var kd = l.t === 'k', on = !kd ? '1' : lost(X.pk[l.id]) ? 'L' : (X.ab[l.id] || {}).blocked ? '0' : '1';
+        var kd = l.t === 'k', on = !kd ? '1' : lost(X.pk[l.id]) || hand(l.id) ? 'L' : (X.ab[l.id] || {}).blocked ? '0' : '1';
         o.push([l.e, kd ? 'k' : 's', l.id, on].join('|'));
     });
     var t = o.join('\n') + '\n'; if(t === X.sent && X.sentBoot === X.st.boot && X.st.n === o.length - 1) return;
@@ -87,6 +87,7 @@ function ev(line){
     var f = line.split('|'), z = { seq:+f[0], ts:+f[1], e:f[2], c:f[3], m:+f[4] || 0, t:f[5], id:f[6], dec:f[7], door:f[8] }, d = iso(z.ts), h = hm(z.ts), l = z.e ? linkOf(z.e) : null, age = now() - z.ts, fresh = age < 20 * 60000 && age > -10 * 60000, u = {}, nm = (l && l.n) || '';
     if(!(z.ts > 0)) return Promise.resolve(z.seq);
     u[H + 'ev/' + d + '/' + z.seq] = { t:h + ':' + pad(L(z.ts).getUTCSeconds()), e:z.e, c:z.c, n:nm, m:z.m, w:z.dec, dr:z.door || null };
+    if(z.t === 'k' && z.id && z.dec === 'lost' && !lost(X.pk[z.id])){ z.dec = 'out'; u[H + 'ev/' + d + '/' + z.seq].w = 'out'; }   /* hand(): موش ضايع بالحقّ */
     var go = Promise.resolve();
     if(z.t === 'k' && z.id && /^(in|ret|blk|out)$/.test(z.dec)){
         var A = db.ref(P + 'attendance/' + d + '/' + z.id), D = H + 'day/' + d + '/' + z.id + '/', slm = null;
@@ -142,12 +143,37 @@ async function users(){
     }
     /* طفل توقّف قبل في الجهاز نفسو: كان «حضور برك» مشعول نرجّعوه يتسجّل (الباب عند الجسر) */
     for(var k in X.link){ var l = X.link[k], u = out[k]; if(l && l.t === 'k' && u && u.ao === true && !u.en){ var r = await req('/hik/user?emp=' + encodeURIComponent(l.e) + '&on=1', null, 15000).catch(function(){ return null; }); if(r && r.ok) u.en = true; } }
-    await db.ref(H + 'users').set(out); X.uAt = Date.now(); return true;
+    X.us = out; await db.ref(H + 'users').set(out); X.uAt = Date.now(); return true;
 }
-async function attOnly(){
-    var n = 0, no = 0, why = ''; for(var k in X.link){ var l = X.link[k]; if(!l || l.t !== 'k') continue; var r = await req('/hik/att?emp=' + encodeURIComponent(l.e) + '&on=1', null, 20000).catch(function(){ return { ok:false, err:'net' }; }); if(r.ok) n++; else { no++; why = r.err || ''; if(why === 'nofield') break; } }
-    await users(); return { ok:!no, n:n, no:no, why:why };
+/* ── الباب: الدخول يحلّ، الخروج لا ──
+   الطفل البرّا: الجهاز يحلّلو وحدو (يخدم حتّى والكمبيوتر طافي). دخل: porte-clé متاعو يولّي «حضور برك»، يتسجّل وما يحلّش.
+   خرج من 3 دقايق ولّا الروضة سكّرت: يرجع يحلّ، باش غدوة يلقاه حاضر. الموقوف والضايع: ما يحلّش أبداً.
+   cfg/exitOpen = الإدارة تحبّ الباب يتحلّ في الخروج زادة • cfg/close = { d, t (اليوم), n (العادي) } تكتبو تطبيقة الإدارة */
+var AO = { busy:0, no:0, wait:0 };
+function closed(){ var c = (X.cfg || {}).close || {}, t = c.d === iso(now()) ? c.t : L(now()).getUTCDay() === 6 ? c.s || '14:00' : c.n || '18:00'; return mins(hm(now())) >= (mins(t) || 1080) + 20; }
+function outOld(r){ return !!(r && r.out) && now() - (+r.outTs || 0) > 180000; }
+function hand(id){ var r = (X.day || {})[id]; return !!((X.tm || {})[id] && !(r && r.in)); }
+function wantAO(l){
+    if(lost(X.pk[l.id]) || (X.ab[l.id] || {}).blocked) return true; if(X.cfg.exitOpen || X.cfg.off || closed()) return false;
+    var r = X.day[l.id]; if(outOld(r)) return false; if((X.sd || {})[l.id] && !(r && r.out)) return false; return !!(r && (r.in || r.out)) || hand(l.id);
 }
+async function doorAO(){
+    if(AO.busy || AO.no || now() < AO.wait || X.dup || X.deaf || !X.us || !X.day || !X.link || !X.ab || !X.pk || !X.cfg || !X.st || !X.st.dev || X.seq == null || X.st.seq > X.seq) return; AO.busy = 1;
+    try{ for(var k in X.link){
+        var l = X.link[k], u = X.us[k]; if(!l || l.t !== 'k' || !u || u.ao == null) continue; var w = wantAO(l); if(u.ao === w) continue;
+        var r = await req('/hik/att?emp=' + encodeURIComponent(l.e) + '&on=' + (w ? 1 : 0), null, 20000).catch(function(){ return { ok:false, err:'net' }; });
+        if(r.ok){ u.ao = w; db.ref(H + 'users/' + k + '/ao').set(w).catch(function(){}); } else { if(r.err === 'nofield') AO.no = 1; AO.wait = now() + 30000; break; }
+    } }catch(e){ AO.wait = now() + 30000; } AO.busy = 0;
+}
+/* اللي سجّلتهم الأنيسة باليد (tm)، واللي تسلّمو بلا porte-clé (sd) */
+async function handDay(){
+    if(!uid || !X.net || X.dup || !X.link) return; var d = iso(now()), T = {}, S = {}, aft = hm(now()) >= '12:00';
+    for(var k in X.link){ var l = X.link[k]; if(!l || l.t !== 'k') continue; var a = (await db.ref(P + 'attendance/' + d + '/' + l.id).once('value')).val(); if(!a) continue;
+        if((a.slm && a.slm.st === 'done') || a.early) S[l.id] = 1; else if(aft && !a.hikIn && (a.st === 'present' || a.st === 'late') && mins(hm(now())) - (mins(a.at) || 0) >= 60) T[l.id] = 1; }
+    if(d !== iso(now())) return; X.tm = T; X.sd = S; ppl();
+}
+var dayR = null, dayD = '';
+function dayBind(){ var d = iso(now()); if(!uid || d === dayD) return; dayD = d; if(dayR) dayR.off(); X.day = null; X.tm = {}; X.sd = {}; dayR = db.ref(H + 'day/' + d); dayR.on('value', function(s){ X.day = s.val() || {}; }, den); }
 var Q = [];
 function cmd(id, c){ if(X.dup || !c || c.done || Math.abs(now() - (+c.ts || 0)) > 120000) return; Q.push([id, c]); if(Q.length === 1) nextC(); }
 function nextC(){
@@ -158,7 +184,7 @@ function nextC(){
         if(c.op === 'open' && Math.abs(now() - (+c.ts || 0)) > 30000) return fin({ ok:false, code:0, old:1 });
         if(c.op === 'open') return req('/hik/open', null, 15000).then(function(j){ fin({ ok:!!j.ok, code:j.code || 0 }); });
         if(c.op === 'users') return users().then(function(o){ fin({ ok:!!o, code:o ? 200 : 0 }); });
-        if(c.op === 'ao') return attOnly().then(fin);
+        if(c.op === 'ao'){ AO.no = AO.wait = 0; return doorAO().then(function(){ return users(); }).then(function(o){ fin({ ok:!!o, n:0, no:0 }); }); }
         /* الكاسة عن بعد: أمر أقدم من 30 ثانية ما يتحلّش */
         if(c.op === 'kasa'){ if(Math.abs(now() - (+c.ts || 0)) > 30000) return fin({ ok:false, code:0, old:1 }); return req('/kick?pin=' + (+c.pin === 5 ? 5 : 2), null, 8000).then(function(k){ if(k && k.ok) shout(c); fin({ ok:!!(k && k.ok), err:(k && k.err) || null }); }); }
         if(c.op === 'prn') return req('/ping').then(function(j){ X.prn = !!j.prn; hb(); fin({ ok:!!j.prn }); });
@@ -222,6 +248,7 @@ function tick(){
     if(X.dup) return; n++;
     if(n % 2 === 1) req('/beb/st', null, 5000).then(function(j){ X.st = j && j.ok && j.v >= 6 ? j : null; X.ok = Date.now(); }, function(){ X.st = null; }).then(function(){ paint(); ppl(); pull(); });
     if(n % 60 === 3) req('/ping', null, 5000).then(function(j){ X.prn = !!j.prn; }, function(){ X.prn = null; });
+    dayBind(); if(n % 3 === 0) doorAO(); if(n % 300 === 25) handDay().catch(function(){});
     if(n % 30 === 5) hb(); if(n % 300 === 200) fresh(); if(n % 60 === 20) forgot(); if(n % 21600 === 0) prune();
     if(uid && X.net && X.link && X.st && X.st.dev && (!X.uAt || Date.now() - X.uAt > 600000) && !X.uB){ X.uB = 1; users().catch(function(){}).then(function(){ X.uB = 0; X.uAt = Date.now(); }); }
 }
