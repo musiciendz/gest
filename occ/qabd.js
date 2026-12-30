@@ -19,6 +19,8 @@
     function dl(i){ var d = new Date(i + 'T12:00:00'); return DN[d.getDay()] + ' ' + d.getDate() + ' ' + MN[d.getMonth()]; }
     function rn(o){ return 'ق-' + ('000' + o.no).slice(-Math.max(4, String(o.no).length)); }
     function at(t){ var i = b.iso(new Date(t)); return (i === b.today() ? '' : dm(i) + ' ') + b.HM(t); }
+    /* النوافذ القدم (الخلاص، الصلاحيات) يتحلّو تحت الصفحة هذي: نخرجو منها قبل */
+    function leave(){ var p = E('bbP'); if(p) p.remove(); }
     function pl(n, a, d, m){ return n === 1 ? a : n === 2 ? 'زوز ' + m : n + ' ' + (n < 11 ? m : d); }   /* قبضة وحدة، زوز قبضات، 5 قبضات، 12 قبضة */
     function admin(){ return !!window._isAdmin; }
     function vals(o){ return Object.keys(o || {}).map(function(k){ return Object.assign({ id:k }, o[k]); }); }
@@ -212,7 +214,7 @@
     /* ══════════ الإدارة ══════════ */
     var A = { on:0, ops:null, H:{}, X:{}, T:{}, an:null, L:{} }, PB = 0, DEV = 'd' + Math.random().toString(36).slice(2, 9);
     function aBind(){
-        if(A.on || !admin()) return; A.on = 1; var z = Date.now() - 45 * 864e5, l = function(r, f){ r.on('value', function(s){ f(s.val() || {}); b.draw(); if(window.qabdCard) window.qabdCard(); }, function(){}); };
+        if(A.on || !admin()) return; A.on = 1; var z = Date.now() - 45 * 864e5, l = function(r, f){ r.on('value', function(s){ f(s.val() || {}); b.draw(); pmRe(); if(window.qabdCard) window.qabdCard(); }, function(){}); };
         l(db.ref(T + '_qabd').orderByChild('ts').startAt(z), function(v){ A.ops = v; post(); }); l(db.ref(T + '_qabdH'), function(v){ A.H = v; }); l(db.ref(T + '_qabdX'), function(v){ A.X = v; }); l(db.ref(T + '_qabdT').orderByChild('ts').startAt(z), function(v){ A.T = v; }); l(db.ref(P + 'anissas'), function(v){ A.an = v; }); l(db.ref(T + '_qabdL').limitToLast(60), function(v){ A.L = v; });
         setInterval(function(){ try{ post(); pub(); }catch(e){} }, 60000); setTimeout(pub, 25000);
     }
@@ -309,9 +311,9 @@
     }
     function lx(id, how){
         var o = A.ops[id], l = o && o.ap && !o.ap.lx ? +o.ap.left || 0 : 0; if(!l) return; window.bbX(); var u = {}; u['_qabd/' + id + '/ap/lx'] = how; u['_qabd/' + id + '/ap/lby'] = b.who(); if(!o.ho) u['_qabdH/' + o.uid + '/v'] = SV.increment(-l);
-        db.ref(P + 'tah').update(u).then(function(){ b.toast(how === 'ret' ? 'تسجّل: رجعت للوليّ' : 'سجّلها في الخلاص توّا'); if(how === 'use' && window.upOpen) window.upOpen(o.cid, { amt:l / 1000 }); }).catch(b.err);
+        db.ref(P + 'tah').update(u).then(function(){ b.toast(how === 'ret' ? 'تسجّل: رجعت للوليّ' : 'سجّلها في الخلاص توّا'); if(how === 'use' && window.upOpen){ leave(); window.upOpen(o.cid, { amt:l / 1000 }); } }).catch(b.err);
     }
-    function seen(id){ var o = A.ops[id]; window.bbX(); db.ref(T + '_qabdX/' + id).update({ st:'seen', by2:b.who(), t2:SV.TIMESTAMP }).then(function(){ if(o && window.upOpen) window.upOpen(o.cid); }).catch(b.err); }
+    function seen(id){ var o = A.ops[id]; window.bbX(); db.ref(T + '_qabdX/' + id).update({ st:'seen', by2:b.who(), t2:SV.TIMESTAMP }).then(function(){ if(o && window.upOpen){ leave(); window.upOpen(o.cid); } }).catch(b.err); }
 
     /* ── استلمت منها: الفلوس تدخل للكاسة توّا ── */
     var TK = null;
@@ -337,14 +339,20 @@
     /* ── الصلاحيات ── */
     var PU = '';
     function lastL(u){ var L = vals(A.L).filter(function(x){ return x.u === u; }).sort(function(x, y){ return y.ts - x.ts; })[0]; return L ? 'آخر تبديل: ' + esc(L.by) + '، ' + at(L.ts) : ''; }
-    function pPerms(){ css(); return { t:'صلاحيات القبض', s:'اختار الموظّفة', h:'<div class="c">' + stf().map(function(a){ var q0 = a.qb || {}, c = CAT.filter(function(z){ return q0[z[0]]; }).map(function(z){ return z[1]; }); return row('user-round', q0.on ? 'g' : 'n', esc(a.name), q0.on ? esc(c.join('، ')) : 'ما تقبضش', b.svg('chevron-left', 20), 'QBU.perm(' + q(a.id) + ')'); }).join('') + '</div><div class="sub">فاتن تقبض من تطبيقة الإدارة بالكود متاعها كيما العادة.</div>' }; }
+    function pPerms(){ css(); return { t:'صلاحيات القبض', s:'نفس نافذة «صلاحيات» الفريق', h:'<div class="c">' + stf().map(function(a){ var q0 = a.qb || {}, c = CAT.filter(function(z){ return q0[z[0]]; }).map(function(z){ return z[1]; }); return row('user-round', q0.on ? 'g' : 'n', esc(a.name), q0.on ? esc(c.join('، ')) : 'ما تقبضش', b.svg('chevron-left', 20), 'QBU.perm(' + q(a.id) + ')'); }).join('') + '</div><div class="sub">فاتن تقبض من تطبيقة الإدارة بالكود متاعها كيما العادة.</div>' }; }
     function perms(){ b.page(pPerms, function(){ b.page(pNow); return false; }); }
-    function tg(k, on, l){ return '<button type="button" class="tg' + (on ? ' on' : '') + '" role="switch" aria-checked="' + !!on + '" aria-label="' + l + '" onclick="QBU.set(' + q(k) + ')"></button>'; }
-    function pPerm(){
-        css(); var a = (A.an || {})[PU] || {}, z = a.qb || {}, r = function(k, i, c, t, s){ return row(i, c, t, s, tg(k, z[k], t)); };
-        return { t:esc(a.name || ''), s:'صلاحيات القبض', h:'<h4>تقبض شنوّة؟</h4><div class="c">' + CAT.map(function(c){ return r(c[0], c[2], c[3], c[1], c[0] === 'oth' ? 'نوادي، نقل وقتي، حفلات' : ''); }).join('') + '</div><h4>حدود</h4><div class="c">' + r('multi', 'plus', '', 'برشا أنواع في قبضة وحدة', '') + r('part', 'wallet', 'o', 'دفعة جزئية', 'تقبل أقلّ من المطلوب') + r('re', 'printer', '', 'تعاود تطبع وصل', 'عليه «نسخة ثانية»')
-            + '<label class="r"><span class="i x">' + b.svg('key-round') + '</span><div><b>أكثر عهدة (د.ت)</b><small>كي توصلها، يلزمها تسلّم. فارغ = بلا سقف</small></div><input id="qbCap" inputmode="numeric" autocomplete="off" style="width:86px;margin:0;text-align:center;font-weight:700" value="' + esc(z.cap || '') + '" onchange="QBU.cap(this.value)"></label></div><div class="c">' + row('key-round', 'n', 'ديما عند الإدارة', 'المعلوم الشهري، الترسيم، الشيك والتحويل، التصحيح، الترجيع') + '</div><div class="sub">' + lastL(PU) + '</div>' };
+    /* القسم «القبض» في نافذة صلاحيات الفريق (acPmW) */
+    var EM = { meal:'🍽️', snack:'🍎', sat:'🗓️', sup:'👕', oth:'➕' };
+    function pmSec(u){
+        aBind(); PU = u; var e = E('acQb'); if(!e) return; if(!A.an){ setTimeout(function(){ pmSec(u); }, 300); return; }
+        var a = A.an[u] || {}, z = a.qb || {}, on = CAT.some(function(c){ return z[c[0]]; }), hd = function(t){ return '<div style="margin:14px 2px 2px;font-size:15px;font-weight:900;">' + t + '</div>'; }, R = function(k, i, t, s){ return window.acPmRow('QBU.set(' + q(k) + ')', i, t, s, z[k]); };
+        var h = hd('القبض نقداً') + CAT.map(function(c){ return R(c[0], EM[c[0]], c[0] === 'sat' ? 'تقبض خلاص السبت' : c[0] === 'oth' ? 'تقبض معاليم أخرى' : 'تقبض ' + c[1], c[0] === 'oth' ? 'نوادي، نقل وقتي، حفلات' : ''); }).join('')
+            + (on ? R('multi', '📋', 'برشا أنواع في قبضة وحدة', '') + R('part', '💵', 'دفعة جزئية', 'تقبل أقلّ من المطلوب') + R('re', '🖨️', 'تعاود تطبع وصل', 'عليه «نسخة ثانية»')
+                + '<label style="display:flex;align-items:center;gap:10px;padding:11px 2px;border-bottom:1px solid #f0f0f0;"><span style="font-size:22px;">💰</span><div style="flex:1;min-width:0;"><b style="font-size:14.5px;">أكثر عهدة (د.ت)</b><div style="font-size:12px;color:#888;line-height:1.5;">كي توصلها، يلزمها تسلّم. فارغ = بلا سقف</div></div><input id="qbCap" inputmode="numeric" autocomplete="off" style="flex:none;width:80px;box-sizing:border-box;margin:0;padding:9px;border:2px solid #e0e0e0;border-radius:10px;text-align:center;font-family:Cairo;font-size:16px;font-weight:900;" value="' + esc(z.cap || '') + '" onchange="QBU.cap(this.value)"></label>' : '')
+            + '<div style="margin:8px 2px 0;font-size:12px;color:#777;line-height:1.7;">المعلوم الشهري، الترسيم، الشيك والتحويل ديما عند الإدارة.' + (lastL(u) ? '<br>' + lastL(u) : '') + '</div>' + hd('صلاحيات أخرى');
+        if(e._h !== h){ e._h = h; e.innerHTML = h; }
     }
+    function pmRe(){ if(PU && E('acQb') && !(document.activeElement && document.activeElement.id === 'qbCap')) pmSec(PU); }
     function save(u, up, k, v){ var a = A.an[u] || {}, w = {}; Object.keys(up).forEach(function(x){ w[P + 'anissas/' + u + '/qb/' + x] = up[x]; }); w[T + '_qabdL/' + db.ref(T + '_qabdL').push().key] = { u:u, nm:a.name || '', k:k, v:v == null ? null : v, by:b.who(), ts:SV.TIMESTAMP }; return db.ref().update(w).then(pub).catch(b.err); }
     function setP(k){
         var a = A.an[PU]; if(!a) return; if(!b.net()) return b.toast('ما فماش أنترنت', 1); var z = Object.assign({}, a.qb), up = {}, first = !a.qb; z[k] = !z[k]; up[k] = z[k] || null; var on = CAT.some(function(c){ return z[c[0]]; }); up.on = on || null;
@@ -353,5 +361,5 @@
     function cap(v){ v = parseInt(String(v).replace(/\D/g, ''), 10); save(PU, { cap:v > 0 ? v : null }, 'cap', v > 0 ? v : null); }
 
     window.QBU = { open:open, home:function(){ b.page(pHome); }, pick:pick, q:function(v){ Q = v; var e = E('qbL'); if(e) e.innerHTML = kidsH(); }, kid:kidGo, tog:tog, amt:function(v){ V.amt = v.trim() === '' ? '0' : v; var due = sum(chosen(), function(g){ return g.due; }), r = E('qbR'), e = E('qbE'); if(r) r.textContent = restT(due); if(e) e.textContent = errT(); }, review:review, go:go, print:print, pr2:function(id){ V.done = Object.assign({ id:id }, HIS[id]); b.page(pDone, function(){ b.page(pHome); return false; }); print(id); }, op:opS, fix:fix, fixGo:fixGo,
-        aop:aop, lx:lx, seen:seen, aprint:function(id){ var o = A.ops[id]; if(o && window.rcpPrint) window.rcpPrint(o.cid, id, 1); }, take:take, cnt:cnt, takeGo:takeGo, perms:perms, perm:function(u){ PU = u; b.page(pPerm, function(){ perms(); return false; }); }, set:setP, cap:cap, bind:function(){ if(admin()) aBind(); else bindMe(); }, held:function(){ return A.ops ? heldSum() : 0; }, info:function(){ return { h:heldSum(), n:held().length, x:asks().length + ops().filter(left).length }; } };
+        aop:aop, lx:lx, seen:seen, aprint:function(id){ var o = A.ops[id]; if(o && window.rcpPrint) window.rcpPrint(o.cid, id, 1); }, take:take, cnt:cnt, takeGo:takeGo, perms:perms, perm:function(u){ leave(); window.acPmW(u); }, pm:pmSec, set:setP, cap:cap, bind:function(){ if(admin()) aBind(); else bindMe(); }, held:function(){ return A.ops ? heldSum() : 0; }, info:function(){ return { h:heldSum(), n:held().length, x:asks().length + ops().filter(left).length }; } };
 })();
