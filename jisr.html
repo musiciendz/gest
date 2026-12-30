@@ -20,8 +20,8 @@ p{margin-top:14px;padding:12px 15px;border-radius:17px;background:#e6e0fb;color:
 </head>
 <body>
 <main>
-<header><img src="/logo-hd.webp" alt=""><div><h1>جسر الباب</h1><small id="ck"></small></div></header>
-<ul>
+<header><img src="/logo-hd.webp" alt=""><div><h1 id="h">جسر الباب</h1><small id="ck"></small></div></header>
+<ul id="ls">
 <li><div><b>جهاز الباب</b><small id="dS"></small></div><i id="d">نثبّتو</i></li>
 <li><div><b>الجسر</b><small id="jS"></small></div><i id="j">نثبّتو</i></li>
 <li><div><b>الطابعة الحرارية</b><small id="pS"></small></div><i id="p">نثبّتو</i></li>
@@ -58,6 +58,8 @@ function req(path, body, ms){
 }
 /* ── الشاشة ── */
 function paint(){
+    if(X.dup){ E('ck').textContent = hm(now()); E('ls').style.display = 'none'; E('h').textContent = 'نافذة زايدة'; E('m').textContent = 'الجسر يخدم في نافذة أخرى في الكمبيوتر هذا. سكّر هذي برك.'; E('m').className = 'w'; document.title = 'زايدة، سكّرها'; return; }
+    if(E('ls').style.display){ E('ls').style.display = ''; E('h').textContent = 'جسر الباب'; }
     var s = X.st, nt = now(); E('ck').textContent = hm(nt);
     if(!s) set('j', 'r', 'ما يجاوبش', 'شعّل الجسر ولّا عاود ركّبو'); else set('j', 'g', 'يخدم', 'نسخة ' + s.v + '، ' + s.n + ' porte-clé');
     if(!s) set('d', '', 'ما نعرفوش', ''); else if(!s.cfg) set('d', 'o', 'موش مربوط', 'اربطو من تطبيقة الإدارة'); else set('d', s.dev ? 'g' : 'r', s.dev ? 'متّصل' : 'ما يجاوبش', s.okAt ? 'آخر جواب ' + hm(s.okAt) : '');
@@ -152,6 +154,8 @@ function nextC(){
     var x = Q[0]; if(!x) return; var id = x[0], c = x[1], R = db.ref(H + 'cmd/' + id + '/done'), fin = function(o){ R.set(Object.assign({ at:now() }, o)).catch(function(){}); Q.shift(); nextC(); };
     R.transaction(function(v){ return v ? undefined : { run:ME, at:now() }; }).then(function(r){
         if(!r || !r.committed){ Q.shift(); return nextC(); }
+        /* الباب: أمر أقدم من 30 ثانية ما يتحلّش (اللي قدّام الباب ينجّم يكون تبدّل) */
+        if(c.op === 'open' && Math.abs(now() - (+c.ts || 0)) > 30000) return fin({ ok:false, code:0, old:1 });
         if(c.op === 'open') return req('/hik/open', null, 15000).then(function(j){ fin({ ok:!!j.ok, code:j.code || 0 }); });
         if(c.op === 'users') return users().then(function(o){ fin({ ok:!!o, code:o ? 200 : 0 }); });
         if(c.op === 'ao') return attOnly().then(fin);
@@ -179,7 +183,7 @@ function shout(c){
 }
 function hb(){
     if(!uid || !X.net || X.dup) return; var s = X.st || {};
-    db.ref(H + 'hb').set({ ts:SV, dev:ME, ok:!!s.dev, cfg:!!s.cfg, br:!!X.st, v:s.v || 0, prn:X.prn == null ? null : X.prn, last:s.last || 0, skew:Math.round((s.skew || 0) / 1000), base:s.base || '', n:s.n || 0, wait:X.st && X.seq != null && s.seq > X.seq ? 1 : 0, page:2, ks:1 }).then(function(){ X.hbOk = Date.now(); }, function(e){ X.err = String(e.code || e.message); if(/permission/i.test(X.err)) den(e); });
+    db.ref(H + 'hb').set({ ts:SV, dev:ME, ok:!!s.dev, cfg:!!s.cfg, br:!!X.st, v:s.v || 0, prn:X.prn == null ? null : X.prn, last:s.last || 0, skew:Math.round((s.skew || 0) / 1000), base:s.base || '', n:s.n || 0, wait:X.st && X.seq != null && s.seq > X.seq ? 1 : 0, page:2, ks:1, ls:X.deaf ? 0 : 1 }).then(function(){ X.hbOk = Date.now(); }, function(e){ X.err = String(e.code || e.message); if(/permission/i.test(X.err)) den(e); });
 }
 /* ── نساو الـporte-clé: 10:00، طفل حاضر بلا ضربة ── */
 function forgot(){
@@ -200,11 +204,16 @@ function prune(){
 function bind(){
     [['link', 'link'], ['cfg', 'cfg']].forEach(function(z){ db.ref(H + z[1]).on('value', function(s){ X[z[0]] = s.val() || {}; ppl(); }, den); });
     db.ref(P + 'accessBlocks').on('value', function(s){ X.ab = s.val() || {}; ppl(); }, den); db.ref(P + 'tah/_pk').on('value', function(s){ X.pk = s.val() || {}; ppl(); }, den);
-    db.ref(H + 'sync/seq').once('value').then(function(s){ X.seq = +s.val() || 0; }, den); db.ref(H + 'cmd').on('child_added', function(s){ cmd(s.key, s.val()); }, function(){}); db.ref(H + 'pj').orderByChild('st').equalTo('new').on('child_added', function(s){ PJ[s.key] = s.val(); pjN(); }, function(){});
+    db.ref(H + 'sync/seq').once('value').then(function(s){ X.seq = +s.val() || 0; }, den); db.ref(H + 'cmd').on('child_added', function(s){ cmd(s.key, s.val()); }, den); db.ref(H + 'pj').orderByChild('st').equalTo('new').on('child_added', function(s){ PJ[s.key] = s.val(); pjN(); }, den);
     setTimeout(prune, 60000); setTimeout(fresh, 20000);
 }
-function den(e){ X.msg = 'Firebase رفض: ' + (e && e.code || '') + '. لازم القواعد الجديدة تتلصق، ولّا عاود «اربط الجسر» من تطبيقة الإدارة.'; paint(); }
-app.auth().onAuthStateChanged(function(u){ if(uid && !u){ uid = ''; return location.reload(); } if(u && !uid){ uid = u.uid; bind(); if(X.net && !X.dup){ db.ref(H + 'hb/off').onDisconnect().set(SV).catch(function(){}); setTimeout(hb, 1500); } } paint(); });
+function deaf(){
+    if(X.deaf) return; X.deaf = 1; hb(); var k = 0; try{ k = +sessionStorage.getItem('deaf') || 0; sessionStorage.setItem('deaf', k + 1); }catch(e){}
+    setTimeout(function(){ location.reload(); }, [4000, 15000, 60000][k] || 300000);
+}
+setTimeout(function(){ if(!X.deaf) try{ sessionStorage.removeItem('deaf'); }catch(e){} }, 90000);
+function den(e){ deaf(); X.msg = 'Firebase رفض: ' + (e && e.code || '') + '. لازم القواعد الجديدة تتلصق، ولّا عاود «اربط الجسر» من تطبيقة الإدارة.'; paint(); }
+app.auth().onAuthStateChanged(function(u){ if(uid && !u){ uid = ''; return location.reload(); } if(uid && u.uid !== uid) return deaf(); if(u && !uid){ uid = u.uid; bind(); if(X.net && !X.dup){ db.ref(H + 'hb/off').onDisconnect().set(SV).catch(function(){}); setTimeout(hb, 1500); } } paint(); });
 db.ref('.info/connected').on('value', function(s){ X.net = !!s.val(); paint(); if(X.net) setTimeout(function(){ if(uid && !X.dup) db.ref(H + 'hb/off').onDisconnect().set(SV).catch(function(){}); hb(); }, 1500); });
 /* النافذة تسكّرت: التليفون يعرف في الحين */
 window.addEventListener('pagehide', function(){ if(uid && !X.dup && X.net) try{ db.ref(H + 'hb/bye').set(SV); }catch(e){} }); db.ref('.info/serverTimeOffset').on('value', function(s){ OFF = +s.val() || 0; });
@@ -225,9 +234,9 @@ function run(){ try{ var w = new Worker(URL.createObjectURL(new Blob(['setInterv
 var hold = function(){ return new Promise(function(){}); };
 if(navigator.locks && navigator.locks.request) navigator.locks.request('pa-jisr', { ifAvailable:true }, function(l){
     if(l){ run(); return hold(); }
-    X.dup = 1; X.msg = 'الجسر محلول في نافذة أخرى. تنجّم تسكّر هذي.'; paint();
+    X.dup = 1; paint(); setInterval(function(){ if(X.dup) paint(); }, 20000);
     /* الأخرى تسكّرت: هذي تكمّل وحدها، من آخر حركة تكتبت */
-    navigator.locks.request('pa-jisr', function(){ X.dup = 0; X.msg = ''; X.seq = null; if(uid){ db.ref(H + 'sync/seq').once('value').then(function(s){ X.seq = +s.val() || 0; }, den); if(X.net) db.ref(H + 'hb/off').onDisconnect().set(SV).catch(function(){}); } run(); setTimeout(hb, 3000); return hold(); });
+    navigator.locks.request('pa-jisr', function(){ X.dup = 0; X.msg = ''; X.seq = null; if(uid){ db.ref(H + 'sync/seq').once('value').then(function(s){ X.seq = +s.val() || 0; }, den); if(X.net) db.ref(H + 'hb/off').onDisconnect().set(SV).catch(function(){}); /* الأوامر اللي جاو وقت التبديل */ db.ref(H + 'cmd').once('value').then(function(s){ s.forEach(function(c){ cmd(c.key, c.val()); }); }, den); pjN(); } run(); setTimeout(hb, 3000); return hold(); });
 }); else run();
 window.__X = X;
 })();

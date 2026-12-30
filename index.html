@@ -105064,7 +105064,7 @@ function printAugustList() {
         var ph = wa(s.phone);
         if(ph) window.open('https://wa.me/' + ph + '?text=' + encodeURIComponent(txt), '_blank');
         var cid = db.ref(H + 'cmd').push().key, u = {};
-        u[H + 'cmd/' + cid] = { op:'open', by:'الإدارة', ts:now, al:id };
+        u[H + 'cmd/' + cid] = { op:'open', by:'الإدارة', ts:window.paLink ? Math.round(window.paLink.now()) : now, al:id };
         u[H + 'alert/' + today() + '/' + id + '/h'] = { act:'open', by:'الإدارة', at:now };
         db.ref().update(u).then(function(){
             try{ db.ref(P + 'parentNotifs/' + fam).push({ title:'🔓 الباب تحلّ بصفة استثنائية', body:nm + ' — اليوم ' + a.hm + '. الـPorte-clé موقوف خاطر المعلوم الشهري موش خالص' + (a.rest ? ' (' + fmt(a.rest) + ' د.ت)' : '') + '. الرجاء الخلاص في أقرب وقت 🌸', icon:'🔓', ts:now, seen:false, kind:'hikOpen', sid:String(a.cid), rest:+a.rest || 0 }); }catch(e){}
@@ -105562,14 +105562,14 @@ function printAugustList() {
     /* علاش الجسر ساكت؟ bye = النافذة تسكّرت، off = السيرفر شاف الاتّصال تقطع */
     window.hikWhy = function(ag){
         var h = window.hikHB ? window.hikHB() : null; if(!h || !h.ts) return 'مازال ما تربطش'; var n = window.paLink ? window.paLink.now() : Date.now(); ag = ag || 'من ' + HM(h.ts);
-        if(n - h.ts < 100000 && !h.bye) return h.br ? 'الجسر يخدم' : 'الصفحة محلولة، أمّا برنامج الجسر طافي. عاود شعّل الكمبيوتر';
+        if(n - h.ts < 100000 && !h.bye) return h.br && h.ls === 0 ? 'النافذة ما تسمعش في الأوامر. تتحدّث وحدها في دقيقة' : h.br ? 'الجسر يخدم' : 'الصفحة محلولة، أمّا برنامج الجسر طافي. عاود شعّل الكمبيوتر';
         return h.bye ? 'نافذة الجسر تسكّرت ' + HM(h.bye) + '. ترجع وحدها في دقايق كان الكمبيوتر شاعل' : h.off ? 'الكمبيوتر طفى ولّا تقطع عليه الأنترنت، ' + HM(h.off) : 'صفحة الجسر ساكتة ' + ag + '. حلّ «كمبيوتر الكاسة» غادي وعاود اربطها';
     };
     function devTab(){
         var h = window.hikHB ? window.hikHB() : null, age = h && h.ts ? (window.paLink ? window.paLink.now() : Date.now()) - h.ts : 1e15, fr = age < 100000 && !(h && h.bye), ck = !fr && h && !h.bye && h.page && window.paLink && !window.paLink.ok(15000), ag = h && h.ts ? (age < 3600000 ? 'من ' + Math.max(1, Math.round(age / 60000)) + ' دقيقة' : 'من ' + (iso(new Date(h.ts)) === today() ? '' : h.ts ? iso(new Date(h.ts)).slice(8) + '/' + iso(new Date(h.ts)).slice(5, 7) + ' ' : '') + HM(h.ts)) : '', on = net();
         var o = '<div class="c">' + (!h || !h.page ? row('monitor', 'n', 'الجسر', 'مازال ما تركّبش', K('موش مربوط', 'n')) + row('door-closed', 'n', 'جهاز الباب', 'يستنّى الجسر', K('موش مربوط', 'n'))
             : ck ? row('monitor', 'n', 'كمبيوتر الكاسة', 'نثبّتو فيه…', K('لحظة', 'n')) + row('door-closed', 'n', 'جهاز الباب', 'نثبّتو فيه…', K('لحظة', 'n'))
-            : row('monitor', fr && h.br ? 'g' : 'x', 'كمبيوتر الكاسة', window.hikWhy(ag), K(fr && h.br ? 'متّصل' : fr ? 'الجسر طافي' : h.bye ? 'مسكّرة' : 'ساكت', fr && h.br ? 'g' : 'x'))
+            : row('monitor', fr && h.br ? (h.ls === 0 ? 'o' : 'g') : 'x', 'كمبيوتر الكاسة', window.hikWhy(ag), K(fr && h.br ? (h.ls === 0 ? 'لحظة' : 'متّصل') : fr ? 'الجسر طافي' : h.bye ? 'مسكّرة' : 'ساكت', fr && h.br ? (h.ls === 0 ? 'o' : 'g') : 'x'))
             + row('door-closed', !fr ? 'n' : h.ok ? 'g' : h.cfg ? 'x' : 'n', 'جهاز الباب', !fr ? 'ما نعرفوش، صفحة الجسر ساكتة' : h.ok ? (h.last ? 'آخر حركة ' + HM(h.last - (h.skew || 0) * 1000) : 'ما فمّا حتّى حركة') : h.cfg ? 'ما يجاوبش على ' + esc(String(h.base).replace(/^https?:\/\//, '')) : 'ما تربطش مازال', K(!fr ? 'ما نعرفوش' : h.ok ? 'متّصل' : h.cfg ? 'مقطوع' : 'موش مربوط', !fr ? 'n' : h.ok ? 'g' : h.cfg ? 'x' : 'n')))
             + row('printer', !h || !fr || h.prn == null ? 'n' : h.prn ? 'g' : 'x', 'الطابعة الحرارية', !h || !fr || h.prn == null ? 'تتعرف من كمبيوتر الكاسة' : h.prn ? 'تجاوب. الورق ما يتراقبش' : 'ما تجاوبش، ثبّت الضو والكابل', K(!h || !fr || h.prn == null ? 'ما نعرفوش' : h.prn ? 'متّصلة' : 'مقطوعة', !h || !fr || h.prn == null ? 'n' : h.prn ? 'g' : 'x'))
             + row('printer', 'n', 'طابعة A4', 'تطبع من نافذة Windows، والتطبيقة ما تنجّمش تراقبها', K('ما تتراقبش', 'n')) + row('wifi', on ? 'g' : 'x', 'الأنترنت في الجهاز هذا', '', K(on ? 'متّصل' : 'مقطوع', on ? 'g' : 'x')) + '</div>';
@@ -105590,11 +105590,13 @@ function printAugustList() {
     window.hkSaveLate = function(){ var e = E('hkLate'), v = (e && e.value || '').trim(); if(!/^\d{1,2}:\d{2}$/.test(v)) return; e.blur(); db.ref(P + 'tah/_hik/cfg/late').set(v).then(function(){ toast('متأخّر بعد ' + v); draw(); }).catch(err); };
     window.hkUnkX = function(c){ db.ref(P + 'tah/_hik/unk/' + c).remove().catch(err); };
     window.bebDoor = function(){ sheet('<h3>تحلّ الباب توّا؟</h3><div class="sub">يتسجّل بإسمك. ثبّت شكون قدّام الباب.</div><div class="one">' + B('نعم، حلّو', 'bebCmd(\'open\')', '', 'door-open') + B('رجوع', 'bbX()', 'l') + '</div>'); };
+    /* السبب يقعد قدّامو، موش 4 ثواني */
+    function bebNo(t){ sheet('<h3 class="r">الباب ما تحلّش</h3><div class="sub">' + esc(t) + '</div><div class="w n">حلّ الباب بيدّك توّا.</div><div class="one">' + B('عاود جرّب', 'bebDoor()', '', 'door-open') + B('سكّر', 'bbX()', 'l') + '</div>'); }
     window.bebAO = function(){ window.bebCmd('ao', 90000); };
     window.bebCmd = function(op, ms){
-        window.bbX(); var H = P + 'tah/_hik/', id = db.ref(H + 'cmd').push().key, r = db.ref(H + 'cmd/' + id + '/done'), end = false, t = setTimeout(function(){ if(end) return; r.off(); toast(op === 'open' ? 'كمبيوتر الكاسة ما جاوبش. حلّ الباب بيدّك' : 'كمبيوتر الكاسة ما جاوبش', 1); }, ms || 15000); toast('نبعثو في الأمر…');
-        db.ref(H + 'cmd/' + id).set({ op:op, by:who(), ts:Date.now() }).then(function(){ r.on('value', function(s){ var v = s.val(); if(!v || v.ok == null) return; end = true; clearTimeout(t); r.off();
-            if(op === 'open') toast(v.ok ? 'الباب تحلّ' : 'الجهاز ما حلّش الباب (' + (v.code || 'ما جاوبش') + ')', !v.ok); else if(op === 'prn') toast(v.ok ? 'الطابعة تجاوب' : 'الطابعة ما تجاوبش', !v.ok); else if(op === 'ao') toast(v.ok ? 'تشعل ل' + v.n + ' أطفال' : v.why === 'nofield' ? 'الجهاز هذا ما يقبلهاش من بعيد. شعّلها باليد من صفحتو' : 'تشعل ل' + (v.n || 0) + '، وما مشاش مع ' + v.no, !v.ok); }); }).catch(function(e){ end = true; clearTimeout(t); err(e); });
+        window.bbX(); var H = P + 'tah/_hik/', id = db.ref(H + 'cmd').push().key, r = db.ref(H + 'cmd/' + id + '/done'), end = false, t = setTimeout(function(){ if(end) return; end = true; r.off(); if(op === 'open') return bebNo('كمبيوتر الكاسة ما جاوبش. ' + window.hikWhy()); toast('كمبيوتر الكاسة ما جاوبش', 1); }, ms || 15000); toast('نبعثو في الأمر…');
+        db.ref(H + 'cmd/' + id).set({ op:op, by:who(), ts:window.paLink ? Math.round(window.paLink.now()) : Date.now() }).then(function(){ r.on('value', function(s){ var v = s.val(); if(!v || v.ok == null) return; end = true; clearTimeout(t); r.off();
+            if(op === 'open') v.ok ? toast('الباب تحلّ') : bebNo(v.old ? 'الأمر وصل متأخّر، وما حلّيناهش. عاود.' : v.code === 401 ? 'الجهاز رفض: كلمة السرّ متاعو تبدّلت (401). عاود اكتبها في «كمبيوتر الكاسة».' : v.code === 403 ? 'الجهاز رفض: الحساب ما عندوش الحقّ يحلّ الباب (403).' : v.code ? 'الجهاز رفض الأمر (' + v.code + ').' : 'جهاز الباب ما جاوبش على الجسر.'); else if(op === 'prn') toast(v.ok ? 'الطابعة تجاوب' : 'الطابعة ما تجاوبش', !v.ok); else if(op === 'ao') toast(v.ok ? 'تشعل ل' + v.n + ' أطفال' : v.why === 'nofield' ? 'الجهاز هذا ما يقبلهاش من بعيد. شعّلها باليد من صفحتو' : 'تشعل ل' + (v.n || 0) + '، وما مشاش مع ' + v.no, !v.ok); }); }).catch(function(e){ end = true; clearTimeout(t); err(e); });
     };
 
     /* ══ 👨‍👩‍👧 الوليّ ══ */
