@@ -51066,7 +51066,10 @@ function sendCampaignMsg(phone, name, type) {
     }
     function setTxt(e, v){ if(e && e.textContent !== v) e.textContent = v; }
     /* ☀️ سطر التحية في بلاصة كارت «مرحباً بكم» الكبير (العدد يبان كي يثبت، ما يعدّش قدّامك) */
-    var nS = -1, nL = -1, nT = 0;
+    var nS = -1, nL = -1, nT = 0, h0 = Date.now();
+    /* التليفون هذا على الشكل القديم (اختيار قديم، ولّا الشكل ما تحمّلش): ضغطة ترجّعو للجديد */
+    function lookOld(){ var u = ''; try{ u = localStorage.getItem('paUi'); }catch(e){} return u === 'old' || Date.now() - h0 > 40000; }
+    window.pnNew = function(){ try{ localStorage.setItem('paUi', 'new'); }catch(e){} location.reload(); };
     function hello(){
         var home = E('home'), wl = E('welcomeLogo'), b = E('hmBox'); if(!home || !b) return;
         var card = wl && wl.closest('#home > div'); if(card && card.style.display !== 'none') card.style.display = 'none';
@@ -51079,7 +51082,8 @@ function sendCampaignMsg(phone, name, type) {
         /* العدد يتبدّل كان كي يقعد ثابت ثانيتين */
         if(n !== nL){ nL = n; nT = Date.now(); } else if(n !== nS && Date.now() - nT > 2000) nS = n;
         var t = '<span style="font-size:26px;">' + (d.getHours() < 12 ? '☀️' : '🌙') + '</span><div style="flex:1;"><b style="color:#4a148c;font-size:16px;">' + (d.getHours() < 12 ? 'صباح الخير' : 'مساء الخير') + (nm ? ' ' + esc(nm) : '') + '</b>'
-            + '<div style="font-size:12px;color:#7b1fa2;">' + d.toLocaleDateString('ar-TN', { weekday:'long', day:'numeric', month:'long' }) + (nS < 0 ? '' : nS ? ' • ' + nS + ' حاجات يستنّاو فيك' : ' • ✅ كل شي تمام') + '</div></div>';
+            + '<div style="font-size:12px;color:#7b1fa2;">' + d.toLocaleDateString('ar-TN', { weekday:'long', day:'numeric', month:'long' }) + (nS < 0 ? '' : nS ? ' • ' + nS + ' حاجات يستنّاو فيك' : ' • ✅ كل شي تمام') + '</div></div>'
+            + (lookOld() ? '<button type="button" onclick="event.stopPropagation();pnNew()" style="flex:none;border:0;border-radius:12px;background:#6a4fd0;color:#fff;font-family:inherit;font-weight:900;font-size:13px;padding:10px 13px;cursor:pointer;">الشكل الجديد</button>' : '');
         if(h.getAttribute('data-h') !== t){ h.setAttribute('data-h', t); h.innerHTML = t; }
     }
     /* 📊 لوحة اليوم: جدول واحد (حضور، قبض، مصاريف، كاسة، فات أجلو) + الأقسام + الأزرار */
@@ -87764,6 +87768,7 @@ function printAugustList() {
                 if(mh){ if(!more){ more = document.createElement('div'); more.className = 'pdMore'; } if(more.parentNode !== inC) inC.appendChild(more); if(more.getAttribute('data-h') !== mh){ more.setAttribute('data-h', mh); more.innerHTML = mh; } }
                 else if(more) more.remove();
                 var bar = head.querySelector(':scope > .pdBar'), bh = '<button type="button" onclick="event.stopPropagation();pdDone(\'' + ks.join(',') + '\')" style="background:#e8f5e9;color:#2e7d32;">✓ تمّ</button><button type="button" onclick="event.stopPropagation();pdLater(\'' + ks.join(',') + '\')" style="background:#eceff1;color:#546e7a;">⏰ غدوة</button>';
+                if(ks.length === 1 && ks[0] === 'a_hxWa') bh = bh.replace(/^<button[^>]*>[^<]*<\/button>/, '<button type="button" onclick="event.stopPropagation();waIn2()" style="background:#128c7e;color:#fff;">راجع وابعث</button>');   /* الصور ما تتخبّاش بـ«تمّ» قبل ما تتبعث */
                 if(!bar) bar = head.querySelector('.pdBar');
                 if(!bar){ bar = document.createElement('div'); bar.className = 'pdBar'; inC.appendChild(bar); }
                 else if(bar !== inC.lastElementChild) inC.appendChild(bar);
@@ -99927,7 +99932,10 @@ function printAugustList() {
             if(!go) return;
             if(!FILES){ ib.innerHTML = '⏳ الصور…'; mk(function(L){ FILES = L; ib.innerHTML = '📤 ابعث / اطبع الصور (' + L.length + ')'; ib.style.background = '#ffeb3b'; }); return; }
             var fs = FILES.map(function(x){ return new File([x.b], x.n, { type:'image/jpeg' }); });
-            if(navigator.canShare && navigator.canShare({ files:fs })){ navigator.share({ files:fs }).catch(function(){}); return; }
+            if(navigator.canShare && navigator.canShare({ files:fs })){
+                /* Chrome (أندرويد): 10 في المرّة برك ← دفعة بدفعة */
+                var ap = /iPhone|iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1), n = ap ? fs.length : 10, a = ib._a || 0;
+                navigator.share({ files:fs.slice(a, a + n) }).then(function(){ ib._a = a + n >= fs.length ? 0 : a + n; if(fs.length > n) ib.innerHTML = ib._a ? '📤 ابعث الباقي (' + ib._a + ' من ' + fs.length + ' تبعثو)' : '📤 ابعث / اطبع الصور (' + fs.length + ')'; }, function(){}); return; }
             FILES.forEach(function(x, j){ setTimeout(function(){ var a = document.createElement('a'); a.href = x.u; a.download = x.n; document.body.appendChild(a); a.click(); a.remove(); }, j * 400); });
         };
     }
@@ -103130,15 +103138,21 @@ function printAugustList() {
     function noteDue(g){ return !!g && g !== '@' && adm() && NOTES !== null && !NOTES[noteKey(g)]; }
     function noteBind(){ if(NOTES !== null || !adm()) return; NOTES = {}; try{ db.ref(P + 'tah/_wa/note').on('value', function(s){ NOTES = s.val() || {}; }, function(){ NOTES = null; }); }catch(e){ NOTES = null; } }
     function noteDone(g){ if(!g || g === '@') return; try{ NOTES[noteKey(g)] = Date.now(); db.ref(P + 'tah/_wa/note/' + noteKey(g)).set(Date.now()).catch(function(){}); }catch(e){} }
-    function share(key, o, onDone, bad){
-        var B = BLOB[key], txt = msgText(o), alb = o.t === 'album', files = [];
-        if(alb && noteDue(o.grp)){ try{ if(navigator.clipboard) navigator.clipboard.writeText(NOTE_TXT).catch(function(){}); }catch(e){} }
+    /* 📱 30/12: Chrome ما يقبلش أكثر من 10 ملفّات ولّا 50 MB في مشاركة وحدة (الأندرويد: 19 صورة = «اضغط مرّة أخرى» بلا نهاية) ← نبعثو دفعة بدفعة. الآيفون بلا حدّ، يقعد كيما هو */
+    var UAw = navigator.userAgent || '', IOSw = /iPhone|iPad|iPod/.test(UAw) || (/Macintosh/.test(UAw) && navigator.maxTouchPoints > 1), LIMN = IOSw ? 0 : 10, LIMB = 48 * 1048576;
+    function partN(L, a, lim){ var m = lim || LIMN, z = 0, n = 0; if(!m) return L.length - a; for(var i = a; i < L.length && n < m; i++){ z += L[i].size || 0; if(n && LIMN && z > LIMB) break; n++; } return n; }
+    function partCount(L, lim){ var a = 0, k = 0; while(a < L.length){ a += partN(L, a, lim); k++; } return k; }
+    function share(key, o, onDone, bad, a, n){
+        var B = BLOB[key], txt = a ? '' : msgText(o), alb = o.t === 'album', files = []; a = a || 0;
+        if(alb && !a && noteDue(o.grp)){ try{ if(navigator.clipboard) navigator.clipboard.writeText(NOTE_TXT).catch(function(){}); }catch(e){} }
         var ext = function(b){ var t = (b && b.type) || ''; return /video\/webm/.test(t) ? '.webm' : /quicktime/.test(t) ? '.mov' : /video/.test(t) ? '.mp4' : /jpe?g/.test(t) ? '.jpg' : '.png'; };
-        if(!alb){ try{ if(navigator.clipboard) navigator.clipboard.writeText(txt).catch(function(){}); }catch(e){} }
-        try{ (B && B.blobs || []).forEach(function(b, i){ files.push(new File([b], 'petit-ange-' + (i + 1) + ext(b), { type:b.type || 'image/jpeg' })); }); }catch(e){ files = []; }
+        if(!alb && !a){ try{ if(navigator.clipboard) navigator.clipboard.writeText(txt).catch(function(){}); }catch(e){} }
+        /* فيديو آيفون (.mov): Chrome ما يبعثوش بالإسم هذا ← mp4 */
+        try{ (B && B.blobs || []).slice(a, n ? a + n : undefined).forEach(function(b, i){ var mv = !IOSw && /quicktime/.test(b.type || ''); files.push(new File([b], 'petit-ange-' + (a + i + 1) + (mv ? '.mp4' : ext(b)), { type:mv ? 'video/mp4' : b.type || 'image/jpeg' })); }); }catch(e){ files = []; }
         var man = function(){ fallback(files, txt); bad('manual'); };
+        if(o.man || (LIMN && files.length === 1 && files[0].size > 50 * 1048576)) return man();
         if(files.length && navigator.canShare && navigator.canShare({ files:files })){
-            navigator.share({ files:files, text:txt }).then(function(){ onDone(); if(!alb) toast('✅ تبعث — كان النصّ ما طلعش مع الصور، راهو منسوخ: الصقو'); }).catch(function(e){ var n = e && e.name; if(n === 'AbortError') return bad('abort'); if(n === 'NotAllowedError') return bad('tap'); man(); });
+            navigator.share(txt ? { files:files, text:txt } : { files:files }).then(function(){ onDone(); if(!alb && !a) toast('✅ تبعث — كان النصّ ما طلعش مع الصور، راهو منسوخ: الصقو'); }).catch(function(e){ var n = e && e.name; if(n === 'AbortError') return bad('abort'); if(n === 'NotAllowedError') return bad('tap'); if(n === 'InvalidStateError') return bad('busy'); man(); });
             return;
         }
         man();
@@ -103429,38 +103443,60 @@ function printAugustList() {
         BLOB[key] = { sig:key, ready:true, blobs:opt.blobs || [], urls:opt.thumbs || [] };
         shareFlow(key, { t:'free', title:opt.title || '', body:opt.body || '', cls:opt.cls && opt.cls.length ? opt.cls : ['*'] }, opt.onAll);
     };
+    /* وين وصلت الدفعات: تقعد في التليفون (الأندرويد ينجّم يعاود يحلّ التطبيقة كي ترجع من الواتساب) */
+    function pkOf(s){ var x = s.L[s.i], b = (BLOB[s.key] || {}).blobs || []; return s.o.ks && x ? s.o.ks.join('-') + '|' + noteKey(x.k) + '|' + b.length : ''; }
+    function pkMap(){ var m = {}; try{ m = JSON.parse(ls('waPart') || '{}') || {}; }catch(e){} Object.keys(m).forEach(function(k){ if(!(m[k] && Date.now() - m[k].at < 36 * 36e5)) delete m[k]; }); return m; }
+    function pkSet(s, v){ s.fr = v; var k = pkOf(s); if(!k) return; var m = pkMap(); if(v) m[k] = { n:v, at:Date.now() }; else delete m[k]; ls('waPart', JSON.stringify(m)); }
+    function sfFrom(s){ if(s.frI !== s.i){ s.frI = s.i; var k = pkOf(s), v = k && pkMap()[k], b = (BLOB[s.key] || {}).blobs || []; s.fr = v && v.n < b.length ? v.n : 0; s.rf = 0; } return s.fr || 0; }
     function sfDraw(){
         var s = SF; if(!s) return; var x = s.L[s.i], n = s.L.length, B = BLOB[s.key], pend = PENDS.indexOf(s) !== -1;
+        var bl = (B && B.blobs) || [], fr = sfFrom(s), pn = partN(bl, fr, s.lim), multi = bl.length && pn < bl.length, pt = B && B.urls && (B.urls[fr] || B.urls[0]);
+        var pbar = multi ? '<div style="margin:0 0 11px;"><div style="display:flex;justify-content:space-between;font-size:13.5px;font-weight:900;color:#444;margin-bottom:5px;"><span>' + (fr ? 'تبعثو ' + fr + ' من ' + bl.length : bl.length + (bl.length > 10 ? ' صورة' : ' صور') + ' على ' + partCount(bl, s.lim) + ' دفعات') + '</span>' + (fr ? '<span onclick="waSfZero()" style="color:#1565c0;cursor:pointer;">من الأوّل</span>' : '') + '</div><div style="height:9px;border-radius:6px;background:#e6e6ee;overflow:hidden;"><div style="height:100%;width:' + Math.round(fr / bl.length * 100) + '%;background:#25d366;"></div></div></div>' : '';
         var h = (n > 1 ? '<div style="display:flex;gap:6px;justify-content:center;margin-bottom:10px;">' + s.L.map(function(y, j){ return '<span style="width:12px;height:12px;border-radius:50%;background:' + (s.done.indexOf(y.k) !== -1 ? '#25d366' : j === s.i ? y.c : '#ddd') + ';"></span>'; }).join('') + '</div>' : '')
             + (s.i > 0 && s.done.indexOf(s.L[s.i - 1].k) !== -1 ? '<div style="text-align:center;color:#2e7d32;font-weight:900;font-size:13px;margin-bottom:8px;">✅ ' + esc(s.L[s.i - 1].n) + ' — تبعث</div>' : '')
             + '<div style="text-align:center;font-size:14px;color:#555;font-weight:900;">في واتساب اختار:</div>'
             + '<div style="margin:10px 0 12px;border:4px solid ' + x.c + ';background:' + x.c + '14;border-radius:18px;padding:16px 10px;text-align:center;">'
             + '<div style="font-size:26px;font-weight:900;color:' + x.c + ';line-height:1.3;">' + esc(x.n) + '</div>' + (x.sub ? '<div style="font-size:14px;color:#666;font-weight:900;margin-top:3px;">' + esc(x.sub) + '</div>' : '') + '</div>'
-            + (B && B.urls && B.urls[0] ? '<div style="text-align:center;margin-bottom:10px;"><img src="' + B.urls[0] + '" style="max-height:90px;border-radius:9px;box-shadow:0 2px 8px rgba(0,0,0,.15);">' + (B.blobs.length > 1 ? '<div style="font-size:11.5px;color:#888;">+ ' + (B.blobs.length - 1) + '</div>' : '') + '</div>' : '')
+            + (pt ? '<div style="text-align:center;margin-bottom:10px;"><img src="' + pt + '" style="max-height:90px;border-radius:9px;box-shadow:0 2px 8px rgba(0,0,0,.15);">' + (bl.length > 1 && !multi ? '<div style="font-size:11.5px;color:#888;">+ ' + (bl.length - 1) + '</div>' : '') + '</div>' : '') + pbar
             + (s.warn ? '<div style="background:#fff3e0;border-radius:10px;padding:8px;text-align:center;color:#e65100;font-weight:900;font-size:13px;margin-bottom:8px;">' + s.warn + '</div>' : '')
             + (s.ask ? btn('✅ إيه، بعثتها', 'waSfYes()', '#2e7d32', '#fff', 'width:100%;padding:13px;font-size:15px;') + btn('↩️ لا، عاود', 'waSfNo()', '#f5f5f5', '#777', 'width:100%;margin-top:7px;')
-                : btn('📲 حلّ واتساب', 'waSfGo()', 'linear-gradient(135deg,#25d366,#128c7e)', '#fff', 'width:100%;padding:14px;font-size:16px;')
+                : btn(multi ? '📲 ' + (fr + pn >= bl.length ? (pn === 1 ? 'ابعث الأخيرة' : 'ابعث الـ' + pn + ' الباقين') : fr ? 'ابعث ' + pn + ' أخرين' : 'ابعث الـ' + pn + ' الأولين') : '📲 حلّ واتساب', 'waSfGo()', 'linear-gradient(135deg,#25d366,#128c7e)', '#fff', 'width:100%;padding:14px;font-size:16px;')
                 + (n > 1 ? btn('⏭️ فوّت ' + esc(x.n), 'waSfSkip()', '#f5f5f5', '#777', 'width:100%;margin-top:7px;') : ''))
             + (pend ? '<div onclick="waSfDrop()" style="text-align:center;color:#c62828;font-size:12.5px;font-weight:900;margin-top:12px;cursor:pointer;">🗑️ ما عادش نبعثهم</div>' : '');
         modal('waTo', '📲 لمن تبعث؟' + (n > 1 ? ' (' + (s.i + 1) + '/' + n + ')' : ''), h, 400, 'waSfX()');
     }
     function sfNext(){
-        var s = SF; if(!s) return; s.warn = ''; s.ask = 0; s.i++; if(s.i < s.L.length) return sfDraw();
+        var s = SF; if(!s) return; s.warn = ''; s.ask = 0; s.tk = (s.tk || 0) + 1; s.i++; if(s.i < s.L.length) return sfDraw();
         if(!s.done.length){ s.i = 0; return window.waSfX(); }
         var m = E('waTo'); if(m) m.remove(); SF = null; unpend(s); if(s.onAll) s.onAll(s.done);
     }
     function sfOk(s){ if(SF !== s) SF = s; var g = s.L[s.i].k; if(s.o.t === 'album' && s.ask && noteDue(g)) noteDone(g); s.done.push(g); sfNext(); }
+    /* دفعة وصلت: نكمّلو الباقي في نفس القروب، والقروب يتحسب «تبعث» كان كي يكملو الكلّ */
+    function sfPart(s, n){
+        if(SF !== s) SF = s; var b = (BLOB[s.key] || {}).blobs || [], g = s.L[s.i].k; s.rf = 0; s.tk = (s.tk || 0) + 1;
+        if(s.o.t === 'album' && !(s.fr || 0) && noteDue(g)){ noteDone(g); toast('📵 تبعثت جملة «ممنوع النشر» مع الصور — كان ما طلعتش، راهي منسوخة: الصقها', '#455a64'); }
+        var to = (s.fr || 0) + n; if(to >= b.length){ pkSet(s, 0); s.frI = -1; return sfOk(s); }
+        pkSet(s, to); s.ask = 0; s.warn = ''; sfDraw();
+    }
     window.waSfGo = function(){
         var s = SF; if(!s || s.busy) return; s.warn = ''; s.busy = 1;
-        noteBind(); var g = s.L[s.i] && s.L[s.i].k, nd = s.o.t === 'album' && noteDue(g);
-        share(s.key, Object.assign({}, s.o, { grp:g }), function(){ s.busy = 0; if(nd){ noteDone(g); toast('📵 تبعثت جملة «ممنوع النشر» مع الصور — كان ما طلعتش، راهي منسوخة: الصقها', '#455a64'); } sfOk(s); }, function(why){ s.busy = 0; if(SF !== s) return; s.ask = why === 'manual' ? 1 : 0; s.warn = why === 'manual' ? '📥 الصور تحمّلت. زيدهم في واتساب 📎 — تبعثو؟' : why === 'tap' ? 'اضغط مرّة أخرى 👇' : '⏳ ما تبعثش — عاود وقت تحبّ'; sfDraw(); });
+        noteBind(); var g = s.L[s.i] && s.L[s.i].k, b = (BLOB[s.key] || {}).blobs || [], fr = sfFrom(s), n = partN(b, fr, s.lim), tk = s.tk = (s.tk || 0) + 1; s.pn = n; s.tS = Date.now();
+        share(s.key, Object.assign({}, s.o, { grp:g, man:s.man }), function(){ if(s.tk !== tk) return; s.busy = 0; sfPart(s, n); }, function(why){
+            if(s.tk !== tk) return; s.busy = 0; s.man = 0; if(SF !== s) return; s.ask = why === 'manual' || why === 'busy' ? 1 : 0;
+            if(why === 'tap'){ s.rf = (s.rf || 0) + 1;   /* رفض مرّتين: نقصّو العدد، وفي الآخر نحمّلوهم */
+                if(s.rf > 1 && n > 1){ s.lim = Math.ceil(n / 2); s.rf = 1; s.warn = 'التليفون ما قبلش العدد: نبعثو ' + s.lim + ' في كلّ مرّة'; return sfDraw(); }
+                if(s.rf > 1){ s.man = 1; s.warn = 'التليفون ما قبلش المشاركة: اضغط باش تتحمّل وتزيدها في واتساب 📎'; return sfDraw(); } }
+            s.warn = why === 'manual' ? '📥 الصور تحمّلت. زيدهم في واتساب 📎 — تبعثو؟' : why === 'busy' ? 'رجعت من الواتساب؟ تبعثو؟' : why === 'tap' ? 'اضغط مرّة أخرى 👇' : '⏳ ما تبعثش — عاود وقت تحبّ'; sfDraw(); }, fr, n);
     };
-    window.waSfYes = function(){ if(SF) sfOk(SF); };
-    window.waSfNo = function(){ if(SF){ SF.ask = 0; SF.warn = ''; sfDraw(); } };
+    /* الأندرويد: ساعات ترجع من الواتساب والمتصفّح ما يقولش «كمّلت» ← الزرّ يقعد ميّت. نسألو */
+    if(!IOSw) document.addEventListener('visibilitychange', function(){ var s = SF; if(document.visibilityState !== 'visible' || !s || !s.busy || Date.now() - s.tS < 1500) return; var tk = s.tk; setTimeout(function(){ if(SF !== s || !s.busy || s.tk !== tk) return; s.busy = 0; s.ask = 1; s.warn = 'رجعت من الواتساب؟ تبعثو؟'; sfDraw(); }, 2500); });
+    window.waSfZero = function(){ var s = SF; if(!s || s.busy) return; pkSet(s, 0); s.warn = ''; s.ask = 0; sfDraw(); };
+    window.waSfYes = function(){ var s = SF; if(s) sfPart(s, s.pn || partN((BLOB[s.key] || {}).blobs || [], s.fr || 0, s.lim)); };
+    window.waSfNo = function(){ if(SF){ SF.tk = (SF.tk || 0) + 1; SF.ask = 0; SF.warn = ''; sfDraw(); } };
     window.waSfSkip = function(){ sfNext(); };
-    window.waSfX = function(){ var s = SF, m = E('waTo'); if(m) m.remove(); SF = null; if(s && s.o.ks){ if(s.done.length) return s.onAll(s.done); unlockKs(s.o.ks); return toast('⏳ مازال ما تبعثش — يقعد في الصندوق', '#e65100'); } if(s && PENDS.indexOf(s) !== -1){ toast('⏳ مازال ما تبعثش — تلقاه في الرئيسية', '#e65100'); paint(); } };
+    window.waSfX = function(){ var s = SF, m = E('waTo'); if(m) m.remove(); SF = null; if(s && s.o.ks){ if(s.done.length) return s.onAll(s.done); unlockKs(s.o.ks); return toast(s.fr ? '⏳ تبعثو ' + s.fr + ' من ' + BLOB[s.key].blobs.length + '. كمّل الباقي من الصندوق' : '⏳ مازال ما تبعثش — يقعد في الصندوق', '#e65100'); } if(s && PENDS.indexOf(s) !== -1){ toast('⏳ مازال ما تبعثش — تلقاه في الرئيسية', '#e65100'); paint(); } };
     window.waSfDrop = function(){ var s = SF; if(!s || !confirm('تنحّي الصور هاذي بلا ما تبعثهم' + (s.done.length ? ' للقروبات الباقية' : '') + '؟')) return; var m = E('waTo'); if(m) m.remove(); SF = null; unpend(s); if(s.done.length && s.onAll) s.onAll(s.done); else delete BLOB[s.key]; };
-    window.waPend = function(){ if(PENDS[0]){ SF = PENDS[0]; SF.warn = ''; SF.busy = 0; sfDraw(); } };
+    window.waPend = function(){ if(PENDS[0]){ SF = PENDS[0]; SF.warn = ''; SF.busy = 0; SF.tk = (SF.tk || 0) + 1; sfDraw(); } };
 
     /* موافقة التصوير: ✅ الكلّ → القروب • 👨‍👩‍👧/❔ → التطبيقة برك • 🚫 → لازم تتنحّى */
     function consentPlan(o){
@@ -107705,7 +107741,7 @@ function printAugustList() {
     var D = document, Q = [], tapT = 0, up0 = 0; function E(i){ return D.getElementById(i); }
     /* نوافذ التذكير: ما تطلعش كان من ضغطة مباشرة */
     var REM = /^(thPop|cvM|stBkAskM|rcpAskM|csPop|smPop|pcPop|hbM|evInv|crPop|rrNote|occRel\w*)$/;
-    var FREE = /^(lkO|lkOv|lkMenu|lkB|paSplash|pModal|hzM|maintOverlay|dataLoadingOverlay|loginScreen|parentApp|anissaApp|catApp|driverApp|tvApp|cleanerApp|ksP|pnSh|pnWm|adminNav2|navGroupModal|wgNet|ptaUpd\w*|customAlert\w*|customConfirm\w*)$/;
+    var FREE = /^(lkO|lkOv|lkMenu|lkB|paSplash|pModal|hzM|maintOverlay|dataLoadingOverlay|loginScreen|parentApp|anissaApp|catApp|driverApp|tvApp|cleanerApp|ksP|pnSh|pnWm|adminNav2|navGroupModal|wgNet|ptaUpd\w*|customAlert\w*|customConfirm\w*|waTo|waFin|waRV|waQM)$/;   /* واتساب: تكملة لضغطة، التحضير ياخو وقت على الأندرويد (30/12) */
     ['pointerdown','touchstart','keydown','input','change'].forEach(function(ev){ D.addEventListener(ev, function(e){ if(!e.isTrusted && (ev === 'input' || ev === 'change')) return; if(e.target && e.target.closest && e.target.closest('#lkO')) return; tapT = Date.now(); }, { capture:true, passive:true }); });
     var VIS = {};   /* 26/12: نافذة كانت محلولة وتعاودت ترسمت وحدها (معلومة جديدة) = نفس النافذة، ما تتخبّاش */
     function gone(e){ if(e.nodeType === 1 && e.id && e.style && e.style.position === 'fixed' && e.style.display !== 'none') VIS[e.id] = Date.now(); }
