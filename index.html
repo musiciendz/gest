@@ -20642,7 +20642,7 @@ function adminLogout(){
 
     /* ---------- ① حارس عام: أي نافذة تطلع فوق الكل ---------- */
     var BASE=2147480000;
-    var SKIP={ paSplash:1, paSndUi:1, dataLoadingOverlay:1, lkO:1, ckDash:1, anissaApp:1, cleanerApp:1, parentApp:1, tvApp:1, catApp:1, driverApp:1, adminNav2:1, occDecor:1, ramaDecor:1, ramaBand:1, maintOverlay:1, hkTvHi:1, tvxUrg:1 };   /* hkTvHi/tvxUrg: لازم يقعدو فوق أفيشات التلفاز */
+    var SKIP={ paSplash:1, paSndUi:1, dataLoadingOverlay:1, lkO:1, ckDash:1, anissaApp:1, cleanerApp:1, parentApp:1, tvApp:1, catApp:1, driverApp:1, adminNav2:1, occDecor:1, ramaDecor:1, ramaBand:1, maintOverlay:1, hkTvHi:1, tvxUrg:1, tvxNight:1, tvpNight:1, lvTv:1, pvNow:1 };   /* طبقات التلفاز: كلّ وحدة عندها بلاصتها فوق الأفيشات، ما نهبّطوهاش */
     function isOverlay(el){
         if(!el || el.nodeType!==1) return false;
         if(SKIP[el.id]) return false;
@@ -37358,6 +37358,7 @@ function sendCampaignMsg(phone, name, type) {
     function cycle(){
         clearTimeout(bT);
         if(!isTvAcc || !has('tvApp')){ hideB(); bi = 0; bT = setTimeout(cycle, 10000); return; }
+        if(window.tvNight && window.tvNight()){ hideB(); bi = 0; bT = setTimeout(cycle, 3000); return; }   /* الليل: لا أفيشات لا فيديوات */
         var L = activeB(); try{ if(window.PAOcc) L = window.PAOcc.weave(L); }catch(e){}
         L = weaveC(L);
         if(!L.length){ hideB(); bi = 0; bT = setTimeout(cycle, 10000); return; }
@@ -37374,6 +37375,7 @@ function sendCampaignMsg(phone, name, type) {
         bT = setTimeout(cycle, 9000);   /* حماية: كان settle ما جاوبش */
     }
     bT = setTimeout(cycle, 20000);
+    window.tvBoardStop = function(){ if(isTvAcc) cycle(); };
 
     /* ══ ② ربط البيانات بعد الدخول (الربط القديم يتقصّ قبل الدخول) ══ */
     function offAll(){
@@ -66656,7 +66658,7 @@ function boot(){
     function heartbeat(){
         if(!isTv() || !uid() || Date.now() - lastHb < 60000) return;
         lastHb = Date.now();
-        try{ db.ref(P + 'tah/_tv/' + uid()).set({ at:Date.now(), w:window.innerWidth, h:window.innerHeight, cv:chromeV(), inset:!noInset(), ar:!noAR(), compat:noInset() || noAR(), ua:String(navigator.userAgent || '').slice(0, 160) }).catch(function(){}); }catch(e){}
+        try{ db.ref(P + 'tah/_tv/' + uid()).set({ at:firebase.database.ServerValue.TIMESTAMP, w:window.innerWidth, h:window.innerHeight, cv:chromeV(), inset:!noInset(), ar:!noAR(), compat:noInset() || noAR(), ua:String(navigator.userAgent || '').slice(0, 160) }).catch(function(){}); }catch(e){}
     }
     /* 🎛️ 23/12 التحكّم عن بعد: الإدارة تبعث أمر ← التلفاز يعملو (أمر جديد برك: بعد ما تحلّت الشاشة و عمرو أقلّ من دقيقتين) */
     var T0 = Date.now(), cmdB = false, cmdDone = 0;
@@ -66679,7 +66681,25 @@ function boot(){
             d.textContent = op === 'clean' ? '🧹 التلفاز ينظّف و يتحلّ من جديد (قريب 15 ثانية)' : '🔄 التلفاز يتحدّث توّا (قريب 10 ثواني)'; document.body.appendChild(d); setTimeout(function(){ d.remove(); }, 4000);
         }).catch(function(){ alert('❌ الأمر ما تبعثش — ثبّت الإنترنت'); });
     };
-    var TVS = {}, tvb = false;
+    /* 30/12: التليفون كي يرجع من النوم يلقى معلومة قديمة. نعرفو وقتاش رجع، وما نحكموش على «طاح» و«مقطوع» قبل ما الجديد يوصل */
+    (function(){
+        var W = Date.now(), T = Date.now(), up = false, off = 0;
+        setInterval(function(){ var n = Date.now(); if(n - T > 90000 || n < T - 5000) W = n; T = n; }, 2000);
+        document.addEventListener('visibilitychange', function(){ if(!document.hidden) W = Date.now(); });
+        var bnd = false; function b(){ if(bnd || !uid()) return; bnd = true; try{ db.ref('.info/connected').on('value', function(s){ var v = !!s.val(); if(v && !up) W = Date.now(); up = v; }); db.ref('.info/serverTimeOffset').on('value', function(s){ off = +s.val() || 0; }); }catch(e){} }
+        setInterval(b, 1500);
+        window.paLink = { now:function(){ return Date.now() + off; }, ok:function(ms){ var n = Date.now(); if(n - T > 90000) W = n; return up && n - W >= ms; } };
+    })();
+    var TVS = {}, tvb = false, DOWN = {}, ASK = {};
+    /* نسألو السيرفر بالضبط (موش الذاكرة متاع التليفون) */
+    function askSrv(k){
+        if(ASK[k] && Date.now() - ASK[k] < 60000) return; ASK[k] = Date.now(); var R = db.ref(P + 'tah/_tv/' + k);
+        (R.get ? R.get() : R.once('value')).then(function(s){
+            var v = s.val(); if(!v || !window.paLink.ok(120000)) return; if((v.at || 0) > ((TVS[k] || {}).at || 0)) TVS[k] = v;
+            var dn = window.paLink.now() - (v.at || 0) > 10 * 60000; DOWN[k] = dn ? v.at : 0; if(!dn) return;
+            db.ref(P + 'tah/_tvx/down/' + k).transaction(function(x){ return x && x.at >= v.at ? undefined : { at:v.at, n:Date.now() }; }).then(function(res){ if(res && res.committed) db.ref(P + 'adminNotifs').push({ type:'tv', title:'📺 التلفاز طاح', body:'آخر إشارة ' + hm(v.at) + ' — ثبّت الضوء و الإنترنت متاع الـbox', ts:Date.now(), seen:false }).catch(function(){}); }).catch(function(){});
+        }).catch(function(){});
+    }
     function bindTv(){ if(tvb || !window._isAdmin || !uid()) return; tvb = true; try{ db.ref(P + 'tah/_tv').on('value', function(s){ TVS = s.val() || {}; }, function(){}); }catch(e){} }
     function line(r){
         var age = Math.round((Date.now() - (r.at || 0)) / 60000);
@@ -66698,14 +66718,15 @@ function boot(){
         var hb = E('homeAlerts'), px = E('hxTv'); if(!hb || !window._isAdmin) return;
         var d = new Date(), hr = d.getHours() + d.getMinutes() / 60, iso = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
         var off = (S().holidays || []).some(function(x){ return x && x.date === iso; });
-        var late = Object.keys(TVS).filter(function(k){ return Date.now() - (TVS[k].at || 0) > 10 * 60000; });
+        var late = Object.keys(TVS).filter(function(k){ return DOWN[k] && DOWN[k] === TVS[k].at; });
         var work = d.getDay() !== 0 && hr >= 8 && hr < 17 && !off;
         var t = (work && late.length) ? '📺 التلفاز ما بعثش إشارة من ' + hm(TVS[late[0]].at) + ' — ثبّت إلّي شاعل و متّصل بالإنترنت' : '';
         /* 🔔 23/12: إشعار في الجرس مرّة وحدة كي يطيح (أكثر من 10 دقايق في وقت الخدمة) و مرّة كي يرجع */
         Object.keys(TVS).forEach(function(k){
-            var r = TVS[k], dn = Date.now() - (r.at || 0) > 10 * 60000, R0 = db.ref(P + 'tah/_tvx/down/' + k);
-            if(dn && work) R0.transaction(function(x){ return x && x.at === r.at ? undefined : { at:r.at, n:Date.now() }; }).then(function(res){ if(res && res.committed) db.ref(P + 'adminNotifs').push({ type:'tv', title:'📺 التلفاز طاح', body:'آخر إشارة ' + hm(r.at) + ' — ثبّت الضوء و الإنترنت متاع الـbox', ts:Date.now(), seen:false }).catch(function(){}); }).catch(function(){});
-            else if(!dn) R0.transaction(function(x){ return x ? null : undefined; }).then(function(res){ if(res && res.committed && !res.snapshot.exists()) db.ref(P + 'adminNotifs').push({ type:'tv', title:'📺 التلفاز رجع ✅', body:'رجع يخدم مع ' + hm(r.at), ts:Date.now(), seen:false }).catch(function(){}); }).catch(function(){});
+            var r = TVS[k], dn = window.paLink.now() - (r.at || 0) > 10 * 60000;
+            if(dn){ if(work && window.paLink.ok(120000)) askSrv(k); return; }
+            DOWN[k] = 0;
+            db.ref(P + 'tah/_tvx/down/' + k).transaction(function(x){ return x && r.at > (x.at || 0) ? null : undefined; }).then(function(res){ if(res && res.committed && !res.snapshot.exists()) db.ref(P + 'adminNotifs').push({ type:'tv', title:'📺 التلفاز رجع ✅', body:'رجع يخدم مع ' + hm(r.at), ts:Date.now(), seen:false }).catch(function(){}); }).catch(function(){});
         });
         if(!t){ if(px) px.remove(); return; }
         if(!px){ px = document.createElement('div'); px.id = 'hxTv'; hb.appendChild(px); }
@@ -67116,21 +67137,70 @@ function boot(){
         else if(PL.cur && !PL.cur.local && PL.st !== 1 && Date.now() - PL.since > 9000 && !PL.tapped && !hasAct()) { tapUI(true); report('blocked'); }
     }
 
+    /* ══ 30/12 الشاشة الليلية: القمر يمشي على خطّ من التسكير للحلّان، وشبابك الروضة يطفاو وحدة بوحدة. رسم واحد للزوز (tvxNight و tvpNight) ══ */
+    window.tvNight = function(){ return !!(E('tvxNight') || E('tvpNight')); };
+    window.PANight = (function(){
+        var CSS = '.ntS{position:absolute;top:0;left:0;width:100%;height:100%;display:block}.ntC{position:absolute;top:0;right:6vw;bottom:29vh;width:50vw;display:flex;flex-direction:column;justify-content:center;text-align:right;-webkit-transition:-webkit-transform 4s ease;transition:transform 4s ease}'
+            + '.ntL{display:flex;align-items:center;font-size:3.5vh;font-weight:700}.ntL img{height:10vh;width:auto;margin-left:2vh}.ntG{font-size:7.6vh;font-weight:800;line-height:1.25;margin-top:.8vh}.ntK{font-size:23vh;font-weight:800;line-height:.92;direction:ltr;text-align:right;font-variant-numeric:tabular-nums}'
+            + '.ntD{font-size:4.2vh;font-weight:500;line-height:1.4}.ntN{font-size:5vh;font-weight:700;color:#ffd98a;line-height:1.4;margin-top:.6vh}.ntW{font-size:3.6vh;font-weight:500;line-height:1.5}'
+            + '@-webkit-keyframes ntT{0%,100%{opacity:1}50%{opacity:.25}}@keyframes ntT{0%,100%{opacity:1}50%{opacity:.25}}@-webkit-keyframes ntF{0%,96%{opacity:0;-webkit-transform:translate(0,0)}97%{opacity:1}100%{opacity:0;-webkit-transform:translate(-340px,150px)}}@keyframes ntF{0%,96%{opacity:0;transform:translate(0,0)}97%{opacity:1}100%{opacity:0;transform:translate(-340px,150px)}}'
+            + '@-webkit-keyframes ntO{from{-webkit-transform:translateX(-60px)}to{-webkit-transform:translateX(90px)}}@keyframes ntO{from{transform:translateX(-60px)}to{transform:translateX(90px)}}.ntT{-webkit-animation:ntT 5s ease-in-out infinite;animation:ntT 5s ease-in-out infinite}.ntF{-webkit-animation:ntF 38s linear infinite;animation:ntF 38s linear infinite}.ntO{-webkit-animation:ntO 90s ease-in-out infinite alternate;animation:ntO 90s ease-in-out infinite alternate}'
+            + '@media (prefers-reduced-motion:reduce){.ntT,.ntF,.ntO{-webkit-animation:none;animation:none}.ntF{opacity:0}}';
+        /* الخطّ: نصف دورة من اليمين لليسار، والشمس الصغيرة = ساعة الحلّان */
+        var CX = 385, CY = 640, RX = 305, RY = 430;
+        function at(p){ var a = Math.PI * p; return [CX + RX * Math.cos(a), CY - RY * Math.sin(a)]; }
+        function stars(){ var h = '', s = 7, i, x, y; function r(){ s = (s * 16807) % 2147483647; return s / 2147483647; } r(); r(); for(i = 0; i < 64; i++){ x = Math.round(r() * 1600); y = Math.round(r() * 560); if(x > 830 && y > 40) continue; h += '<circle cx="' + x + '" cy="' + y + '" r="' + (1.4 + r() * 2.2).toFixed(1) + '"' + (i % 8 === 0 ? ' class="ntT" style="animation-delay:-' + (i % 5) + 's"' : ' opacity="' + (.35 + r() * .55).toFixed(2) + '"') + '/>'; } return h; }
+        function wall(){ var d = 'M0 900V742', x = 0; while(x < 1600){ d += 'h22v-20h24v20h8'; x += 54; } return d + 'V900Z'; }
+        function palm(x, y, k){ var h = '<g transform="translate(' + x + ' ' + y + ') scale(' + k + ')" fill="none" stroke-linecap="round"><path d="M0 0C-6 -60 4 -120 16 -170" stroke-width="13"/>', L = [[-92, -14], [-78, -62], [-28, -88], [34, -84], [84, -50], [92, 4]]; L.forEach(function(l){ h += '<path d="M16 -170q' + (l[0] * .5) + ' ' + (l[1] - 26) + ' ' + l[0] + ' ' + (l[1] + 34) + '" stroke-width="11"/>'; }); return h + '</g>'; }
+        /* الروضة: 8 شبابك */
+        var WIN = [[1046, 742], [1098, 742], [1206, 742], [1258, 742], [1046, 806], [1098, 806], [1206, 806], [1258, 806]];
+        function scene(day){
+            var a = at(0), b = at(1), i;
+            return '<svg class="ntS" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="ntSky" x1="0" y1="0" x2="0" y2="1">' + (day ? '<stop offset="0" stop-color="#3b2a8f"/><stop offset=".55" stop-color="#7a4fc0"/><stop offset=".84" stop-color="#e58aa8"/>' : '<stop offset="0" stop-color="#120c3a"/><stop offset=".5" stop-color="#2c1a6b"/><stop offset=".78" stop-color="#6a3a9c"/><stop offset=".86" stop-color="#b3609f"/>') + '</linearGradient><radialGradient id="ntGl"><stop offset="0" stop-color="#ffe9b8" stop-opacity=".5"/><stop offset="1" stop-color="#ffe9b8" stop-opacity="0"/></radialGradient></defs>'
+                + '<rect width="1600" height="900" fill="url(#ntSky)"/>' + (day ? '' : '<g fill="#fff">' + stars() + '</g><path class="ntF" d="M760 90l70 -31" stroke="#fff" stroke-width="4" stroke-linecap="round"/>')
+                + '<path d="M' + a[0] + ' ' + a[1] + 'A' + RX + ' ' + RY + ' 0 0 0 ' + b[0] + ' ' + b[1] + '" fill="none" stroke="#fff" stroke-opacity=".38" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 20"/>'
+                + (day ? '' : '<g transform="translate(' + b[0] + ' ' + b[1] + ')"><circle r="24" fill="#ffd98a"/><g stroke="#ffd98a" stroke-width="6" stroke-linecap="round"><path d="M0 -36v-12M-26 -26l-8 -8M26 -26l8 -8M-36 0h-12M36 0h12"/></g></g>')
+                + '<g class="ntM">' + '<circle r="230" fill="url(#ntGl)"/><circle r="104" fill="' + (day ? '#ffc94d' : '#ffedc2') + '"/>' + (day ? '' : '<g fill="#f3d79b"><circle cx="-52" cy="-48" r="15"/><circle cx="48" cy="-62" r="9"/><circle cx="66" cy="46" r="12"/></g>')
+                + '<g fill="none" stroke="#5a3a78" stroke-width="7" stroke-linecap="round"><path d="M-50 -6q15 15 30 0M20 -6q15 15 30 0M-15 30q15 13 30 0"/></g><g fill="#ff9fb0" fill-opacity=".75"><circle cx="-56" cy="24" r="12"/><circle cx="56" cy="24" r="12"/></g></g>'
+                + '<g class="ntO" fill="#fff" fill-opacity=".13"><path d="M90 560a42 42 0 0 1 60 -44a62 62 0 0 1 114 8a40 40 0 0 1 36 36z"/><path d="M560 300a34 34 0 0 1 48 -36a52 52 0 0 1 96 6a32 32 0 0 1 30 30z"/></g>'
+                + '<path d="' + wall() + '" fill="' + (day ? '#5b3a97' : '#3a2170') + '"/><path d="M196 900v-78a44 44 0 0 1 88 0v78z" fill="' + (day ? '#472a80' : '#231148') + '"/>'
+                + '<g stroke="' + (day ? '#3f2474' : '#1c0d3d') + '">' + palm(660, 880, 1) + palm(760, 890, .72) + palm(1452, 890, .74) + '</g>'
+                + '<g transform="translate(290 225) scale(.75)" fill="' + (day ? '#3f2474' : '#1c0d3d') + '"><path d="M1004 900V716h316v184z"/><path d="M984 722L1162 630L1340 722z"/></g><path d="M0 900v-34q400 -26 800 -6t800 -8v48z" fill="' + (day ? '#3f2474' : '#1c0d3d') + '"/><g transform="translate(290 225) scale(.75)"><circle cx="1162" cy="684" r="17" fill="' + (day ? '#8a62c4' : '#ffd98a') + '"/>'
+                + WIN.map(function(w){ return '<rect class="ntX" x="' + w[0] + '" y="' + w[1] + '" width="34" height="40" rx="5"/>'; }).join('') + '<path d="M1140 868v-66a22 22 0 0 1 44 0v66z" fill="' + (day ? '#8a62c4' : '#ffd98a') + '"/></g></svg>';
+        }
+        function mn(s){ var x = String(s || '').split(':'); return (+x[0] || 0) * 60 + (+x[1] || 0); }
+        function dk(d){ return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+        /* أوّل نهار الروضة تحلّ فيه: ما نقولوش «غدوة» كي غدوة أحد ولّا عطلة */
+        function next(d, to, hol){ for(var i = 0; i < 40; i++){ var x = new Date(d.getFullYear(), d.getMonth(), d.getDate() + i); if(x.getDay() === 0 || hol(dk(x)) || (i === 0 && d.getHours() * 60 + d.getMinutes() >= mn(to))) continue; return (i === 0 ? 'اليوم' : i === 1 ? 'غدوة' : 'نهار ' + DN[x.getDay()] + (i > 6 ? ' ' + x.getDate() + ' ' + MN[x.getMonth()] : '')); } return ''; }
+        function put(el, t){ if(el && el.textContent !== t) el.textContent = t; }
+        function paint(n, o){
+            var d = new Date(), m = d.getHours() * 60 + d.getMinutes(), fr = o.from || '18:45', to = o.to || '07:00', a = mn(fr), b = mn(to), dark = a > b ? (m >= a || m < b) : (m >= a && m < b);
+            var len = dark ? ((b - a + 1440) % 1440) : ((a - b + 1440) % 1440), p = len ? ((m - (dark ? a : b) + 1440) % 1440) / len : 0, K = dark ? 'n' : 'd', closed = d.getDay() === 0 || o.hol(dk(d));
+            if(n._k !== K){
+                n._k = K; if(!E('ntCss')){ var st = document.createElement('style'); st.id = 'ntCss'; st.textContent = CSS; document.head.appendChild(st); }
+                n.innerHTML = scene(!dark) + '<div class="ntC"><div class="ntL"><img src="/occ/logo.webp" alt=""><span></span></div><div class="ntG"></div><div class="ntK"></div><div class="ntD"></div><div class="ntN"></div><div class="ntW"></div></div>';
+            }
+            var q = function(c){ return n.querySelector(c); }, nx = next(d, to, o.hol), M = at(Math.min(.97, Math.max(.03, p)));
+            put(q('.ntL span'), o.name || 'Petit Ange'); put(q('.ntG'), !dark ? (d.getDay() === 0 ? 'نهار راحة سعيد' : 'عطلة سعيدة') : m >= 300 && m < b ? 'صباح الخير' : 'تصبحو على خير');
+            put(q('.ntK'), pad(d.getHours()) + ':' + pad(d.getMinutes())); put(q('.ntD'), DN[d.getDay()] + ' ' + d.getDate() + ' ' + MN[d.getMonth()]); put(q('.ntN'), nx ? 'نتلاقاو ' + nx + ' مع ' + to : 'الروضة مسكّرة');
+            put(q('.ntW'), o.w ? 'طقس غدوة: ' + o.w.t + ' ' + o.w.i + ' ' + o.w.mx + '° / ' + o.w.mn + '°' : '');
+            q('.ntM').setAttribute('transform', 'translate(' + M[0].toFixed(0) + ' ' + M[1].toFixed(0) + ')');
+            var X = n.querySelectorAll('.ntX'), on = dark ? Math.ceil(X.length * Math.max(0, 1 - p * 2)) : 0, ord = [4, 1, 6, 3, 0, 7, 2, 5], i; for(i = 0; i < X.length; i++) X[i].setAttribute('fill', ord[i] < on ? '#ffd98a' : dark ? '#3a2170' : '#8a62c4');
+            /* الشاشة تقعد ساعات: الكتيبة تتحرّك شويّة كلّ دقيقة باش ما تطبعش على التلفاز */
+            var t = 'translate(' + (Math.sin(m / 3) * 1.1).toFixed(2) + 'vw,' + (Math.cos(m / 4) * 1.3).toFixed(2) + 'vh)', c = q('.ntC'); if(c.style.transform !== t){ c.style.webkitTransform = t; c.style.transform = t; }
+        }
+        function make(id){ var n = document.createElement('div'); n.id = id; n.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;width:100vw;height:100vh;z-index:2147483200;background:#120c3a;color:#fff;overflow:hidden;font-family:PaBaloo,Cairo,Tahoma,sans-serif;direction:rtl;'; document.body.appendChild(n); try{ if(window.tvBoardStop) window.tvBoardStop(); }catch(e){} return n; }
+        return { make:make, paint:paint };
+    })();
+
     /* ══ ④ 🌙 الوضع الليلي + 📢 الرسالة العاجلة (التلفاز) ══ */
     function overlays(){
         var n = E('tvxNight'), on = isTv() && nightNow();
         if(!on){ if(n) n.remove(); }
         else {
-            if(!n){ n = document.createElement('div'); n.id = 'tvxNight'; n.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;width:100vw;height:100vh;z-index:2147483200;background:radial-gradient(circle at 50% 40%,#1b1035,#07040f 70%);color:#fff;display:flex;align-items:center;justify-content:center;font-family:Cairo,sans-serif;direction:rtl;text-align:center;'; document.body.appendChild(n); }
-            var d = new Date(), logo = S().logo || '', tm = fresh() && tomorrow(), w = tm ? wmo(tm.c, 1) : null;
-            var why = d.getDay() === 0 ? 'نهار الأحد — الروضة مسكّرة' : holiday(iso()) ? 'عطلة — الروضة مسكّرة' : 'الروضة مسكّرة — نتلاقاو غدوة على ' + esc((X.night || {}).to || '07:00');
-            var h = (logo ? '<img src="' + logo + '" style="width:16vh;height:16vh;border-radius:50%;object-fit:cover;background:#fff;opacity:.9;">' : '<div style="font-size:12vh;">🌙</div>')
-                + '<div style="font-size:16vh;font-weight:900;line-height:1.1;margin-top:3vh;opacity:.92;direction:ltr;">' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + '</div>'
-                + '<div style="font-size:3vh;opacity:.6;">' + DN[d.getDay()] + ' ' + d.getDate() + ' ' + MN[d.getMonth()] + '</div>'
-                + '<div style="font-size:3.4vh;font-weight:900;margin-top:3vh;color:#b39ddb;">🌙 ' + why + '</div>'
-                + (w ? '<div style="font-size:2.6vh;opacity:.75;margin-top:2vh;">طقس غدوة في صفاقس: ' + w[0] + ' ' + w[1] + ' • ' + tm.mx + '° / ' + tm.mn + '°</div>' : '');
-            var wrap = '<div>' + h + '</div>';
-            if(n.getAttribute('data-h') !== wrap){ n.setAttribute('data-h', wrap); n.innerHTML = wrap; }
+            if(!n) n = PANight.make('tvxNight');
+            var tm = fresh() && tomorrow(), w = tm ? wmo(tm.c, 1) : null, NC = X.night || {};
+            PANight.paint(n, { from:NC.from, to:NC.to, hol:holiday, name:S().instName, w:w && { i:w[0], t:w[1], mx:tm.mx, mn:tm.mn } });
         }
         var u = isTv() && urgent(), el = E('tvxUrg');
         if(!u){ if(el) el.remove(); return; }
@@ -78182,18 +78252,11 @@ function printAugustList() {
         var n = E('tvpNight'), on = isTv() && !admin() && !!E('tvApp') && realNight(RAW) && !!effective(RAW);
         if(!on){ if(n && (!isTv() || !realNight(RAW) || E('tvxNight'))) n.remove(); return; }   /* نخلّيوها حتّى ترجع الليلية متاعهم (بلا رمشة) */
         var o = E('tvxNight'); if(o) o.remove();
-        if(!n){ n = document.createElement('div'); n.id = 'tvpNight'; n.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;width:100vw;height:100vh;z-index:2147483200;background:radial-gradient(circle at 50% 40%,#1b1035,#07040f 70%);color:#fff;display:flex;align-items:center;justify-content:center;font-family:Cairo,sans-serif;direction:rtl;text-align:center;'; document.body.appendChild(n); }
-        var d = new Date(), logo = S().logo || '', WX = (RAW || {}).wx || null, tm = null;
+        if(!n) n = PANight.make('tvpNight');
+        var WX = (RAW || {}).wx || null, tm = null, NC = (RAW || {}).night || {};
         if(WX && WX.days && Date.now() - (WX.at || 0) < 6 * 3600000) tm = WX.days.filter(function(x){ return x.d === addD(iso(), 1); })[0] || null;
         var w = tm ? wmo(tm.c) : null;
-        var why = d.getDay() === 0 ? 'نهار الأحد — الروضة مسكّرة' : holidayOn(iso()) ? 'عطلة — الروضة مسكّرة' : 'الروضة مسكّرة — نتلاقاو غدوة على ' + esc(((RAW || {}).night || {}).to || '07:00');
-        var h = '<div>' + (logo ? '<img src="' + logo + '" style="width:16vh;height:16vh;border-radius:50%;object-fit:cover;background:#fff;opacity:.9;">' : '<div style="font-size:12vh;">🌙</div>')
-            + '<div style="font-size:16vh;font-weight:900;line-height:1.1;margin-top:3vh;opacity:.92;direction:ltr;">' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + '</div>'
-            + '<div style="font-size:3vh;opacity:.6;">' + DN[d.getDay()] + ' ' + d.getDate() + ' ' + MN[d.getMonth()] + '</div>'
-            + '<div style="font-size:3.4vh;font-weight:900;margin-top:3vh;color:#b39ddb;">🌙 ' + why + '</div>'
-            + (w ? '<div style="font-size:2.6vh;opacity:.75;margin-top:2vh;">طقس غدوة في صفاقس: ' + w[0] + ' ' + w[1] + ' • ' + tm.mx + '° / ' + tm.mn + '°</div>' : '')
-            + '<div style="font-size:2.4vh;opacity:.5;margin-top:2vh;">🎵</div></div>';
-        if(n.getAttribute('data-h') !== h){ n.setAttribute('data-h', h); n.innerHTML = h; }
+        PANight.paint(n, { from:NC.from, to:NC.to, hol:holidayOn, name:S().instName, w:w && { i:w[0], t:w[1], mx:tm.mx, mn:tm.mn } });
     }
 
     /* ══ ③ الإدارة: «▶️ شغّل توّا» في «🎵 الأغاني» ══ */
@@ -86742,8 +86805,10 @@ function printAugustList() {
         Promise.all([db.ref(P + 'tah/_tvlog').once('value'), db.ref(P + 'tvs').once('value').catch(function(){ return { val:function(){ return {}; } }; })]).then(function(r){
             var L = r[0].val() || {}, T = r[1].val() || {}, ks = Object.keys(L);
             var h = ks.length ? ks.map(function(u){
+                /* طفى بعد وقت الخدمة وشعل بعدها = عادي. الأحمر كان كي يتسكّر في وقت الخدمة */
+                var fix = function(e, ts){ var g = e.k === 'crash' && /طافي (\d+) دقيقة/.exec(e.m || ''); if(!g) return e; var o = new Date(ts - g[1] * 60000), h = o.getHours(), w = o.getDay(); return w === 0 || h >= (w === 6 ? 13 : 17) || h < 7 ? { k:'off', m:'شعل. كان طافي من ' + o.getDate() + '/' + (o.getMonth() + 1) + ' مع ' + hm(+o) } : e; };
                 var rows = Object.keys(L[u] || {}).sort(function(a, b){ return parseInt(b, 10) - parseInt(a, 10); }).slice(0, 40);
-                return '<div style="font-weight:900;color:#4527a0;margin:6px 0;">📺 ' + esc((T[u] && T[u].name) || 'التلفاز') + '</div>' + rows.map(function(k){ var e = L[u][k] || {}, ts = parseInt(k, 10), d = new Date(ts);
+                return '<div style="font-weight:900;color:#4527a0;margin:6px 0;">📺 ' + esc((T[u] && T[u].name) || 'التلفاز') + '</div>' + rows.map(function(k){ var ts = parseInt(k, 10), e = fix(L[u][k] || {}, ts), d = new Date(ts);
                     return '<div style="display:flex;gap:8px;padding:6px 0;border-bottom:1px dashed #eee;font-size:12.5px;"><span style="color:#999;white-space:nowrap;">' + d.getDate() + '/' + (d.getMonth() + 1) + ' ' + hm(ts) + '</span><span style="flex:1;' + (e.k === 'crash' || e.k === 'out' ? 'color:#c62828;font-weight:900;' : '') + '">' + esc(e.m || e.k) + '</span></div>'; }).join('');
             }).join('') : '<div style="text-align:center;color:#999;padding:20px;">السجلّ فارغ — يبدا يتعمّر كي التلفاز يتحلّ بالنسخة الجديدة</div>';
             var o = E('pdTvLogM'); if(o) o.remove();
@@ -86751,7 +86816,7 @@ function printAugustList() {
             m.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;background:rgba(0,0,0,.55);z-index:2147483600;display:flex;align-items:center;justify-content:center;font-family:Cairo,sans-serif;direction:rtl;padding:12px;';
             m.onclick = function(e){ if(e.target === m) m.remove(); };
             m.innerHTML = '<div style="background:#fff;border-radius:18px;width:460px;max-width:100%;max-height:86vh;overflow:auto;"><div style="background:#263238;color:#fff;padding:12px 15px;display:flex;position:sticky;top:0;"><b style="flex:1;">📓 سجلّ التلفاز (14 يوم)</b><span onclick="document.getElementById(\'pdTvLogM\').remove()" style="cursor:pointer;font-size:24px;line-height:1;">×</span></div><div style="padding:12px;">' + h
-                + '<div style="font-size:11px;color:#888;margin-top:10px;line-height:1.8;">💥 «تسكّر فجأة» = المتصفّح متاع الـbox تسكّر وحدو (الذاكرة ولّا الضوء). 🛡️ = التطبيقة حبّت تخرّجو و منعناه.</div></div></div>';
+                + '<div style="font-size:11px;color:#888;margin-top:10px;line-height:1.8;">💥 «تسكّر فجأة» = تسكّر وحدو في وقت الخدمة (الذاكرة ولّا الضوء). كي يطفى في العشيّة ما يتحسبش. 🛡️ = التطبيقة حبّت تخرّجو و منعناه.</div></div></div>';
             document.body.appendChild(m);
         }).catch(function(e){ toast('❌ ' + esc((e && e.code) || ''), '#c62828'); });
     };
@@ -86841,7 +86906,7 @@ function printAugustList() {
         if(typeof document.elementFromPoint !== 'function') return;
         var x = null; try{ x = document.elementFromPoint((window.innerWidth || 1280) / 2, (window.innerHeight || 720) / 2); }catch(e){}
         if(!x || o.contains(x) || Date.now() - (LG.mv || 0) < 5000) return;     /* مرّة كل 5 ثواني على الأكثر */
-        var up = x; while(up && up !== document.body){ if(up.id === 'tvxUrg' || up.id === 'tvxNight' || up.id === 'tvxTap') return; up = up.parentNode; }
+        var up = x; while(up && up !== document.body){ if(up.id === 'tvxUrg' || up.id === 'tvxTap') return; up = up.parentNode; }
         if(!LG.cov || Date.now() - LG.cov > 60000){ LG.cov = Date.now(); log('live', '🛠️ «' + (x.id || (x.parentNode && x.parentNode.id) || x.tagName) + '» غطّى اللايف — رجّعناه فوق'); }
         LG.mv = Date.now();
         if(document.body.lastElementChild !== o) document.body.appendChild(o);
@@ -91864,7 +91929,7 @@ function printAugustList() {
 
     /* ══ ⑧ التلفاز ══ */
     var CUR = null, NOWP = null, T0 = now(), MU = null, STR = {};
-    function blocked(){ var H = document.documentElement; return /\bpdLive\b/.test(H.className || '') || !!E('tvxUrg') || (!!E('tvxNight') && !NOWP); }
+    function blocked(){ var H = document.documentElement; return /\bpdLive\b/.test(H.className || '') || !!E('tvxUrg') || ((!!E('tvxNight') || !!E('tvpNight')) && !NOWP); }
     function musicOff(){
         if(MU) return; MU = { a:null, y:null };
         var a = E('tvxAudio'); if(a && !a.paused){ try{ a.pause(); MU.a = a; }catch(e){} }
@@ -105449,8 +105514,9 @@ function printAugustList() {
         return h + '<div class="c">' + V.map(function(x){ var a = x.a, s = x.s, z = gone(s, a), l = (D[s.id] || {}).late; return row(z ? 'door-open' : 'baby', z ? 'n' : '', esc(s.name), 'دخل' + g(s, '', 'ت') + ' ' + esc(a.hikIn || a.at || '') + (a.hikIn ? '' : '، ' + esc(first(a.by))) + (z ? '. خرج' + g(s, '', 'ت') + ' ' + esc(sl(s, a) && sl(s, a).st === 'done' ? sl(s, a).hm + ' مع ' + sl(s, a).n : a.hikOut || (a.early === true ? '' : a.early) || '') : ''), z && z !== 'done' ? K('مع شكون؟', 'o') : l ? K('+' + l + ' د', 'o') : '', 'bbLog(' + q(s.id) + ')'); }).join('') + '</div>';
     }
     function devTab(){
-        var h = window.hikHB ? window.hikHB() : null, age = h && h.ts ? Date.now() - h.ts : 1e15, fr = age < 100000, ag = h && h.ts ? (age < 3600000 ? 'من ' + Math.max(1, Math.round(age / 60000)) + ' دقيقة' : 'من ' + (iso(new Date(h.ts)) === today() ? '' : h.ts ? iso(new Date(h.ts)).slice(8) + '/' + iso(new Date(h.ts)).slice(5, 7) + ' ' : '') + HM(h.ts)) : '', on = net();
+        var h = window.hikHB ? window.hikHB() : null, age = h && h.ts ? (window.paLink ? window.paLink.now() : Date.now()) - h.ts : 1e15, fr = age < 100000, ck = !fr && h && h.page && window.paLink && !window.paLink.ok(15000), ag = h && h.ts ? (age < 3600000 ? 'من ' + Math.max(1, Math.round(age / 60000)) + ' دقيقة' : 'من ' + (iso(new Date(h.ts)) === today() ? '' : h.ts ? iso(new Date(h.ts)).slice(8) + '/' + iso(new Date(h.ts)).slice(5, 7) + ' ' : '') + HM(h.ts)) : '', on = net();
         var o = '<div class="c">' + (!h || !h.page ? row('monitor', 'n', 'الجسر', 'مازال ما تركّبش', K('موش مربوط', 'n')) + row('door-closed', 'n', 'جهاز الباب', 'يستنّى الجسر', K('موش مربوط', 'n'))
+            : ck ? row('monitor', 'n', 'كمبيوتر الكاسة', 'نثبّتو فيه…', K('لحظة', 'n')) + row('door-closed', 'n', 'جهاز الباب', 'نثبّتو فيه…', K('لحظة', 'n'))
             : row('monitor', fr && h.br ? 'g' : 'x', 'كمبيوتر الكاسة', fr ? (h.br ? 'الجسر يخدم' : 'الصفحة محلولة أمّا الجسر طافي') : 'آخر علامة ' + ag, K(fr && h.br ? 'متّصل' : 'مقطوع', fr && h.br ? 'g' : 'x'))
             + row('door-closed', !fr ? 'n' : h.ok ? 'g' : h.cfg ? 'x' : 'n', 'جهاز الباب', !fr ? 'ما نعرفوش، الكمبيوتر مقطوع' : h.ok ? (h.last ? 'آخر حركة ' + HM(h.last - (h.skew || 0) * 1000) : 'ما فمّا حتّى حركة') : h.cfg ? 'ما يجاوبش على ' + esc(String(h.base).replace(/^https?:\/\//, '')) : 'ما تربطش مازال', K(!fr ? 'ما نعرفوش' : h.ok ? 'متّصل' : h.cfg ? 'مقطوع' : 'موش مربوط', !fr ? 'n' : h.ok ? 'g' : h.cfg ? 'x' : 'n')))
             + row('printer', !h || !fr || h.prn == null ? 'n' : h.prn ? 'g' : 'x', 'الطابعة الحرارية', !h || !fr || h.prn == null ? 'تتعرف من كمبيوتر الكاسة' : h.prn ? 'تجاوب. الورق ما يتراقبش' : 'ما تجاوبش، ثبّت الضو والكابل', K(!h || !fr || h.prn == null ? 'ما نعرفوش' : h.prn ? 'متّصلة' : 'مقطوعة', !h || !fr || h.prn == null ? 'n' : h.prn ? 'g' : 'x'))
@@ -107416,7 +107482,7 @@ function printAugustList() {
 <script>
 (function(){
     if(window.tvOpen) return;
-    var SRC = '/occ/tilfaz.js?v=fd53e944', ask = 0, ST = null, bd = 0;
+    var SRC = '/occ/tilfaz.js?v=f6352f35', ask = 0, ST = null, bd = 0;
     function E(i){ return document.getElementById(i); }
     window.tvOpen = function(){
         if(!window._isAdmin) return; if(window.TVU) return window.TVU.open();

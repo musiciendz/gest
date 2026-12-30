@@ -51,3 +51,5 @@ f:renderMealOrders
 w:_pBookLock
 w:pConfirm
 w:parBD
+i:tvpNight
+i:tvxNight

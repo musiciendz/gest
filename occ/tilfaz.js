@@ -29,6 +29,7 @@
         db.ref(P + 'tah/_tv').on('value', function(s){ ST = s.val() || {}; later(); }, function(){});
     }
     /* ══ الحالة ══ */
+    var OFF = 0;
     function auto(id){ return /^(cb_|club_|cs_|evt_|vid_evt_|act_)|^vz_post$/.test(id); }
     function live(id){ return /^(cb_|club_|cs_)|^vz_post$/.test(id) && window.PAOcc && window.PAOcc.club; }
     function kind(r){ var t = b.today(); return r.to && t > r.to ? 'old' : !r.on ? 'off' : r.from && t < r.from ? 'soon' : 'now'; }
@@ -36,7 +37,10 @@
     function ds(d){ var p = String(d).split('-'); return (+p[2]) + '/' + (+p[1]); }
     function when(r){ var k = kind(r), o = r.from && r.to ? (r.from === r.to ? 'نهار ' + ds(r.from) : 'من ' + ds(r.from) + ' لـ ' + ds(r.to)) : r.from && k === 'soon' ? 'من ' + ds(r.from) : r.to ? 'لين ' + ds(r.to) : 'كلّ يوم'; return o + '، ' + (parseInt(r.sec, 10) || 15) + ' ثانية'; }
     function name(r){ return r.title ? esc(r.title) : r.vid || r.yt ? 'فيديو بلا إسم' : 'أفيش بلا إسم'; }
-    function tvs(){ var L = Object.keys(ST).map(function(k){ return ST[k] && ST[k].at || 0; }).sort(), a = L[L.length - 1] || 0; return { at:a, on:a && Date.now() - a < 180000 }; }
+    function tvs(){ var L = Object.keys(ST).map(function(k){ return ST[k] && ST[k].at || 0; }).sort(), a = L[L.length - 1] || 0; return { at:a, on:a && Date.now() + OFF - a < 180000 }; }
+    /* التليفون رجع توّا من النوم: المعلومة القديمة موش دليل */
+    function wait(){ return !!(window.paLink && !window.paLink.ok(15000)); }
+    document.addEventListener('visibilitychange', function(){ if(!document.hidden) setTimeout(later, 16000); });
     function card(id, i, L){
         var r = BO[id], v = r.vid || r.yt, k = kind(r);
         return '<div class="bo"><button type="button" class="im" aria-label="شوفو كبير" onclick="TVU.ed(' + q(id) + ')"><img loading="lazy" src="' + esc(r.d || '') + '" alt="" onerror="this.style.visibility=\'hidden\'">' + (v ? '<i>' + svg('play', 24) + '</i>' : '') + '</button>'
@@ -45,20 +49,22 @@
     }
     function sec(t, L, e){ return L.length || e ? '<h4>' + t + ' (' + L.length + ')</h4>' + (L.length ? '<div class="c">' + L.map(card).join('') + '</div>' : b.empty(e)) : ''; }
     /* 👋 «مرحبا» بالـporte-clé: علاش تخرج ولّا ما تخرجش. التلفاز ما يشوفش الجهاز وحدو، كمبيوتر الكاسة هو اللي يقوللو */
-    var OFF = 0, TRY = null, tT = 0;
+    var TRY = null, tT = 0;
     function why(){
         var h = window.hikHB ? window.hikHB() : null, s = tvs(), lk = window.hikLinks ? window.hikLinks() || {} : {}, n = Object.keys(lk).filter(function(k){ return lk[k] && lk[k].t === 'k'; }).length;
         if(!h || !h.ts) return ['o', 'كمبيوتر الكاسة مازال ما تربطش. هو اللي يقول للتلفاز شكون دخل', 'كيفاش نركّبو'];
+        if(Date.now() + OFF - h.ts > 180000 && wait()) return ['', 'نثبّتو في كمبيوتر الكاسة…', ''];
         if(Date.now() + OFF - h.ts > 180000) return ['o', 'كمبيوتر الكاسة مقطوع من ' + (b.iso(new Date(h.ts)) === b.today() ? b.HM(h.ts) : ds(b.iso(new Date(h.ts)))) + '. شعّلو باش ترجع', 'الأجهزة'];
         if(!h.page) return ['o', 'كمبيوتر الكاسة فيه الجسر القديم. يلزمو الجديد', 'كيفاش نركّبو'];
         if(!h.ok) return ['o', 'جهاز الباب ما يجاوبش', 'الأجهزة'];
         if(!n) return ['o', 'ما فمّا حتّى طفل مربوط بـporte-clé', 'الأجهزة'];
+        if(!s.on && wait()) return ['', 'نثبّتو في التلفاز…', ''];
         if(!s.on) return ['o', 'التلفاز طافي ولّا بلا أنترنت', ''];
         return ['g', 'تخدم، ' + n + ' طفل مربوط بـporte-clé', ''];
     }
     function hiCard(){
         var w = why(), x = TRY && (TRY.st === 'ok' ? 'التجربة خرجت على التلفاز' : TRY.st === 'no' ? 'التجربة ما خرجتش: حدّث التلفاز وعاود' : 'نستنّاو التلفاز…');
-        return '<h4>«مرحبا» بالـporte-clé</h4><div class="c">' + b.row('key-round', w[0], w[0] === 'g' ? 'التلفاز يقول «مرحبا»' : '«مرحبا» ما تخرجش توّا', w[1], w[2] ? '<button type="button" class="s l" onclick="bebOpen(\'v\')">' + w[2] + '</button>' : '')
+        return '<h4>«مرحبا» بالـporte-clé</h4><div class="c">' + b.row('key-round', w[0], w[0] === 'g' ? 'التلفاز يقول «مرحبا»' : w[0] ? '«مرحبا» ما تخرجش توّا' : 'لحظة', w[1], w[2] ? '<button type="button" class="s l" onclick="bebOpen(\'v\')">' + w[2] + '</button>' : '')
             + b.row('monitor', !TRY ? '' : TRY.st === 'ok' ? 'g' : TRY.st === 'no' ? 'x' : '', 'جرّب على التلفاز', x || 'تخرج «مرحبا» تجربة، بلا إسم طفل', '<button type="button" class="s l"' + (TRY && TRY.st === 'w' ? ' disabled' : '') + ' onclick="TVU.hi()">جرّب</button>') + '</div>';
     }
     function hi(){
@@ -69,7 +75,7 @@
         db.ref(P + 'tah/_tvx/hello').set({ n:'Petit Ange', f:'أولادنا', id:id, at:Date.now() + OFF, p:null }).catch(function(e){ end('no'); b.err(e); });
     }
     function page(){
-        var s = tvs(), h = '<div class="c">' + b.row('monitor', s.on ? 'g' : 'o', s.on ? 'التلفاز شاعل' : 'التلفاز طافي ولّا بلا أنترنت', s.at ? 'آخر علامة ' + (b.iso(new Date(s.at)) === b.today() ? 'اليوم ' : ds(b.iso(new Date(s.at))) + ' ') + b.HM(s.at) : 'ما بعث حتّى علامة', s.on ? '<button type="button" class="s l" onclick="tvCmd(\'reload\')">حدّثو</button>' : '') + '</div>';
+        var s = tvs(), h = '<div class="c">' + b.row('monitor', s.on ? 'g' : wait() ? '' : 'o', s.on ? 'التلفاز شاعل' : wait() ? 'نثبّتو في التلفاز…' : 'التلفاز طافي ولّا بلا أنترنت', s.at ? 'آخر علامة ' + (b.iso(new Date(s.at)) === b.today() ? 'اليوم ' : ds(b.iso(new Date(s.at))) + ' ') + b.HM(s.at) : 'ما بعث حتّى علامة', s.on ? '<button type="button" class="s l" onclick="tvCmd(\'reload\')">حدّثو</button>' : '') + '</div>';
         h += '<div class="two"><label class="up">' + svg('image', 20) + 'زيد أفيش<input type="file" accept="image/*" multiple onchange="TVU.up(this)"></label>' + '<button type="button" class="l" onclick="TVU.vid()">' + svg('play', 20) + 'زيد فيديو</button></div>';
         if(!BO) h += b.empty('نحمّلو الأفيشات…');
         else {
