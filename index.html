@@ -60103,7 +60103,7 @@ function boot(){
         });
         var uid = me.uid || uidMe(), html = '', t = today();
         /* قبل ما تحلّ الروضة، ولّا نافذة أخرى محلولة: يستنّى */
-        if((window.attNight && window.attNight()) || E('srRemPop') || E('pjRem') || E('erPop') || (window._anView && window._anView !== 'list')){ if(ban) ban.remove(); return; }
+        if((window.attNight && window.attNight()) || E('bbP') || E('srRemPop') || E('pjRem') || E('erPop') || (window._anView && window._anView !== 'list')){ if(ban) ban.remove(); return; }
         /* نهار راحتها: ما يطلعلهاش تنبيه (يطلع أوّل نهار خدمة) */
         if(!worksOn(uid, t)){ if(ban) ban.remove(); return; }
         var sup = me.role === 'supervisor'; if(sup && window.can && !window.can('att')){ if(ban) ban.remove(); return; }
@@ -80233,6 +80233,7 @@ function printAugustList() {
         o += late() + mir('erAn') + live + mir('pmBar') + cover() + nowCard(T);
         o += '<div class="qk">' + (A ? tile('user-check', 'g', '✅', 'الحضور', as, "an3Go('att')") : '') + (R ? tile('file-pen-line', 'v', '📝', 'التقرير', rs, "an3Go('rep')") : '') + (M ? tile('pill', 'r', '💊', 'الدواء', M.s, "an3Go('med')") : '') + tile('utensils', 'o', '🍽️', 'الوجبات', mn.length ? mn.reduce(function(a, b){ return a + +b; }, 0) + ' اليوم' : 'شكون ياكل', 'anMealsWin()') + '</div>';
         var sR = window.slmRow ? window.slmRow() : null; if(sR) o += row('🤝', sR.t, esc(sR.s), 'slmOpen()', sR.b ? pill(sR.b, '#c62828', '#ffe9e9') : '');
+        var qR = window.qabdRow ? window.qabdRow() : null; if(qR) o += row('💰', qR.t, esc(qR.s), 'qabdOpen()', '');
         o += mir('frCard') + mir('asCard') + mir('asMine') + mir('hvAn') + compCard() + todayBox(K, N);
         o += waBox() + mir('calStaff') + COVF + mir('cvUp') + mir('trAnC') + mir('tqAn');
         if(T.pod) o += row('📸', 'صورة لوليّ طفل', /مبعوثة/.test(T.pod.s) ? esc(T.pod.s) : 'تتبعث للإدارة وتوصل للوليّ', "an3Go('pod')");
@@ -82444,7 +82445,7 @@ function printAugustList() {
                         var pays = [];
                         Object.keys(u).forEach(function(k){
                             var v = u[k];
-                            if(/payLog\/[^\/]+\/[^\/]+$/.test(k) && v && typeof v === 'object' && v.how === 'نقداً' && num(v.amount) > 0) pays.push(v);
+                            if(/payLog\/[^\/]+\/[^\/]+$/.test(k) && v && typeof v === 'object' && v.how === 'نقداً' && !v.qb && num(v.amount) > 0) pays.push(v);
                             if(/\/incomes\/[^\/]+$/.test(k) && v && v.src === 'debtCard' && v.method === 'نقداً' && num(v.amount) > 0) pays.push({ amount:v.amount, name:v.party, recNo:v.no });
                         });
                         if(pays.length && pr && typeof pr.then === 'function'){
@@ -82513,7 +82514,7 @@ function printAugustList() {
         ]).then(function(r){
             var LG = Object.keys(r[0]).map(function(k){ return Object.assign({ _k:k }, r[0][k]); }).sort(function(a, b){ return (a.at || 0) - (b.at || 0); });
             var t0 = new Date(d + 'T00:00:00').getTime(), t1 = t0 + 864e5, cashIn = 0, nPay = 0;
-            Object.keys(r[1]).forEach(function(cid){ var X = r[1][cid] || {}; Object.keys(X).forEach(function(k){ var p = X[k]; if(p && p.how === 'نقداً' && (p.ts || 0) >= t0 && (p.ts || 0) < t1){ cashIn += num(p.amount); nPay++; } }); });
+            Object.keys(r[1]).forEach(function(cid){ var X = r[1][cid] || {}; Object.keys(X).forEach(function(k){ var p = X[k]; if(p && p.how === 'نقداً' && !p.qb && (p.ts || 0) >= t0 && (p.ts || 0) < t1){ cashIn += num(p.amount); nPay++; } }); });
             /* 🗂️ الديون القديمة نقداً (من 23/12 فما فوق: عندها cash) */
             Object.keys(r[3]).forEach(function(k){ var p = r[3][k]; if(p && p.src === 'debtCard' && p.cash && (p.timestamp || 0) >= t0 && (p.timestamp || 0) < t1){ cashIn += num(p.amount); nPay++; } });
             var C = r[2], today0 = C[d] || null, prevK = Object.keys(C).filter(function(k){ return k < d; }).pop(), prev = prevK ? C[prevK] : null;
@@ -87247,8 +87248,8 @@ function printAugustList() {
             y = 126; var ad = S().instAddr || 'طريق سيدي منصور كلم 6'; tx(ad, tR, 'right', fit(ad, 25, 700, mw), 700);
             y = 160; tx('\u2066' + (ph.length === 8 ? ph.slice(0, 2) + ' ' + ph.slice(2, 5) + ' ' + ph.slice(5) : ph) + '\u2069', tR, 'right', 25, 700);
             y = 200; dash(null, 4);
-            if(o.dup){ y += 14; if(on){ c.fillStyle = '#000'; c.fillRect(X0, y, w, 46); } y += 34; tx('نسخة ثانية', W / 2, 'center', 30, 800, '#fff'); y += 12; }
-            y += 50; var t = title(L); tx(t, W / 2, 'center', fit(t, 44, 800, w), 800);
+            if(o.dup){ y += 14; if(on){ c.fillStyle = '#000'; c.fillRect(X0, y, w, 46); } y += 34; tx('نسخة ثانية — DUPLICATA', W / 2, 'center', 30, 800, '#fff'); y += 12; }
+            y += 50; var t = o.title || title(L); tx(t, W / 2, 'center', fit(t, 44, 800, w), 800); if(o.sub){ y += 32; tx(o.sub, W / 2, 'center', 23, 700); }
             y += 42; pair('وصل ' + (L.recNo || ''), when(L), 26, 800, 700); y += 14; dash([9, 5], 3);
             var cl = L.cls != null ? L.cls : ((kid(L.cid) || {}).life || {}).cls || ''; cl = clean(cl); var cm = cl.match(/\d\s*سنوات/); if(cm) cl = cm[0]; font(25, 700); if(c.measureText(cl).width > 190) cl = '';
             y += 40; if(cl) tx(cl, X0, 'left', 25, 700);
@@ -87258,7 +87259,7 @@ function printAugustList() {
             y = bx + 56; tx('خلّص', X1 - 24, 'right', 36, 800); font(56, 800); var a = f(L.amount), aw; font(30, 800); aw = c.measureText('د.ت').width; tx('د.ت', X0 + 24, 'left', 30, 800); y = bx + 61; tx(a, X0 + 24 + aw + 12, 'left', 56, 800); y = bx + 84;
             y += 42; pair('طريقة الخلاص', (L.how || 'نقداً') + (remote(L.how) ? ' (عن بعد)' : ''), 27, 700, 800);
             if(L.chq){ y += 38; pair('رقم الشيك', L.chq, 27, 700, 800); }
-            var by = L.who || (L.by !== 'الإدارة' && L.by) || 'الإدارة'; y += 38; pair(remote(L.how) ? 'سجّلها' : 'قبضها', by, 27, 700, 800);
+            var by = L.who || (L.by !== 'الإدارة' && L.by) || 'الإدارة'; y += 38; pair(o.byL || (L.qb ? 'استلمت المبلغ' : remote(L.how) ? 'سجّلها' : 'قبضها'), by, 27, 700, 800); if(o.byF || L.qb){ y += 31; tx('Encaissé par', X1, 'right', 22, 700); }
             y += 14; dash([9, 5], 3);
             String(o.aft || '').split('\n').filter(Boolean).forEach(function(z){ y += 42; tx(lr(z), W / 2, 'center', fit(z, 31, 800, w), 800); });
             y += 42; tx('شكراً على ثقتكم', W / 2, 'center', 27, 700); if(o.foot){ y += 34; tx(lr(o.foot), W / 2, 'center', 23, 700); }
@@ -87269,6 +87270,8 @@ function printAugustList() {
         return cv;
     }
     function draw(L, o){ return Promise.all([rows(L), assets()]).then(function(r){ return paint(L, r[0], o || {}, r[1][1]); }); }
+    /* 💰 القبض: نفس الرسم ونفس الورقة */
+    window.rcpKit = { draw:function(L, R, o){ return assets().then(function(a){ return paint(L, R, o || {}, a[1]); }); }, b64:function(cv){ return b64(bytes(cv, 1, 0)); } };
     function b64(u8){ var s = '', n = 0x6000; for(var i = 0; i < u8.length; i += n) s += String.fromCharCode.apply(null, u8.subarray(i, i + n)); return btoa(s); }
     function tkW(){ try{ return localStorage.getItem('rcpW') === '512' ? 512 : 576; }catch(e){ return 576; } }
     /* ESC/POS: صورة (GS v 0) بالقطع + قصّ الورقة */
@@ -106578,7 +106581,8 @@ function printAugustList() {
     var MONEY = /^(payLog|mealPays|payments|expenses|extras|cashDrawer|staffSalaries|catPayments|settings\/supplies|tah\/_hik\/cmd|advances|incomes|payFix)\//;
     /* k: in/out (فلوس) • book (حجز) • del/edit • cash/door • s:1 = حركة حسّاسة (⚠️ + إشعار للمدير) */
     var RULES = [
-        [/^payLog\/([^\/]+)\/([^\/]+)$/, function(v, m){ return v ? { k:'in', l:'💰 خلاص' + (v.how && v.how !== 'نقداً' ? ' (' + v.how + ')' : ''), a:+v.amount || 0, c:v.name || kidName(m[1]), r:v.recNo, m:cashOf(v.how), h:v.how, cid:m[1], main:1 } : { k:'del', s:1, l:'🗑️ حذف وصل خلاص', c:kidName(m[1]), cid:m[1] }; }],
+        [/^tah\/_qabdT\/([^\/]+)$/, function(v){ return v && v.got > 0 ? { k:'in', l:'🤝 استلام من ' + (v.nm || ''), a:v.got / 1000, m:'c', c:v.n + ' قبضة' + (v.diff ? '، الفرق ' + (v.diff > 0 ? '+' : '') + v.diff / 1000 : '') } : null; }],
+        [/^payLog\/([^\/]+)\/([^\/]+)$/, function(v, m){ if(v && v.qb) return { k:'edit', l:'💰 قبضة ' + (v.by || '') + ' دخلت في الحساب', c:v.name || kidName(m[1]), r:v.recNo, cid:m[1], main:1 }; return v ? { k:'in', l:'💰 خلاص' + (v.how && v.how !== 'نقداً' ? ' (' + v.how + ')' : ''), a:+v.amount || 0, c:v.name || kidName(m[1]), r:v.recNo, m:cashOf(v.how), h:v.how, cid:m[1], main:1 } : { k:'del', s:1, l:'🗑️ حذف وصل خلاص', c:kidName(m[1]), cid:m[1] }; }],
         [/^payments\/([^\/]+)\/([^\/]+)$/, function(v, m){
             if(!v) return { k:'del', s:1, l:'🗑️ حذف خلاص شهري ' + m[2], c:kidName(m[1]), cid:m[1], part:1 };
             var h = last(v.history), o = oldPay(m[1], m[2]), nw = +v.amount || 0;
@@ -106587,7 +106591,7 @@ function printAugustList() {
         }],
         [/^students\/([^\/]+)\/registrationFee\/payments$/, function(v, m){ var h = last(v); return h && !/^تصحيح/.test(h.note || '') ? { k:'in', l:'💰 معلوم الترسيم', a:+h.amount || 0, c:kidName(m[1]), m:'c', cid:m[1], part:1 } : null; }],
         [/^students\/([^\/]+)\/registrationFee$/, function(v, m){ var h = v && last(v.payments); return h && !/^تصحيح/.test(h.note || '') ? { k:'in', l:'💰 معلوم الترسيم', a:+h.amount || 0, c:kidName(m[1]), m:'c', cid:m[1], part:1 } : null; }],
-        [/^mealPays\/([^\/]+)\/([^\/]+)$/, function(v, m){ if(v && v.fix) return null;   /* ↔️ تصحيح التوزيع: موش فلوس جديدة (يتسجّل من payFix) */ return v ? { k:'in', l:'🍽️ خلاص وجبات', a:+v.amount || 0, c:kidName(m[1]), m:cashOf(v.how), h:v.how, cid:m[1], part:1 } : { k:'del', s:1, l:'🗑️ حذف خلاص وجبات', c:kidName(m[1]), cid:m[1], part:1 }; }],
+        [/^mealPays\/([^\/]+)\/([^\/]+)$/, function(v, m){ if(v && (v.fix || v.qb)) return null;   /* ↔️ تصحيح التوزيع: موش فلوس جديدة (يتسجّل من payFix) */ return v ? { k:'in', l:'🍽️ خلاص وجبات', a:+v.amount || 0, c:kidName(m[1]), m:cashOf(v.how), h:v.how, cid:m[1], part:1 } : { k:'del', s:1, l:'🗑️ حذف خلاص وجبات', c:kidName(m[1]), cid:m[1], part:1 }; }],
         [/^expenses\/([^\/]+)\/amount$/, function(v, m){ var o = expOf(m[1]); return typeof v !== 'number' || (o && +o.amount === v) ? null : { k:'edit', l:'✏️ تبديل مبلغ مصروف', a:v, c:o ? o.desc : '' }; }],
         [/^expenses\/([^\/]+)$/, function(v, m){ if(!v){ var o = expOf(m[1]) || {}; return { k:'del', s:1, l:'🗑️ حذف مصروف' + (o.amount ? ' ' + f3(o.amount) + ' د.ت' : ''), c:o.desc || '', dt:o.date || '' }; } var rf = v.catKey === 'refund'; return { k:'out', s:rf ? 1 : null, l:rf ? '↩️ ترجيع للوليّ' : '🧾 مصروف', a:+v.amount || 0, c:v.desc || v.category || '', m:cashOf(v.method), h:v.method, dt:v.date, cid:v.childId || v.cid || null }; }],
         [/^staffSalaries\/(.+)$/, function(v){ return v && v.amount ? { k:'out', l:'👥 خلاص الفريق', a:+v.amount || 0, c:v.name || v.staffName || '', m:'c' } : null; }],
@@ -106619,7 +106623,7 @@ function printAugustList() {
         [/^tah\/_hik\/cmd\/([^\/]+)$/, function(v){ return v && v.op === 'open' ? { k:'door', l:'🔓 فتح الباب بصفة استثنائية' } : null; }]
     ];
     function stamp(o){
-        if(!o || typeof o !== 'object' || Array.isArray(o)) return;
+        if(!o || typeof o !== 'object' || Array.isArray(o) || o.qb) return;   /* 💰 قبضة الفريق: تقعد بإسم اللي قبضت */
         var n = U[ME].n;
         if(!o.by || o.by === 'الإدارة') o.by = n;
         o.who = n; o.whoId = ME;
@@ -107186,6 +107190,7 @@ function printAugustList() {
     function drawClose(X){
         var s = X.s, o = page('تسكير الكاسة', dLong(X.d) + '، ' + (X.bx === '_' ? 'كاسة الإدارة' : 'كاسة ' + esc(U[ME].n)),
             (X.last ? '<div class="nt b"><b>تسكّرت ' + hm(new Date(X.last.t)) + ' (' + esc(X.last.n) + ')، وتبدّلت حركات بعدها</b><small>التسكير الجديد يحسب النهار الكلّ. القديم يقعد في السجل.</small></div>' : '')
+            + (window.qabdHeld && window.qabdHeld() > 0 ? '<div class="nt"><b>مازال ' + f3(window.qabdHeld()) + ' د.ت عند الفريق</b><small>قبضوهم ومازلت ما استلمتهمش. ما همش محسوبين في الكاسة هذي. استلمهم من «القبض» قبل ما تسكّر.</small></div>' : '')
             + X.N.map(function(e){ return '<div class="nt"><b>تفسخ خلاص شهري: ' + esc(e.c || '') + '</b><small>كان رجّعت الفلوس، اضغط على الحركة في «قبض كاش» وصلّحها بعد التسكير.</small></div>'; }).join('')
             + '<div class="cd"><label class="ln"><span>فلوس البداية <small>اختياري</small></span><input class="op" id="ksO" inputmode="decimal" placeholder="0" value="' + esc(KS.f.open) + '"></label>'
             + '<button type="button" class="ln" data-sh><span>قبض كاش <small>' + s.nc + ' حركة</small> ' + ic('dn', 17) + '</span><b class="p"><bdi class="n">' + (s.ci ? '+' : '') + f3(s.ci) + '</bdi></b></button>'
@@ -107407,7 +107412,7 @@ function printAugustList() {
 (function(){
     if(window._ahLoad) return; window._ahLoad = 1;
     var on = 0; function ls(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
-    function go(){ if(on || window._ahV1) return; on = 1; var s = document.createElement('script'); s.src = '/occ/ahl.js?v=629bfce6'; s.async = true; s.onerror = function(){ s.remove(); setTimeout(function(){ on = 0; }, 15000); }; document.head.appendChild(s); }
+    function go(){ if(on || window._ahV1) return; on = 1; var s = document.createElement('script'); s.src = '/occ/ahl.js?v=959c92b7'; s.async = true; s.onerror = function(){ s.remove(); setTimeout(function(){ on = 0; }, 15000); }; document.head.appendChild(s); }
     if(ls('paAdm') !== '1' && !/[?&]tv\b/.test(location.search)) setTimeout(go, ls('paAhl') === '1' ? 0 : 1500);   /* يوصل قبل الدخول: ما يبانش الشكل القديم */
     setInterval(function(){ if(!window._isAdmin && (window.isParentMode || document.getElementById('anissaApp'))) go(); }, 300);
 })();
@@ -107551,6 +107556,40 @@ function printAugustList() {
         if(!window._isAdmin) return; route();
         if(!bd) try{ if(firebase.auth().currentUser){ bd = 1; db.ref('GestionPetitAnge/tah/_tv').on('value', function(s){ ST = s.val() || {}; card(); }, function(){ ST = {}; }); } }catch(e){}
         card();
+    }, 2500);
+})();
+</script>
+<!-- ══ 💰 القبض: الفريق يقبض بإسمو، والإدارة تشوف وتستلم (30/12) ══ -->
+<script>
+(function(){
+    if(window.qabdOpen) return;
+    var SRC = '/occ/qabd.js?v=a0ccbd22', T = 'GestionPetitAnge/tah/', ask = 0, bd = '', ME = null, HV = 0, rS = '';
+    function E(i){ return document.getElementById(i); }
+    function load(f){
+        if(window.QBU) return f && f(); if(ask){ if(f) ask = f; return; } ask = f || 1; var s = document.createElement('script'); s.src = SRC;
+        s.onload = function(){ var g = ask; ask = 0; if(typeof g === 'function' && window.QBU) g(); else if(window.QBU) window.QBU.bind(); };
+        s.onerror = function(){ var g = ask; ask = 0; s.remove(); if(typeof g === 'function' && window._bb) window._bb.toast('الصفحة ما تحمّلتش: ثبّت الأنترنت وعاود', 1); };
+        document.head.appendChild(s);
+    }
+    window.qabdOpen = function(){ if(window._bb) load(function(){ window.QBU.open(); }); };
+    window.qabdHeld = function(){ return window.QBU ? window.QBU.held() / 1000 : 0; };
+    /* سطر في رئيسية الأنيسة والمسؤولة: كان عندها الصلاحية ولّا مازالت عندها فلوس */
+    window.qabdRow = function(){ return ME && (ME.on || HV) ? { t:'القبض', s:HV ? 'في عهدتي ' + window._bb.f1(HV / 1000) + ' د.ت' : 'خلاص وجبة ولّا سبت نقداً' } : null; };
+    function re(){ var x = JSON.stringify(window.qabdRow()); if(x === rS) return; rS = x; try{ if(window.ahDress) window.ahDress(); if(window.an3Tick) window.an3Tick(); }catch(e){} }
+    /* كرت في رئيسية الإدارة */
+    window.qabdCard = function(){
+        var hm = E('hmBox'), hb = (hm || E('homeAlerts') || {}).parentNode, c = E('qabdHome'); if(!hb || !window._bb || !window.QBU || !window._isAdmin) return;
+        var i = window.QBU.info(), t = i.x ? (i.x === 1 ? 'طلب يستنّى قرارك' : i.x + ' طلبات يستنّاو قرارك') : i.h ? window._bb.f1(i.h / 1000) + ' د.ت عند الفريق' : 'ما فمّا شي عند الفريق', k = t + (i.x ? 'x' : i.h ? 'o' : '');
+        if(!c){ c = document.createElement('button'); c.id = 'qabdHome'; c.type = 'button'; c.setAttribute('data-raw', '1'); c.setAttribute('onclick', 'qabdOpen()');
+            c.style.cssText = 'display:flex;align-items:center;gap:12px;width:100%;max-width:650px;margin:10px auto;padding:10px 14px;min-height:62px;box-sizing:border-box;border:0;border-radius:20px;background:#fff;color:#2b2550;font:500 14px/1.5 PrB,PaA,Cairo,sans-serif;text-align:right;direction:rtl;cursor:pointer;box-shadow:none;'; }
+        var bf = E('tvHome') && E('tvHome').parentNode === hb ? E('tvHome') : hm || E('homeAlerts'); if(c.parentNode !== hb || c.nextSibling !== bf) hb.insertBefore(c, bf); if(hm){ var od = getComputedStyle(hm).order; if(c.style.order !== od) c.style.order = od; }
+        if(c._t !== k){ c._t = k; c.innerHTML = '<span style="display:grid;place-items:center;flex:none;width:42px;height:42px;border-radius:14px;background:' + (i.x ? '#fde0e5;color:#c4304f' : i.h ? '#ffe6c9;color:#a85605' : '#e6e0fb;color:#6a4fd0') + ';">' + window._bb.svg('wallet') + '</span><span style="flex:1;"><b style="display:block;font-size:16px;font-weight:700;">القبض</b><span style="color:#665f8a;">' + t + '</span></span>' + window._bb.svg('chevron-left', 20); }
+    };
+    setInterval(function(){
+        var u = ''; try{ u = (firebase.auth().currentUser || {}).uid || ''; }catch(e){} if(!u || !window._bb) return;
+        if(window._isAdmin){ if(!window.QBU) load(); window.qabdCard(); return; }
+        if(!E('anissaApp') || bd === u) return; bd = u;
+        db.ref('GestionPetitAnge/anissas/' + u + '/qb').on('value', function(s){ ME = s.val() || {}; re(); if(ME.on && !HV) db.ref(T + '_qabdH/' + u + '/v').on('value', function(z){ HV = +z.val() || 0; re(); }, function(){}); }, function(){ bd = ''; });
     }, 2500);
 })();
 </script>

@@ -161,6 +161,17 @@ function nextC(){
         fin({ ok:false, code:0 });
     }).catch(function(){ fin({ ok:false, code:0 }); });
 }
+/* 🧾 وصل من تليفون الأنيسة: يتطبع هوني، حتّى والإدارة مسكّرة. أقدم من 10 دقايق ما يتطبعش وحدو */
+var pjB = false;
+function pj(id, j){
+    if(X.dup || !j || j.st !== 'new' || pjB) return; pjB = true; var R = db.ref(H + 'pj/' + id), fin = function(st, er){ pjB = false; return R.update({ st:st, d:null, at:now(), err:er || null }).catch(function(){}).then(pjN); };
+    if(Math.abs(now() - (+j.ts || 0)) > 600000) return fin('late');
+    R.child('st').transaction(function(v){ return v === 'new' ? 'taken' : v === null ? null : undefined; }, null, false).then(function(r){
+        if(!r || !r.committed || r.snapshot.val() !== 'taken'){ pjB = false; return pjN(); }
+        return req('/print', String(j.d || ''), 30000).then(function(k){ X.prn = !!(k && k.ok) || X.prn; return fin(k && k.ok ? 'done' : 'fail', k && !k.ok ? String(k.err || '').slice(0, 60) : ''); }, function(){ return fin('fail', 'jisr'); });
+    }).catch(function(){ pjB = false; });
+}
+var PJ = {}; function pjN(){ if(pjB) return; var k = Object.keys(PJ).filter(function(x){ return PJ[x] && PJ[x].st === 'new'; })[0]; if(k){ var j = PJ[k]; delete PJ[k]; pj(k, j); } }
 /* الكاسة تحلّت من التليفون: اللي قدّام الكمبيوتر لازم يعرف */
 function shout(c){
     X.msg = 'الكاسة تحلّت عن بعد ' + hm(now()) + (c.by ? '، ' + c.by : ''); paint(); setTimeout(function(){ if(/^الكاسة تحلّت/.test(X.msg || '')){ X.msg = ''; paint(); } }, 60000);
@@ -189,7 +200,7 @@ function prune(){
 function bind(){
     [['link', 'link'], ['cfg', 'cfg']].forEach(function(z){ db.ref(H + z[1]).on('value', function(s){ X[z[0]] = s.val() || {}; ppl(); }, den); });
     db.ref(P + 'accessBlocks').on('value', function(s){ X.ab = s.val() || {}; ppl(); }, den); db.ref(P + 'tah/_pk').on('value', function(s){ X.pk = s.val() || {}; ppl(); }, den);
-    db.ref(H + 'sync/seq').once('value').then(function(s){ X.seq = +s.val() || 0; }, den); db.ref(H + 'cmd').on('child_added', function(s){ cmd(s.key, s.val()); }, function(){});
+    db.ref(H + 'sync/seq').once('value').then(function(s){ X.seq = +s.val() || 0; }, den); db.ref(H + 'cmd').on('child_added', function(s){ cmd(s.key, s.val()); }, function(){}); db.ref(H + 'pj').orderByChild('st').equalTo('new').on('child_added', function(s){ PJ[s.key] = s.val(); pjN(); }, function(){});
     setTimeout(prune, 60000); setTimeout(fresh, 20000);
 }
 function den(e){ X.msg = 'Firebase رفض: ' + (e && e.code || '') + '. لازم القواعد الجديدة تتلصق، ولّا عاود «اربط الجسر» من تطبيقة الإدارة.'; paint(); }

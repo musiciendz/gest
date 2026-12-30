@@ -350,6 +350,7 @@ function meSheet(){ var o = E('waMe'); if(o) return o.remove(); var i = {}; try{
 function clk(sel){ var L = D.querySelectorAll(sel), i; for(i = 0; i < L.length; i++) if(!L[i].closest('[data-raw]')){ L[i].click(); return true; } return false; }
 function go(e){
     var b = e.target.closest && e.target.closest('[data-g]'); if(!b) return; var g = b.getAttribute('data-g');
+    if(g === 'qabd') return W.qabdOpen && W.qabdOpen();
     if(g === 'slm') return W.slmOpen && W.slmOpen();
     if(g === 'fd'){ var f = E(b.getAttribute('data-f')); return f && f.click(); }
     if(g === 'back'){ if(BK && BK.isConnected) return BK.click(); return R === 'p' ? W.parentGo('home') : W.anGo('list'); }
@@ -379,6 +380,7 @@ function sup(a){
     var h = '<div class="waHero" style="min-height:124px;">' + scene('sup') + '<span class="tr">' + T.slice(0, 3).map(function(t){ return '<i style="font-style:normal;">' + masc(t, cl ? 'sleep' : 'hello', 56) + '</i>'; }).join('') + '</span><div class="t"><small>توّا</small><h2 style="font-size:21px!important;">' + (cl ? esc(cl) : nA ? nA + ' بلا حضور' : 'الحضور كامل') + '</h2>' + (!cl && nA ? '<button type="button" data-g="att">شوفهم</button>' : '') + '</div></div>'
         + (cl || !C.length ? '' : '<div class="waS">الأقسام اليوم</div>' + C.map(function(x, j){ return '<div class="cl" data-g="cl" role="button" tabindex="0"><i>' + masc(T[j], 'happy', 46) + '</i><div><b>' + esc(nick(x.c)) + '</b><div class="z">الحضور<span><u style="width:' + Math.round(x.a / x.n * 100) + '%"></u></span><em>' + x.a + '/' + x.n + '</em></div><div class="z p">التقرير<span><u style="width:' + (x.p ? Math.round(Math.min(1, x.r / x.p) * 100) : 0) + '%"></u></span><em>' + x.r + '/' + x.p + '</em></div></div></div>'; }).join(''));
     var sr = W.slmRow ? W.slmRow() : null; if(sr) h += '<div class="fd" style="margin-top:2px"><button type="button" data-g="slm" style="color:#0f7d5c!important">' + svg('user-check', 21) + '<b>' + esc(sr.t) + ': ' + esc(sr.s) + '</b>' + (sr.b ? '<em>' + sr.b + '</em>' : '') + '</button></div>';
+    var qr = W.qabdRow ? W.qabdRow() : null; if(qr) h += '<div class="fd" style="margin-top:2px"><button type="button" data-g="qabd">' + svg('wallet', 21) + '<b>' + esc(qr.t) + ': ' + esc(qr.s) + '</b></button></div>';
     var FD = { skFab:['siren','طفل مريض ولّا حادث'], pvFab:['video','فيديو للتلفاز'], amFab:['sun','لوحة الصباح'] }, fh = (W._fdDK || []).filter(function(x){ return FD[x.id] && E(x.id); }).map(function(x){ var q = E(x.id).querySelector('span'), n = q ? String(q.textContent).trim() : ''; return '<button type="button" data-g="fd" data-f="' + x.id + '">' + svg(FD[x.id][0], 21) + '<b>' + FD[x.id][1] + '</b>' + (/^[1-9]\d*$/.test(n) ? '<em>' + n + '</em>' : '') + '</button>'; }).join(''); if(fh) h += '<div class="fd">' + fh + '</div>';
     var w = E('waH'); put1(a, 'saHome', h, w.nextSibling); Array.prototype.forEach.call(a.querySelectorAll('#anTiles [onclick]'), function(e){ if(e.children.length > 1 && !e.closest('.waq')) sq(e); else if(e.classList.contains('waq')) sq(e); });
 }
