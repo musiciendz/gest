@@ -104984,13 +104984,13 @@ function printAugustList() {
     window.hikAuto = function(){ return live(); };
     /* وقت التسكير: الجسر يرجّع الـporte-clés يحلّو قبل ما يطفى الكمبيوتر */
     function clNorm(){ var h = {}; try{ h = settings || {}; }catch(e){} var i = today(), n = (h.hours && h.hours.to) || '18:00', s = h.satTo || '14:00', e = window.earlyAt ? window.earlyAt(i) : ''; return { d:i, t:e || (new Date().getDay() === 6 ? s : n), n:n, s:s }; }
-    window.hikClose = function(){ return clNorm().t; };
+    window.hikClose = function(){ return clNorm().n; };   /* التسكير العادي: نهار الخروج بكري فمّا أولياء يجيو بعد */
     setInterval(function(){ try{ if(!admin() || !HB || !HB.page || !B0.cf || document.hidden) return; var c = clNorm(), o = CFG.close || {}; if(['d','t','n','s'].every(function(k){ return c[k] === o[k]; })) return; CFG.close = c; (window.paAuto || function(f){ return f(); })(function(){ return db.ref(H + 'cfg/close').set(c); }).catch(function(){}); }catch(e){} }, 20000);
     /* الكمبيوتر طفى وفمّا أطفال الجهاز ما يحلّلهمش: إعلام مرّة في العشيّة */
     window.hikStuck = function(){ return Object.keys(LINK).filter(function(k){ var l = LINK[k]; return l && l.t === 'k' && USERS[k] && USERS[k].ao === true && !(AB[l.id] || {}).blocked && !(window.pkLost && window.pkLost(l.id)); }).length; };
     setInterval(function(){ try{
         if(!admin() || !HB || !HB.page || !HB.ts || !window.paLink || !window.paLink.ok(60000)) return; var i = today(), n = window.paLink.now(), d = new Date(), m = d.getHours() * 60 + d.getMinutes(), c = clNorm().t.split(':'); if(m < +c[0] * 60 + +c[1] + 30 || n - HB.ts < 600000 || iso(new Date(HB.ts)) !== i) return; var k = window.hikStuck(); if(!k) return;
-        db.ref(H + 'stuck').transaction(function(v){ return v === i ? undefined : i; }).then(function(r){ if(r && r.committed) adminNotif('🚪 شعّل كمبيوتر الكاسة غدوة قبل ' + (window.openAt ? window.openAt() : '07:00'), 'طفى قبل ما يرجّع ' + (k === 1 ? 'porte-clé واحد' : k + ' porte-clés') + '. كان يقعد طافي، الباب ما يحلّلهمش في الدخول.'); }).catch(function(){});
+        db.ref(H + 'stuck').transaction(function(v){ return v === i ? undefined : i; }).then(function(r){ if(r && r.committed) adminNotif('🚪 شعّل كمبيوتر الكاسة قبل الدخول الجاي', 'طفى قبل ما يرجّع ' + (k === 1 ? 'porte-clé واحد' : k + ' porte-clés') + '. كان يقعد طافي، الباب ما يحلّلهمش في الدخول.'); }).catch(function(){});
     }catch(e){} }, 60000);
 
     /* ══ ② الجسر (كمبيوتر الكاسة برك): الربط ══ */
@@ -105476,7 +105476,7 @@ function printAugustList() {
     };
     window.slmGo = function(c, i){ var s = kid(c), z = s && rel(s)[i]; if(!z) return; var more = [].map.call(document.querySelectorAll('.slmSb:checked'), function(e){ return e.value; }); save(c, z); more.forEach(function(x){ var s2 = kid(x), z2 = s2 && rel(s2).filter(function(y){ return y.k === z.k || y.n === z.n; })[0]; if(z2) save(x, z2, 1); else if(s2) toast(s2.name + ': ' + z.n + ' موش في قائمتو، سلّمو وحدو', 1); }); };
     function save(c, z, quiet){
-        var s = kid(c), t = today(), a = att(c), aft = !a.hikOut && !!window.hikClose && mins(HM()) >= mins(window.hikClose()) + 30, hm = a.hikOut && !a.hikRet ? a.hikOut : aft ? '' : HM(), u = {}, b = P + 'attendance/' + t + '/' + c + '/'; if(!s) return; if(!net()){ toast('ما فمّاش أنترنت. اكتبها كي يرجع', 1); return; }
+        var s = kid(c), t = today(), a = att(c), aft = !a.hikOut && !!window.hikClose && mins(HM()) >= Math.max(1200, mins(window.hikClose()) + 30), hm = a.hikOut && !a.hikRet ? a.hikOut : aft ? '' : HM(), u = {}, b = P + 'attendance/' + t + '/' + c + '/'; if(!s) return; if(!net()){ toast('ما فمّاش أنترنت. اكتبها كي يرجع', 1); return; }
         u[b + 'slm'] = { st:'done', k:z.k, n:z.n, hm:hm, ts:Date.now(), by:who(), uid:uid(), d:z.ok || null };
         var bk = z.k !== 'd' && bus(s), ed = window.earlyAt ? window.earlyAt(t) : '';
         if(z.k !== 'd' && !bk && !a.early && a.st === 'present' && hm && hm < '15:00' && !(ed && mins(hm) >= mins(ed) - 45)){ u[b + 'early'] = hm; u[b + 'earlyBy'] = who(); u[b + 'earlyTs'] = Date.now(); }

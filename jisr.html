@@ -147,10 +147,10 @@ async function users(){
 }
 /* ── الباب: الدخول يحلّ، الخروج لا ──
    الطفل البرّا: الجهاز يحلّلو وحدو (يخدم حتّى والكمبيوتر طافي). دخل: porte-clé متاعو يولّي «حضور برك»، يتسجّل وما يحلّش.
-   خرج من 3 دقايق ولّا الروضة سكّرت: يرجع يحلّ، باش غدوة يلقاه حاضر. الموقوف والضايع: ما يحلّش أبداً.
+   خرج من 3 دقايق، ولّا 20:00 (اللي نساو خروجو): يرجع يحلّ، باش غدوة يلقاه حاضر. الموقوف والضايع: ما يحلّش أبداً.
    cfg/exitOpen = الإدارة تحبّ الباب يتحلّ في الخروج زادة • cfg/close = { d, t (اليوم), n (العادي) } تكتبو تطبيقة الإدارة */
 var AO = { busy:0, no:0, wait:0 };
-function closed(){ var c = (X.cfg || {}).close || {}, t = c.d === iso(now()) ? c.t : L(now()).getUTCDay() === 6 ? c.s || '14:00' : c.n || '18:00'; return mins(hm(now())) >= (mins(t) || 1080) + 20; }
+function closed(){ return mins(hm(now())) >= Math.max(1200, (mins(((X.cfg || {}).close || {}).n) || 1080) + 30); }   /* 20:00: الوليّ المتأخّر (حتّى نهار الخروج بكري) الـporte-clé ما يحلّلوش والطفل داخل */
 function outOld(r){ return !!(r && r.out) && now() - (+r.outTs || 0) > 180000; }
 function hand(id){ var r = (X.day || {})[id]; return !!((X.tm || {})[id] && !(r && r.in)); }
 function wantAO(l){
@@ -162,14 +162,14 @@ async function doorAO(){
     try{ for(var k in X.link){
         var l = X.link[k], u = X.us[k]; if(!l || l.t !== 'k' || !u || u.ao == null) continue; var w = wantAO(l); if(u.ao === w) continue;
         var r = await req('/hik/att?emp=' + encodeURIComponent(l.e) + '&on=' + (w ? 1 : 0), null, 20000).catch(function(){ return { ok:false, err:'net' }; });
-        if(r.ok){ u.ao = w; db.ref(H + 'users/' + k + '/ao').set(w).catch(function(){}); } else { if(r.err === 'nofield') AO.no = 1; AO.wait = now() + 30000; break; }
+        if(r.ok){ u.ao = w; db.ref(H + 'users/' + k + '/ao').set(w).catch(function(){}); } else { if(r.err === 'nofield') AO.no = 1; else u.ao = 'x'; AO.wait = now() + 15000; break; }   /* تقطعت في الوسط: ما نعرفوش شنوّة صار في الجهاز، نعاودو نبعثو */
     } }catch(e){ AO.wait = now() + 30000; } AO.busy = 0;
 }
 /* اللي سجّلتهم الأنيسة باليد (tm)، واللي تسلّمو بلا porte-clé (sd) */
 async function handDay(){
     if(!uid || !X.net || X.dup || !X.link) return; var d = iso(now()), T = {}, S = {}, aft = hm(now()) >= '12:00';
     for(var k in X.link){ var l = X.link[k]; if(!l || l.t !== 'k') continue; var a = (await db.ref(P + 'attendance/' + d + '/' + l.id).once('value')).val(); if(!a) continue;
-        if((a.slm && a.slm.st === 'done') || a.early) S[l.id] = 1; else if(aft && !a.hikIn && (a.st === 'present' || a.st === 'late') && mins(hm(now())) - (mins(a.at) || 0) >= 60) T[l.id] = 1; }
+        if((a.slm && a.slm.st === 'done') || a.early){ if(now() - (+(a.slm && a.slm.st === 'done' ? a.slm.ts : a.earlyTs) || 0) > 600000) S[l.id] = 1; } else if(aft && !a.hikIn && (a.st === 'present' || a.st === 'late') && mins(hm(now())) - (mins(a.at) || 0) >= 60) T[l.id] = 1; }
     if(d !== iso(now())) return; X.tm = T; X.sd = S; ppl();
 }
 var dayR = null, dayD = '';
