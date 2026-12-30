@@ -76,14 +76,14 @@ function ppl(){
     Object.keys(X.link).sort().forEach(function(k){
         var l = X.link[k]; if(!l || !/^[A-Za-z0-9_\-]{1,32}$/.test(String(l.e)) || /[|\n]/.test(String(l.id))) return;
         var kd = l.t === 'k', on = !kd ? '1' : lost(X.pk[l.id]) || hand(l.id) ? 'L' : (X.ab[l.id] || {}).blocked ? '0' : '1';
-        o.push([l.e, kd ? 'k' : 's', l.id, on].join('|'));
+        o.push([l.e, kd ? 'k' : 's', kd || l.t === 's' ? l.id : 'x' + l.e, on].join('|'));
     });
     var t = o.join('\n') + '\n'; if(t === X.sent && X.sentBoot === X.st.boot && X.st.n === o.length - 1) return;
     req('/beb/ppl', t).then(function(j){ if(j && j.ok){ X.sent = t; X.sentBoot = X.st.boot; } }, function(){});
 }
 /* ── حركة وحدة ← Firebase ── */
 function linkOf(e){ return X.link[key(e)] || null; }
-function ev(line){
+async function ev(line){
     var f = line.split('|'), z = { seq:+f[0], ts:+f[1], e:f[2], c:f[3], m:+f[4] || 0, t:f[5], id:f[6], dec:f[7], door:f[8] }, d = iso(z.ts), h = hm(z.ts), l = z.e ? linkOf(z.e) : null, age = now() - z.ts, fresh = age < 20 * 60000 && age > -10 * 60000, u = {}, nm = (l && l.n) || '';
     if(!(z.ts > 0)) return Promise.resolve(z.seq);
     u[H + 'ev/' + d + '/' + z.seq] = { t:h + ':' + pad(L(z.ts).getUTCSeconds()), e:z.e, c:z.c, n:nm, m:z.m, w:z.dec, dr:z.door || null };
@@ -110,13 +110,17 @@ function ev(line){
         });
     } else if(z.dec === 'lost' && fresh) u[P + 'adminNotifs/hikL_' + z.seq] = { type:'hik', title:'🔑 porte-clé ضايع تعدّى في الجهاز', body:nm + ' — ' + h + '. الباب ما تحلّش.', ts:now(), seen:false };
     else if(z.dec === 'u' && z.c && fresh) u[H + 'unk/' + key(z.c)] = { hm:h, i:d, ts:z.ts };
-    else if(z.t === 's' && z.id){
+    else if(z.t === 's' && z.id && l && l.t !== 'k'){
+        /* الفريق، المدرّبين، الإدارة: أوّل بصمة وآخر بصمة في النهار */
+        await db.ref(H + 'staff/' + d + '/' + key(z.e)).transaction(function(c){ c = c || {}; if(!c.inTs || z.ts < c.inTs){ c.inTs = z.ts; c.in = h; } if(!c.lastTs || z.ts > c.lastTs){ c.lastTs = z.ts; c.last = h; } c.t = l.t; c.id = String(l.id); c.n = nm; return c; });
+        if(l.t === 's'){
         var PU = P + 'punch/' + d + '/' + z.id;
         go = Promise.all([db.ref(PU).once('value'), db.ref(P + 'workShifts/' + z.id).once('value')]).then(function(r){
             var c = r[0].val() || {}, w = (r[1].val() || {})[L(z.ts).getUTCDay()], fr = w && mins(w.from), lt = 0; if(c.in) return;
             if(fr != null && mins(h) > fr + 5) lt = mins(h) - fr;
             u[PU + '/in'] = { at:h, ts:z.ts, late:lt, src:'hik' }; if(!c.name) u[PU + '/name'] = nm;
         });
+        }
     }
     return go.then(function(){ u[H + 'sync'] = { seq:z.seq, at:SV }; return db.ref().update(u).catch(function(e){
         /* محاولة ثانية بعد انقطاع: الإشعارات اللي تكتبو من قبل ما يتعاودوش (القاعدة تمنع)، الباقي يكمّل */
