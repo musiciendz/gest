@@ -54,7 +54,7 @@
         var h = window.hikHB ? window.hikHB() : null, s = tvs(), lk = window.hikLinks ? window.hikLinks() || {} : {}, n = Object.keys(lk).filter(function(k){ return lk[k] && lk[k].t === 'k'; }).length;
         if(!h || !h.ts) return ['o', 'كمبيوتر الكاسة مازال ما تربطش. هو اللي يقول للتلفاز شكون دخل', 'كيفاش نركّبو'];
         if(Date.now() + OFF - h.ts > 180000 && wait()) return ['', 'نثبّتو في كمبيوتر الكاسة…', ''];
-        if(Date.now() + OFF - h.ts > 180000) return ['o', 'كمبيوتر الكاسة مقطوع من ' + (b.iso(new Date(h.ts)) === b.today() ? b.HM(h.ts) : ds(b.iso(new Date(h.ts)))) + '. شعّلو باش ترجع', 'الأجهزة'];
+        if(Date.now() + OFF - h.ts > 180000) return ['o', window.hikWhy ? window.hikWhy(b.iso(new Date(h.ts)) === b.today() ? '' : 'من ' + ds(b.iso(new Date(h.ts)))) : 'كمبيوتر الكاسة مقطوع', 'الأجهزة'];
         if(!h.page) return ['o', 'كمبيوتر الكاسة فيه الجسر القديم. يلزمو الجديد', 'كيفاش نركّبو'];
         if(!h.ok) return ['o', 'جهاز الباب ما يجاوبش', 'الأجهزة'];
         if(!n) return ['o', 'ما فمّا حتّى طفل مربوط بـporte-clé', 'الأجهزة'];

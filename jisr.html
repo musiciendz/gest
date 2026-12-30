@@ -64,7 +64,7 @@ function paint(){
     if(X.prn == null) set('p', '', 'ما نعرفوش', ''); else set('p', X.prn ? 'g' : 'r', X.prn ? 'متّصلة' : 'ما تجاوبش', '');
     var q = s && X.seq != null && s.seq > X.seq; set('n', X.net ? (q ? 'o' : 'g') : 'r', X.net ? (q ? 'يبعث' : 'متّصل') : 'مقطوع', X.up ? 'آخر مزامنة ' + hm(X.up) : '');
     var m = E('m'), t = X.msg || (!uid ? 'الصفحة هذي موش مربوطة. حلّ تطبيقة الإدارة في الكمبيوتر هذا: الباب، الأجهزة، «اربط الجسر».' : 'خلّي النافذة هذي محلولة، تنجّم تصغّرها. ما فيها حتّى معلومة على الأطفال.');
-    if(m.textContent !== t) m.textContent = t; m.className = X.msg || !uid ? 'w' : '';
+    if(m.textContent !== t) m.textContent = t; m.className = X.msg || !uid ? 'w' : ''; var ti = (X.msg || !uid || !s ? '⚠ ' : '') + 'جسر Petit Ange'; if(document.title !== ti) document.title = ti;
 }
 /* ── قائمة الـporte-clés للجسر ── */
 function lost(p){ return !!p && (p.st === 'lost' || !!(p.req && p.req.t === 'lost' && p.req.at > (p.at || 0))); }   /* الوليّ قال ضاع: يتوقّف في الحين */
@@ -147,7 +147,7 @@ async function attOnly(){
     await users(); return { ok:!no, n:n, no:no, why:why };
 }
 var Q = [];
-function cmd(id, c){ if(!c || c.done || Math.abs(now() - (+c.ts || 0)) > 120000) return; Q.push([id, c]); if(Q.length === 1) nextC(); }
+function cmd(id, c){ if(X.dup || !c || c.done || Math.abs(now() - (+c.ts || 0)) > 120000) return; Q.push([id, c]); if(Q.length === 1) nextC(); }
 function nextC(){
     var x = Q[0]; if(!x) return; var id = x[0], c = x[1], R = db.ref(H + 'cmd/' + id + '/done'), fin = function(o){ R.set(Object.assign({ at:now() }, o)).catch(function(){}); Q.shift(); nextC(); };
     R.transaction(function(v){ return v ? undefined : { run:ME, at:now() }; }).then(function(r){
@@ -155,13 +155,20 @@ function nextC(){
         if(c.op === 'open') return req('/hik/open', null, 15000).then(function(j){ fin({ ok:!!j.ok, code:j.code || 0 }); });
         if(c.op === 'users') return users().then(function(o){ fin({ ok:!!o, code:o ? 200 : 0 }); });
         if(c.op === 'ao') return attOnly().then(fin);
+        /* الكاسة عن بعد: أمر أقدم من 30 ثانية ما يتحلّش */
+        if(c.op === 'kasa'){ if(Math.abs(now() - (+c.ts || 0)) > 30000) return fin({ ok:false, code:0, old:1 }); return req('/kick?pin=' + (+c.pin === 5 ? 5 : 2), null, 8000).then(function(k){ if(k && k.ok) shout(c); fin({ ok:!!(k && k.ok), err:(k && k.err) || null }); }); }
         if(c.op === 'prn') return req('/ping').then(function(j){ X.prn = !!j.prn; hb(); fin({ ok:!!j.prn }); });
         fin({ ok:false, code:0 });
     }).catch(function(){ fin({ ok:false, code:0 }); });
 }
+/* الكاسة تحلّت من التليفون: اللي قدّام الكمبيوتر لازم يعرف */
+function shout(c){
+    X.msg = 'الكاسة تحلّت عن بعد ' + hm(now()) + (c.by ? '، ' + c.by : ''); paint(); setTimeout(function(){ if(/^الكاسة تحلّت/.test(X.msg || '')){ X.msg = ''; paint(); } }, 60000);
+    try{ var a = new (window.AudioContext || window.webkitAudioContext)(); [0, .25, .5].forEach(function(t){ var o = a.createOscillator(), g = a.createGain(); o.frequency.value = 880; o.connect(g); g.connect(a.destination); g.gain.setValueAtTime(.25, a.currentTime + t); g.gain.exponentialRampToValueAtTime(.001, a.currentTime + t + .2); o.start(a.currentTime + t); o.stop(a.currentTime + t + .22); }); setTimeout(function(){ a.close(); }, 2000); }catch(e){}
+}
 function hb(){
     if(!uid || !X.net || X.dup) return; var s = X.st || {};
-    db.ref(H + 'hb').set({ ts:SV, dev:ME, ok:!!s.dev, cfg:!!s.cfg, br:!!X.st, v:s.v || 0, prn:X.prn == null ? null : X.prn, last:s.last || 0, skew:Math.round((s.skew || 0) / 1000), base:s.base || '', n:s.n || 0, wait:X.st && X.seq != null && s.seq > X.seq ? 1 : 0, page:2 }).catch(function(e){ X.err = String(e.code || e.message); });
+    db.ref(H + 'hb').set({ ts:SV, dev:ME, ok:!!s.dev, cfg:!!s.cfg, br:!!X.st, v:s.v || 0, prn:X.prn == null ? null : X.prn, last:s.last || 0, skew:Math.round((s.skew || 0) / 1000), base:s.base || '', n:s.n || 0, wait:X.st && X.seq != null && s.seq > X.seq ? 1 : 0, page:2, ks:1 }).then(function(){ X.hbOk = Date.now(); }, function(e){ X.err = String(e.code || e.message); if(/permission/i.test(X.err)) den(e); });
 }
 /* ── نساو الـporte-clé: 10:00، طفل حاضر بلا ضربة ── */
 function forgot(){
@@ -183,22 +190,34 @@ function bind(){
     [['link', 'link'], ['cfg', 'cfg']].forEach(function(z){ db.ref(H + z[1]).on('value', function(s){ X[z[0]] = s.val() || {}; ppl(); }, den); });
     db.ref(P + 'accessBlocks').on('value', function(s){ X.ab = s.val() || {}; ppl(); }, den); db.ref(P + 'tah/_pk').on('value', function(s){ X.pk = s.val() || {}; ppl(); }, den);
     db.ref(H + 'sync/seq').once('value').then(function(s){ X.seq = +s.val() || 0; }, den); db.ref(H + 'cmd').on('child_added', function(s){ cmd(s.key, s.val()); }, function(){});
-    setTimeout(prune, 60000);
+    setTimeout(prune, 60000); setTimeout(fresh, 20000);
 }
 function den(e){ X.msg = 'Firebase رفض: ' + (e && e.code || '') + '. لازم القواعد الجديدة تتلصق، ولّا عاود «اربط الجسر» من تطبيقة الإدارة.'; paint(); }
-app.auth().onAuthStateChanged(function(u){ if(uid && !u){ uid = ''; return location.reload(); } if(u && !uid){ uid = u.uid; bind(); } paint(); });
-db.ref('.info/connected').on('value', function(s){ X.net = !!s.val(); paint(); if(X.net) setTimeout(hb, 1500); }); db.ref('.info/serverTimeOffset').on('value', function(s){ OFF = +s.val() || 0; });
+app.auth().onAuthStateChanged(function(u){ if(uid && !u){ uid = ''; return location.reload(); } if(u && !uid){ uid = u.uid; bind(); if(X.net && !X.dup){ db.ref(H + 'hb/off').onDisconnect().set(SV).catch(function(){}); setTimeout(hb, 1500); } } paint(); });
+db.ref('.info/connected').on('value', function(s){ X.net = !!s.val(); paint(); if(X.net) setTimeout(function(){ if(uid && !X.dup) db.ref(H + 'hb/off').onDisconnect().set(SV).catch(function(){}); hb(); }, 1500); });
+/* النافذة تسكّرت: التليفون يعرف في الحين */
+window.addEventListener('pagehide', function(){ if(uid && !X.dup && X.net) try{ db.ref(H + 'hb/bye').set(SV); }catch(e){} }); db.ref('.info/serverTimeOffset').on('value', function(s){ OFF = +s.val() || 0; });
 var n = 0;
 function tick(){
     if(X.dup) return; n++;
     if(n % 2 === 1) req('/beb/st', null, 5000).then(function(j){ X.st = j && j.ok && j.v >= 6 ? j : null; X.ok = Date.now(); }, function(){ X.st = null; }).then(function(){ paint(); ppl(); pull(); });
     if(n % 60 === 3) req('/ping', null, 5000).then(function(j){ X.prn = !!j.prn; }, function(){ X.prn = null; });
-    if(n % 30 === 5) hb(); if(n % 60 === 20) forgot(); if(n % 21600 === 0) prune();
+    if(n % 30 === 5) hb(); if(n % 300 === 200) fresh(); if(n % 60 === 20) forgot(); if(n % 21600 === 0) prune();
     if(uid && X.net && X.link && X.st && X.st.dev && (!X.uAt || Date.now() - X.uAt > 600000) && !X.uB){ X.uB = 1; users().catch(function(){}).then(function(){ X.uB = 0; X.uAt = Date.now(); }); }
+}
+/* نسخة جديدة تنشرت، ولّا العلامة ما عادش توصل من 5 دقايق: الصفحة تتحدّث وحدها (كان السيرفر يجاوب برك) */
+function fresh(){
+    fetch('/jisr.html', { method:'HEAD', cache:'no-store' }).then(function(r){ var t = r.ok && r.headers.get('etag'); if(!t) return; if(!X.tag) X.tag = t; if(busy || Q.length || X.uB) return; if(t !== X.tag || (uid && !X.msg && X.hbOk && Date.now() - X.hbOk > 300000)) location.reload(); }).catch(function(){});
 }
 /* نافذة وحدة برك تخدم، والوقت يمشي حتّى كي تكون مصغّرة (Worker) */
 function run(){ try{ var w = new Worker(URL.createObjectURL(new Blob(['setInterval(function(){postMessage(1)},1000)'], { type:'text/javascript' }))); w.onmessage = tick; }catch(e){ setInterval(tick, 1000); } tick(); }
-if(navigator.locks && navigator.locks.request) navigator.locks.request('pa-jisr', { ifAvailable:true }, function(l){ if(!l){ X.dup = 1; X.msg = 'الجسر محلول في نافذة أخرى. تنجّم تسكّر هذي.'; paint(); return; } run(); return new Promise(function(){}); }); else run();
+var hold = function(){ return new Promise(function(){}); };
+if(navigator.locks && navigator.locks.request) navigator.locks.request('pa-jisr', { ifAvailable:true }, function(l){
+    if(l){ run(); return hold(); }
+    X.dup = 1; X.msg = 'الجسر محلول في نافذة أخرى. تنجّم تسكّر هذي.'; paint();
+    /* الأخرى تسكّرت: هذي تكمّل وحدها، من آخر حركة تكتبت */
+    navigator.locks.request('pa-jisr', function(){ X.dup = 0; X.msg = ''; X.seq = null; if(uid){ db.ref(H + 'sync/seq').once('value').then(function(s){ X.seq = +s.val() || 0; }, den); if(X.net) db.ref(H + 'hb/off').onDisconnect().set(SV).catch(function(){}); } run(); setTimeout(hb, 3000); return hold(); });
+}); else run();
 window.__X = X;
 })();
 </script>
