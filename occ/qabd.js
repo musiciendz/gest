@@ -53,7 +53,7 @@
     function can(k){ return !!(ME && ME.qb[k] === true); }
     function mine(){ return vals(HIS).sort(function(x, y){ return y.ts - x.ts; }); }
     function bad(){ return !ME ? 'لحظة…' : OKR === -1 ? 'القبض يستنّى قواعد Firebase الجديدة. كلّم الإدارة.' : ME.qb.on !== true || !cats().length ? 'الإدارة ما عطاتكش صلاحية القبض.' : ''; }
-    function opRow(o, js){ var c = CAT.filter(function(z){ return o[z[0]]; }), k = c.length ? c[0] : CAT[4]; return row(k[2], k[3], esc(o.nm), esc(c.map(function(z){ return z[1]; }).join('، ')) + '، ' + (admin() ? esc(b.first(o.by)) + ' ' : '') + at(o.ts), M(o.amt), js + '(' + q(o.id) + ')'); }
+    function opRow(o, js){ var c = CAT.filter(function(z){ return o[z[0]]; }), k = c.length ? c[0] : CAT[4]; return row(k[2], k[3], esc(o.nm), esc(c.map(function(z){ return z[1]; }).join('، ')) + '، ' + (admin() ? esc(b.first(o.by)) + ' ' : '') + at(o.ts), o.cx ? K('تصلّحت', 'n') : M(o.amt), js + '(' + q(o.id) + ')'); }
     function pHome(){
         css(); var x = bad(), L = mine(), h = '';
         if(x) return { t:'القبض', s:ME ? esc(ME.name) : '', h:(HV ? '<div class="qh"><small>مازال في عهدتي</small><b>' + dn(HV) + ' <i>د.ت</i></b><small>سلّمهم للإدارة</small></div>' : '') + b.empty(x) };
@@ -210,7 +210,8 @@
         var o = HIS[id]; if(!o) return; o = Object.assign({ id:id }, o); V.done = o; V.pr = '';
         var f = FX[id]; if(f === undefined){ FX[id] = null; db.ref(T + '_qabdX/' + id).once('value').then(function(s){ FX[id] = s.val(); if(FX[id] && E('bbS')) opS(id); }).catch(function(){}); }
         b.sheet('<h3>' + dn(o.amt) + ' د.ت، ' + esc(o.nm) + '</h3><div class="sub">وصل ' + rn(o) + '، ' + at(o.ts) + (o.ho ? '. تسلّمت للإدارة' : '. مازالت عندك') + '</div><div class="c" style="padding:7px 15px">' + (o.tx || []).map(function(x){ return '<div class="ql"><span>' + esc(x[0]) + '</span>' + M(x[1]) + '</div>'; }).join('') + '</div>'
-            + (f ? '<div class="w ' + (f.st ? 'g' : 'o') + '">' + (f.st ? 'الإدارة شافت طلب التصحيح متاعك.' : 'طلب التصحيح تبعث: «' + esc(f.why) + '»') + '</div>' : '') + '<div class="one">' + B(PN[id] ? 'نسخة ثانية' : 'اطبع الوصل', 'bbX();QBU.pr2(' + q(id) + ')', '', 'printer') + (f ? '' : B('غلطت؟ اطلب تصحيح', 'QBU.fix(' + q(id) + ')', 'l', 'pencil')) + '</div>');
+            + (o.cx ? '<div class="w o">الإدارة صلّحتها: تنحّى ' + dn(o.cx.a) + ' د.ت. «' + esc(o.cx.w) + '»</div>' : '')
+            + (f ? '<div class="w ' + (f.st ? 'g' : 'o') + '">' + (f.st ? 'الإدارة شافت طلب التصحيح متاعك.' : 'طلب التصحيح تبعث: «' + esc(f.why) + '»') + '</div>' : '') + '<div class="one">' + B(PN[id] ? 'نسخة ثانية' : 'اطبع الوصل', 'bbX();QBU.pr2(' + q(id) + ')', '', 'printer') + (f || o.cx ? '' : B('غلطت؟ اطلب تصحيح', 'QBU.fix(' + q(id) + ')', 'l', 'pencil')) + '</div>');
     }
     function fix(id){ b.sheet('<h3>شنوّة الغلطة؟</h3><div class="sub">القبضة تقعد كيما هي. الإدارة تشوف وتقرّر.</div><input id="qbW" maxlength="200" placeholder="مثلاً: عطاني 10 موش 20" autocomplete="off"><div class="one">' + B('ابعث للإدارة', 'QBU.fixGo(' + q(id) + ')', '', 'send') + '</div>'); }
     function fixGo(id){
@@ -227,8 +228,8 @@
     }
     function ops(){ return vals(A.ops).sort(function(x, y){ return y.ts - x.ts; }); }
     function left(o){ return o.ap && o.ap.left && !o.ap.lx ? +o.ap.left : 0; }
-    function held(u){ return ops().filter(function(o){ return !o.ho && (!u || o.uid === u); }); }
-    function net(o){ return o.amt - (o.ap && o.ap.lx ? +o.ap.left || 0 : 0); }
+    function held(u){ return ops().filter(function(o){ return !o.ho && net(o) > 0 && (!u || o.uid === u); }); }
+    function net(o){ return o.amt - (o.ap && o.ap.lx ? +o.ap.left || 0 : 0) - (+(o.cx || {}).a || 0); }   /* cx: صلّحتها الإدارة من السجلّ */
     function heldSum(u){ return sum(held(u), net); }
 
     /* ── القبضة تدخل في حساب الطفل: مرّة وحدة، بنفس الكتيبة متاع نافذة الخلاص ── */
@@ -316,6 +317,7 @@
         if(!L.length) h += b.empty('ما فمّا حتّى قبضة مازال. عطي الصلاحية للي تحبّها تقبض.');
         var TT = vals(A.T).sort(function(x, y){ return y.ts - x.ts; }); if(TT.length) h += '<h4>التسليمات</h4><div class="c">' + TT.slice(0, 12).map(function(x){ return row('check-check', x.diff ? 'o' : 'g', esc(x.nm) + ' سلّمت ' + dn(x.got) + ' د.ت', at(x.ts) + '، استلمها ' + esc(x.by) + (x.diff ? '. ' + (x.diff < 0 ? 'ناقص ' : 'زايد ') + dn(Math.abs(x.diff)) : '') + (x.note ? '. ' + esc(x.note) : ''), ''); }).join('') + '</div>';
         var n = stf().filter(function(a){ return a.qb && a.qb.on; }).length; h += '<h4>الصلاحيات</h4><div class="c">' + row('key-round', '', 'شكون ينجّم يقبض', n ? pl(n, 'موظّفة وحدة عندها', 'موظّفة عندهم', 'موظّفات عندهم') + ' الصلاحية' : 'حتّى واحد توّا', b.svg('chevron-left', 20), 'QBU.perms()') + '</div>';
+        h += '<div class="c">' + row('history', '', 'سجلّ القبض', 'لوّج، صلّح ولّا رجّع الفلوس', b.svg('chevron-left', 20), 'openLedger()') + '</div>';
         return { t:'القبض', s:dl(t0), h:h };
     }
     function aOpen(){ aBind(); b.page(pNow); }
@@ -323,8 +325,9 @@
         var o = A.ops[id]; if(!o) return; o = Object.assign({ id:id }, o); var x = A.X[id], lf = left(o);
         b.sheet('<h3>' + dn(o.amt) + ' د.ت، ' + esc(o.nm) + '</h3><div class="sub">قبضتها ' + esc(o.by) + '، ' + at(o.ts) + '، وصل ' + rn(o) + '. ' + (o.ho ? 'تسلّمت' : 'مازالت عندها') + (o.ap && o.ap.st === 'done' ? '، ودخلت في حساب الطفل' : '، ومازالت تدخل في الحساب') + '.</div><div class="c" style="padding:7px 15px">' + (o.tx || []).map(function(y){ return '<div class="ql"><span>' + esc(y[0]) + (y[2] ? '<small style="display:block;color:var(--m);font-size:13px">' + esc(y[2]) + '</small>' : '') + '</span>' + M(y[1]) + '</div>'; }).join('') + (o.due > o.amt ? '<div class="ql tt"><span>قعد عليه وقتها</span><b>' + dn(o.due - o.amt) + ' د.ت</b></div>' : '') + '</div>'
             + (x ? '<div class="w ' + (x.st ? 'g' : 'o') + '">طلب تصحيح: «' + esc(x.why) + '»' + (x.st ? '. شافها ' + esc(x.by2 || '') : '') + '</div>' : '')
+            + (o.cx ? '<div class="w o">تصلّحت: تنحّى ' + dn(o.cx.a) + ' د.ت. «' + esc(o.cx.w) + '»، ' + esc(o.cx.by) + '</div>' : '')
             + (lf ? '<div class="w x">' + dn(lf) + ' د.ت زايدة: المعلوم تخلّص من بلاصة أخرى قبل ما تدخل القبضة.</div><div class="one">' + B('رجّعناها للوليّ', 'QBU.lx(' + q(id) + ',\'ret\')', '', 'undo-2') + B('نحسبوها في خلاص آخر', 'QBU.lx(' + q(id) + ',\'use\')', 'l', 'wallet') + '</div>' : '')
-            + '<div class="one">' + (o.ap && o.ap.pid ? B('اطبع نسخة', 'bbX();QBU.aprint(' + q(id) + ')', 'l', 'printer') : '') + (x && !x.st ? B('شفتها، حلّ حساب الطفل', 'QBU.seen(' + q(id) + ')', '', 'check') : '') + '</div>');
+            + '<div class="one">' + (o.ap && o.ap.pid ? B('اطبع نسخة', 'bbX();QBU.aprint(' + q(id) + ')', 'l', 'printer') : '') + (o.ap && o.ap.pid && !lf && net(o) > 0 && window.sjNeed ? B('صلّح ولّا رجّع الفلوس', 'QBU.sj(' + q(o.ap.pid) + ')', x && !x.st ? '' : 'l', 'undo-2') : '') + (x && !x.st ? B('شفتها، حلّ حساب الطفل', 'QBU.seen(' + q(id) + ')', 'l', 'check') : '') + '</div>');
     }
     function lx(id, how){
         var o = A.ops[id], l = o && o.ap && !o.ap.lx ? +o.ap.left || 0 : 0; if(!l) return; window.bbX(); var u = {}; u['_qabd/' + id + '/ap/lx'] = how; u['_qabd/' + id + '/ap/lby'] = b.who(); if(!o.ho) u['_qabdH/' + o.uid + '/v'] = SV.increment(-l);
@@ -378,6 +381,6 @@
     }
     function cap(v){ v = parseInt(String(v).replace(/\D/g, ''), 10); save(PU, { cap:v > 0 ? v : null }, 'cap', v > 0 ? v : null); }
 
-    window.QBU = { ty:function(v){ TY = v; Q = ''; if(v === 'g' && window.dhfNeed) window.dhfNeed(function(){ window.DHF.bind(); b.draw(); }); b.draw(); }, wait:function(c){ var L = admin() ? vals(A.ops) : vals(HIS); return sum(L.filter(function(o){ return o.cid === c && !(o.ap && o.ap.st === 'done'); }), function(o){ return o.amt; }) / 1000; }, open:open, home:function(){ b.page(pHome); }, pick:pick, q:function(v){ Q = v; var e = E('qbL'); if(e) e.innerHTML = kidsH(); }, kid:kidGo, tog:tog, amt:function(v){ V.amt = v.trim() === '' ? '0' : v; var due = sum(chosen(), function(g){ return g.due; }), r = E('qbR'), e = E('qbE'); if(r) r.textContent = restT(due); if(e) e.textContent = errT(); }, review:review, go:go, print:print, pr2:function(id){ V.done = Object.assign({ id:id }, HIS[id]); b.page(pDone, function(){ b.page(pHome); return false; }); print(id); }, op:opS, fix:fix, fixGo:fixGo,
+    window.QBU = { sj:function(p){ window.bbX(); window.sjNeed(function(){ window.SJL.fixId(p); }); }, ty:function(v){ TY = v; Q = ''; if(v === 'g' && window.dhfNeed) window.dhfNeed(function(){ window.DHF.bind(); b.draw(); }); b.draw(); }, wait:function(c){ var L = admin() ? vals(A.ops) : vals(HIS); return sum(L.filter(function(o){ return o.cid === c && !(o.ap && o.ap.st === 'done'); }), function(o){ return o.amt; }) / 1000; }, open:open, home:function(){ b.page(pHome); }, pick:pick, q:function(v){ Q = v; var e = E('qbL'); if(e) e.innerHTML = kidsH(); }, kid:kidGo, tog:tog, amt:function(v){ V.amt = v.trim() === '' ? '0' : v; var due = sum(chosen(), function(g){ return g.due; }), r = E('qbR'), e = E('qbE'); if(r) r.textContent = restT(due); if(e) e.textContent = errT(); }, review:review, go:go, print:print, pr2:function(id){ V.done = Object.assign({ id:id }, HIS[id]); b.page(pDone, function(){ b.page(pHome); return false; }); print(id); }, op:opS, fix:fix, fixGo:fixGo,
         aop:aop, lx:lx, seen:seen, aprint:function(id){ var o = A.ops[id]; if(o && window.rcpPrint) window.rcpPrint(o.cid, id, 1); }, take:take, cnt:cnt, takeGo:takeGo, perms:perms, perm:function(u){ leave(); window.acPmW(u); }, pm:pmSec, set:setP, cap:cap, bind:function(){ if(admin()) aBind(); else bindMe(); }, held:function(){ return A.ops ? heldSum() : 0; }, info:function(){ return { h:heldSum(), n:held().length, x:asks().length + ops().filter(left).length }; } };
 })();

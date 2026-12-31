@@ -251,7 +251,7 @@ var SECT = [
     ['الروضة', [['user-check','الحضور',"waAdmin"],['inbox','الطلبات','bell'],['cooking-pot','المطبخ',3],['bus','النقل','openTransportHub()'],['users','الفريق','openStaffBoard2()'],['drama','النوادي','openClubsAdmin()'],['calendar-days','الرزنامة',"calAdm('cal')"],['message-circle','الرسايل','chat']]],
     ['الأطفال', [['file-pen-line','ترسيم جديد',"show('registration')"],['key-round','حسابات الأولياء','openParentsModal()'],['shirt','المستلزمات',"supOpen('orders')"],['sprout','آفاق',"show('prospects')"]], 1],
     ['اليوم', [['calendar-days','حضور السبت','openSatAdmin()'],['clock','المواعيد','openApptAdmin()'],['triangle-alert','التنبيهات الصحّية','openAllergyAdmin()'],['ban','تسكير الحجز','bksPanel()']], 2],
-    ['المالية', [['wallet','المالية',"show('finance')"],['notebook','دفتر الحركات','openFinBook()'],['lock','تسكير الكاسة','whoClose()'],['receipt-text','سجلّ الخلاص','openLedger()']], 6],
+    ['المالية', [['wallet','المالية',"show('finance')"],['notebook','دفتر الحركات','openFinBook()'],['lock','تسكير الكاسة','whoClose()'],['receipt-text','سجلّ القبض','openLedger()']], 6],
     ['النظام', [['settings','الإعدادات',"show('settings')"],['tv','التلفاز','openBoardModal()'],['party-popper','المناسبات','openOccasions()'],['wrench','الصيانة','openMaintModal()']], 7]
 ];
 var GRP = { 'الروضة':5 };

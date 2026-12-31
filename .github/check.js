@@ -79,4 +79,9 @@ if (fs.existsSync('occ/dhayf.js')) {
   try { new Function(m); } catch (e) { console.log('❌ occ/dhayf.js: ' + e.message); bad++; }
   if (!n.length || n.some((x) => !x.endsWith(v))) { console.log('❌ رقم ملفّ الطفل الضيف في الصفحة غالط (لازم ' + v + ')'); bad++; } else console.log('✓ occ/dhayf.js سليم (' + v + ')');
 }
+if (fs.existsSync('occ/sijil.js')) {
+  const m = fs.readFileSync('occ/sijil.js', 'utf8'), v = require('crypto').createHash('md5').update(m).digest('hex').slice(0, 8), n = (fs.readFileSync('index.html', 'utf8').match(/sijil\.js\?v=([0-9a-f]{8})/g) || []);
+  try { new Function(m); } catch (e) { console.log('❌ occ/sijil.js: ' + e.message); bad++; }
+  if (!n.length || n.some((x) => !x.endsWith(v))) { console.log('❌ رقم ملفّ سجلّ القبض في الصفحة غالط (لازم ' + v + ')'); bad++; } else console.log('✓ occ/sijil.js سليم (' + v + ')');
+}
 if (bad) { console.log('⛔ الـdeploy توقّف باش ما يفسدش الموقع'); process.exit(1); }
