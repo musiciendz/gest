@@ -1,7 +1,7 @@
 /* 💰 القبض (30/12): الأنيسة تقبض بإسمها، الفلوس تقعد في عهدتها حتّى الإدارة تستلمها.
    tah/_qabd/{id}  = { no, uid, by, cid, nm, cls, ts, dl, how:'c', amt, meal|snack|sat|sup|oth, pt, due, L:{سطر:مبلغ}, tx:[[عنوان,مبلغ,تفصيل]], ap:{دخلت في الحساب}, ho:التسليم }  ← المبالغ بالمليم، تتكتب مرّة وحدة وما تتبدّلش (القواعد)
    tah/_qabdP = آخر رقم وصل • _qabdH/{uid}/v = العهدة • _qabdK/{طفل} = قبضات مازالت ما دخلتش في الحساب • _qabdT = التسليمات • _qabdX = طلبات التصحيح • _qabdL = شكون بدّل الصلاحيات • _qabdD = وجبات قديمة موش خالصة
-   anissas/{uid}/qb = الصلاحيات { on, meal, snack, sat, sup, oth, multi, part, re, cap } */
+   anissas/{uid}/qb = الصلاحيات { on, meal, snack, sat, sup, oth, multi, part, re, cap, gst } • gst = الطفل الضيف (occ/dhayf.js)، يتخلّص من نفس الشاشة */
 (function(){
     'use strict';
     if(window.QBU || !window._bb) return;
@@ -23,6 +23,8 @@
     function leave(){ var p = E('bbP'); if(p) p.remove(); }
     function pl(n, a, d, m){ return n === 1 ? a : n === 2 ? 'زوز ' + m : n + ' ' + (n < 11 ? m : d); }   /* قبضة وحدة، زوز قبضات، 5 قبضات، 12 قبضة */
     function admin(){ return !!window._isAdmin; }
+    function gst(c){ return /^dhf_/.test(String(c)); }
+    function KD(c){ return b.kid(c) || (gst(c) ? (window.DHF && window.DHF.kid(c)) || { id:String(c), name:'طفل ضيف', guest:1, familyId:'', life:{ cls:'طفل ضيف' } } : null); }
     function vals(o){ return Object.keys(o || {}).map(function(k){ return Object.assign({ id:k }, o[k]); }); }
     function sum(a, f){ return a.reduce(function(x, y){ return x + f(y); }, 0); }
     function css(){
@@ -57,7 +59,7 @@
         if(x) return { t:'القبض', s:ME ? esc(ME.name) : '', h:(HV ? '<div class="qh"><small>مازال في عهدتي</small><b>' + dn(HV) + ' <i>د.ت</i></b><small>سلّمهم للإدارة</small></div>' : '') + b.empty(x) };
         var cap = b.num(ME.qb.cap) * 1000, full = cap && HV >= cap;
         h += '<div class="qh"><small>في عهدتي توّا</small><b>' + dn(HV) + ' <i>د.ت</i></b>' + (cap ? '<small>السقف ' + dn(cap) + ' د.ت' + (full ? '. سلّم الفلوس للإدارة باش تعاود تقبض' : '') + '</small>' : '') + '</div>';
-        h += '<div class="one">' + B('قبضة جديدة', 'QBU.pick()', '', 'plus').replace('<button', '<button' + (full ? ' disabled' : '')) + '</div>';
+        h += '<div class="one">' + B('قبضة جديدة', 'QBU.pick()', '', 'plus').replace('<button', '<button' + (full ? ' disabled' : '')) + (can('gst') ? B('سجّل طفل ضيف للسبت', 'dhfOpen()', 'l', 'calendar-days') : '') + '</div>';
         var A = L.filter(function(o){ return !o.ho; }), Z = L.filter(function(o){ return o.ho; });
         if(A.length) h += '<h4>عندي (' + A.length + ')</h4><div class="c">' + A.map(function(o){ return opRow(o, 'QBU.op'); }).join('') + '</div>';
         if(Z.length) h += '<h4>تسلّمت للإدارة</h4><div class="c">' + Z.slice(0, 15).map(function(o){ return opRow(o, 'QBU.op'); }).join('') + '</div>';
@@ -67,14 +69,15 @@
     function open(){ if(admin()) return aOpen(); bindMe(); b.page(pHome); }
 
     /* ── اختيار الطفل ── */
-    var Q = '';
+    var Q = '', TY = 'k';
     function kidsH(){
+        if(TY === 'g'){ var gl = (window.DHF ? window.DHF.list() : []).filter(function(g){ return window.DHF.acc(g).due > 0 && (!Q.trim() || g.nm.indexOf(Q.trim()) !== -1); }); return gl.length ? '<div class="c">' + gl.map(function(g){ return row('user-round', 'p', esc(g.nm), 'السبت ' + dm(g.d) + '، ' + window.DHF.sub(g), M(mm(window.DHF.acc(g).due)), 'QBU.kid(' + q(g.id) + ')'); }).join('') + '</div>' : b.empty(window.DHF ? 'ما فمّا حتّى ضيف عليه فلوس.' : 'لحظة…'); }
         var z = Q.trim(), L = b.STU().filter(function(s){ return s && !s.archived && (!z || String(s.name || '').indexOf(z) !== -1); }), my = (b.me().classes || []); my = Array.isArray(my) ? my : Object.keys(my).map(function(k){ return my[k]; });
         L.sort(function(x, y){ var a = my.indexOf((x.life || {}).cls) !== -1 ? 0 : 1, c = my.indexOf((y.life || {}).cls) !== -1 ? 0 : 1; return a - c || String(x.name).localeCompare(String(y.name), 'ar'); });
         return L.length ? '<div class="c">' + L.slice(0, 40).map(function(s){ return row('baby', '', esc(s.name), esc(b.nick((s.life || {}).cls)), b.svg('chevron-left', 20), 'QBU.kid(' + q(s.id) + ')'); }).join('') + '</div>' + (L.length > 40 ? '<div class="sub">اكتب الإسم باش تلقاه أسرع.</div>' : '') : b.empty('ما لقيناش الإسم هذا.');
     }
-    function pPick(){ return { t:'شكون يخلّص؟', s:'طفل مرسّم', h:'<input id="qbQ" type="search" placeholder="اكتب إسم الطفل" autocomplete="off" value="' + esc(Q) + '" oninput="QBU.q(this.value)"><div id="qbL">' + kidsH() + '</div>' }; }
-    function pick(){ if(bad()) return; Q = ''; loadMeals(); b.page(pPick, function(){ b.page(pHome); return false; }); }
+    function pPick(){ return { t:'شكون يخلّص؟', s:TY === 'g' ? 'طفل ضيف' : 'طفل مرسّم', h:(can('gst') ? '<div class="tb">' + [['k','طفل مرسّم'],['g','طفل ضيف']].map(function(z){ return '<button type="button" class="' + (TY === z[0] ? 'on' : '') + '" onclick="QBU.ty(\'' + z[0] + '\')">' + z[1] + '</button>'; }).join('') + '</div>' : '') + '<input id="qbQ" type="search" placeholder="اكتب إسم الطفل" autocomplete="off" value="' + esc(Q) + '" oninput="QBU.q(this.value)"><div id="qbL">' + kidsH() + '</div>' }; }
+    function pick(){ if(bad()) return; Q = ''; TY = 'k'; loadMeals(); b.page(pPick, function(){ b.page(pHome); return false; }); }
 
     /* ── حساب الطفل: مباشرة من السيرفر ── */
     function loadMeals(){
@@ -84,13 +87,16 @@
     function off(){ KR.forEach(function(r){ r.off(); }); KR = []; }
     function on(p, f){ var r = db.ref(p); KR.push(r); r.on('value', function(s){ f(s.val()); b.draw(); }, function(){ f(null); b.draw(); }); }
     function kidGo(cid){
+        /* الإدارة تخلّص الضيف من نفس الشاشة: بلا عهدة، تدخل للكاسة طول */
+        if(admin()){ if(!gst(cid)) return; ME = { uid:b.uid(), name:b.who(), qb:{ on:true, meal:true, snack:true, sat:true, sup:true, oth:true, multi:true, part:true, gst:true } }; HV = 0; loadMeals(); if(window.rcpPick) window.rcpPick.reset(); }
+        else if(bad()) return b.toast(bad(), 1); else if(gst(cid) && !can('gst')) return b.toast('الطفل الضيف: الإدارة ما عطاتكش الصلاحية', 1); else loadMeals();
         off(); V = { cid:String(cid), sel:{}, amt:'', ex:null, k:null, d:null, old:{}, t:0 }; var me = V;
         on(P + 'extras/' + cid, function(v){ me.ex = v || {}; }); on(T + '_qabdK/' + cid, function(v){ me.k = v || {}; });
         on(T + '_qabdD/' + cid, function(v){
             me.d = v || {};   /* وجبات أقدم من 10 أيّام: القائمة من الإدارة، والسوم من السيرفر في وقتو */
             Object.keys(me.d).forEach(function(x){ var z = x.split('|'); if(z[0] !== 'm' || z[1] >= MOK || me.old[z[1]]) return; me.old[z[1]] = {}; on(P + 'mealOrders/' + z[1] + '/' + cid, function(o){ me.old[z[1]] = o || {}; }); });
         });
-        b.page(pPay, function(){ off(); b.page(pPick, function(){ b.page(pHome); return false; }); return false; });
+        b.page(pPay, function(){ off(); if(gst(cid)){ if(window.dhfOpen) window.dhfOpen(); return false; } b.page(pPick, function(){ b.page(pHome); return false; }); return false; });
     }
     function pend(key){ var p = (V.k || {}).p || {}, t = 0; Object.keys(p).forEach(function(i){ t += +((p[i] || {})[key]) || 0; }); return t; }
     /* مجموعات: الفطور كلّو، اللمجة كلّها، وكلّ سبت/قطعة وحدها */
@@ -127,7 +133,7 @@
     }
     function amtNow(){ var t = sum(chosen(), function(g){ return g.due; }); return V.amt === '' ? t : mm(V.amt); }
     function pPay(){
-        css(); var s = b.kid(V.cid) || {}, G = V.ex && V.k && V.d ? groups() : null, h = '<div class="c">' + row('baby', '', esc(s.name || ''), esc(b.nick((s.life || {}).cls)), '') + '</div>';
+        css(); var s = KD(V.cid) || {}, G = V.ex && V.k && V.d ? groups() : null, h = '<div class="c">' + row('baby', '', esc(s.name || ''), esc(b.nick((s.life || {}).cls)), '') + '</div>';
         if(!G) return { t:'القبض', s:esc(ME.name), h:h + b.empty('نجيبو في الحساب…') };
         var A = G.filter(function(g){ return g.ok; });
         if(!A.length) return { t:'القبض', s:esc(ME.name), h:h + b.empty('ما عليه حتّى حاجة من المعاليم اللي تنجّم تقبضها.') };
@@ -146,9 +152,9 @@
         S = { R:R, cid:V.cid, kn:+(V.k || {}).n || 0, sig:JSON.stringify(R.L), st:'ask' }; drawS();
     }
     function drawS(){
-        if(!S) return; var s = b.kid(S.cid) || {}, R = S.R, w = S.st;
-        b.sheet('<h3>' + (w === 'ask' ? 'قبضت ' + dn(R.amt) + ' د.ت نقداً؟' : w === 'go' ? 'نسجّلو في السيرفر…' : 'نتثبّتو…') + '</h3><div class="sub">' + esc(s.name || '') + '. ' + (w === 'wait' ? 'الأنترنت تقطعت. ما تعاودش القبضة وما تخرجش: نتثبّتو كان تسجّلت ولّا لا.' : 'تتسجّل بإسمك: ' + esc(ME.name) + '. بعد التأكيد ما تتبدّلش.') + '</div><div class="c" style="padding:7px 15px">'
-            + R.tx.map(function(x){ return '<div class="ql"><span>' + esc(x[0]) + (x[2] ? '<small style="display:block;color:var(--m);font-size:13px">' + esc(x[2]) + '</small>' : '') + '</span>' + M(x[1]) + '</div>'; }).join('') + '<div class="ql tt"><span>يقعد عليه من هذا</span><b>' + dn(R.due - R.amt) + ' د.ت</b></div></div>'
+        if(!S) return; var s = KD(S.cid) || {}, R = S.R, w = S.st;
+        b.sheet('<h3>' + (w === 'ask' ? (admin() ? 'نسجّلو خلاص ' + dn(R.amt) + ' د.ت؟' : 'قبضت ' + dn(R.amt) + ' د.ت نقداً؟') : w === 'go' ? 'نسجّلو في السيرفر…' : 'نتثبّتو…') + '</h3><div class="sub">' + esc(s.name || '') + '. ' + (w === 'wait' ? 'الأنترنت تقطعت. ما تعاودش القبضة وما تخرجش: نتثبّتو كان تسجّلت ولّا لا.' : 'تتسجّل بإسمك: ' + esc(ME.name) + (admin() ? '.' : '. بعد التأكيد ما تتبدّلش.')) + '</div><div class="c" style="padding:7px 15px">'
+            + R.tx.map(function(x){ return '<div class="ql"><span>' + esc(x[0]) + (x[2] ? '<small style="display:block;color:var(--m);font-size:13px">' + esc(x[2]) + '</small>' : '') + '</span>' + M(x[1]) + '</div>'; }).join('') + '<div class="ql tt"><span>يقعد عليه من هذا</span><b>' + dn(R.due - R.amt) + ' د.ت</b></div></div>' + (admin() && w === 'ask' && window.rcpPick ? '<div class="c" style="padding:11px 15px">' + window.rcpPick.html() + '</div>' : '')
             + '<div class="one">' + B(w === 'ask' ? 'نعم، سجّل' : 'لحظة…', 'QBU.go()', '', 'check').replace('<button', '<button' + (w === 'ask' ? '' : ' disabled')) + (w === 'ask' ? B('رجوع', 'bbX()', 'l') : '') + '</div>', w !== 'ask');
     }
     /* السيرفر برك يأكّد. dl: كان الأنترنت تقطعت ورجعت من بعد، القواعد ترفض القبضة القديمة وحدها */
@@ -158,7 +164,7 @@
         var u = ME.uid, id = s.id, R = s.R;
         return lim(Promise.all([get(T + '_qabdP/n'), get(T + '_qabdH/' + u), get(T + '_qabdK/' + s.cid)]), 8000).then(function(r){
             if((+(r[2] || {}).n || 0) !== s.kn){ var e = new Error('chg'); throw e; }
-            var kd = b.kid(s.cid) || {}, no = (+r[0] || 0) + 1, up = {}, o = { no:no, uid:u, by:ME.name, cid:s.cid, nm:String(kd.name || '').slice(0, 85), cls:String((kd.life || {}).cls || '').slice(0, 60), ts:SV.TIMESTAMP, dl:Math.round(now()) + 25000, how:'c', amt:R.amt, due:R.due, L:R.L, tx:R.tx }; if(R.pt) o.pt = true; Object.keys(R.c).forEach(function(c){ o[c] = R.c[c]; });
+            var kd = KD(s.cid) || {}, no = (+r[0] || 0) + 1, up = {}, o = { no:no, uid:u, by:ME.name, cid:s.cid, nm:String(kd.name || '').slice(0, 85), cls:kd.guest ? 'طفل ضيف' : String((kd.life || {}).cls || '').slice(0, 60), ts:SV.TIMESTAMP, dl:Math.round(now()) + 25000, how:'c', amt:R.amt, due:R.due, L:R.L, tx:R.tx }; if(R.pt) o.pt = true; Object.keys(R.c).forEach(function(c){ o[c] = R.c[c]; });
             up['_qabd/' + id] = o; up._qabdP = { n:no, id:id }; up['_qabdH/' + u] = { v:(+(r[1] || {}).v || 0) + R.amt, id:id };
             up['_qabdK/' + s.cid + '/n'] = s.kn + 1; up['_qabdK/' + s.cid + '/id'] = id; up['_qabdK/' + s.cid + '/p/' + id] = R.L;
             s.o = Object.assign({}, o, { id:id, ts:now() }); s.sent = 1;
@@ -169,10 +175,11 @@
         if(!S || S.st !== 'ask') return; if(!b.net()) return b.toast('ما فماش أنترنت. القبض ما يتسجّلش بلا أنترنت', 1);
         /* الحساب تبدّل والمراجعة محلولة؟ نعاودو نراجعو */
         var R2 = split(S.R.amt); if(JSON.stringify(R2.L) !== S.sig || (+(V.k || {}).n || 0) !== S.kn){ window.bbX(); S = null; b.draw(); return b.toast('الحساب تبدّل. راجع القبضة من جديد', 1); }
+        if(admin()) return admGo();
         var s = S; s.st = 'go'; s.id = db.ref(T + '_qabd').push().key; drawS(); var t = setTimeout(function(){ if(S === s && s.st === 'go'){ s.st = 'wait'; drawS(); } }, 10000);
         send(s, 0).then(function(){
             clearTimeout(t); window.bbX(); S = null; off(); var o = s.o; HIS[o.id] = HIS[o.id] || o; V.done = o; V.pr = '';
-            try{ b.pn(b.kid(o.cid) || { id:o.cid }, '💰 خلّصت ' + dn(o.amt) + ' د.ت', 'قبضتها ' + o.by + ' في الروضة، وصل ' + rn(o) + ': ' + o.tx.map(function(x){ return x[0]; }).join('، '), '💰', 'qb_' + o.id); }catch(e){}
+            if(!gst(o.cid)) try{ b.pn(b.kid(o.cid) || { id:o.cid }, '💰 خلّصت ' + dn(o.amt) + ' د.ت', 'قبضتها ' + o.by + ' في الروضة، وصل ' + rn(o) + ': ' + o.tx.map(function(x){ return x[0]; }).join('، '), '💰', 'qb_' + o.id); }catch(e){}
             b.page(pDone, function(){ b.page(pHome); return false; });
         }, function(e){
             clearTimeout(t); window.bbX(); S = null; b.draw(); var m = String((e && (e.code || e.message)) || '');
@@ -181,7 +188,7 @@
     }
     function prT(){ return V.pr === 'go' ? 'نطبعو…' : V.pr === 'done' ? 'تطبع الوصل' : V.pr === 'fail' ? 'الطابعة ما تجاوبش. عاود' : V.pr === 'late' ? 'كمبيوتر الكاسة موش محلول. عاود بعد' : 'اطبع الوصل'; }
     function pDone(){
-        css(); var o = V.done; return { t:'تسجّلت', s:esc(ME.name), h:'<div class="qo">' + b.svg('check', 44) + '</div><div class="qt"><b>قبضت ' + dn(o.amt) + ' د.ت</b><span>' + esc(o.nm) + '، وصل ' + rn(o) + '، ' + b.HM(o.ts) + '</span></div><div class="c">' + row('user-round', '', 'مسجّلة بإسمك', 'الوليّ وصلو إعلام') + row('wallet', 'o', 'في عهدتك ' + dn(HV) + ' د.ت', 'حتّى تسلّمها للإدارة') + '</div><div class="one">'
+        css(); var o = V.done; return { t:'تسجّلت', s:esc(ME.name), h:'<div class="qo">' + b.svg('check', 44) + '</div><div class="qt"><b>قبضت ' + dn(o.amt) + ' د.ت</b><span>' + esc(o.nm) + '، وصل ' + rn(o) + '، ' + b.HM(o.ts) + '</span></div><div class="c">' + row('user-round', '', 'مسجّلة بإسمك', gst(o.cid) ? 'طفل ضيف: اعطي الوصل للوليّ' : 'الوليّ وصلو إعلام') + row('wallet', 'o', 'في عهدتك ' + dn(HV) + ' د.ت', 'حتّى تسلّمها للإدارة') + '</div><div class="one">'
             + B(prT(), 'QBU.print(' + q(o.id) + ')', V.pr === 'done' ? 'gg' : '', 'printer').replace('<button', '<button' + (V.pr === 'go' || V.pr === 'done' ? ' disabled' : '')) + B('قبضة أخرى', 'QBU.pick()', 'l', 'plus') + B('رجوع للقبض', 'QBU.home()', 'l') + '</div>' };
     }
     /* ── الوصل: يترسم هوني ويتطبع من صفحة الجسر في كمبيوتر الكاسة ── */
@@ -239,8 +246,8 @@
             });
         });
     }
-    function write(o, K0, D){
-        var u = {}, ts = o.ts, no = rn(o), day = b.iso(new Date(ts)), parts = [], al = [], st = [], rest = 0, by = o.by, IC = { breakfast:'☀️', morning:'🍎', evening:'🍪' };
+    function write(o, K0, D, ad){
+        var u = {}, ts = o.ts, HW = ad ? ad.how : 'نقداً', PW = HW === 'نقداً' ? 'cash' : HW, no = ad ? ad.no : rn(o), day = b.iso(new Date(ts)), parts = [], al = [], st = [], rest = 0, by = o.by, IC = { breakfast:'☀️', morning:'🍎', evening:'🍪' };
         var cs = {}, tt = 0; K0.forEach(function(k, i){ var z = k.split('|'), x = D[i] || {}, c = z[0] === 'm' ? (z[2] === 'breakfast' ? 'meal' : 'snack') : x.type === 'saturday' ? 'sat' : x.type === 'supply' ? 'sup' : x.type === 'rereg' || x.type === 'oldreg' || /^rr_/.test(z[2]) ? 'bad' : 'oth'; cs[c] = (cs[c] || 0) + (+o.L[k] || 0); tt += +o.L[k] || 0; if(!(+o.L[k] > 0)) tt = NaN; });
         if(tt !== o.amt || CAT.some(function(c){ return (+o[c[0]] || 0) !== (cs[c[0]] || 0) && D.every(Boolean); })){ rest = o.amt; K0 = []; }   /* ما تطابقش: ما يدخل شي وحدو، الإدارة تقرّر */
         K0.forEach(function(k, i){
@@ -254,23 +261,33 @@
             var d = mm(x.amount), g = Math.min(d, w), all = g === d; rest += w - g; if(!g) return;
             if(x.type === 'saturday'){
                 u[e + 'pl/' + o.id] = { a:g / 1000, ts:ts, no:no };
-                if(all){ u[e + 'paid'] = true; u[e + 'paidAt'] = ts; u[e + 'paidWith'] = 'cash'; u[e + 'recNo'] = no; u[e + 'by'] = by; } else { if(x.priceFull == null) u[e + 'priceFull'] = b.num(x.amount); u[e + 'amount'] = (d - g) / 1000; u[e + 'partPaid'] = r3(b.num(x.partPaid) + g / 1000); u[e + 'partAt'] = ts; }
+                if(all){ u[e + 'paid'] = true; u[e + 'paidAt'] = ts; u[e + 'paidWith'] = PW; u[e + 'recNo'] = no; u[e + 'by'] = by; } else { if(x.priceFull == null) u[e + 'priceFull'] = b.num(x.amount); u[e + 'amount'] = (d - g) / 1000; u[e + 'partPaid'] = r3(b.num(x.partPaid) + g / 1000); u[e + 'partAt'] = ts; }
                 st.push({ mk:mk, id:id, amt:g / 1000, whole:all, d:String(x.date || id.replace(/^sat_/, '')).slice(0, 10) }); return;
             }
             var sp = x.type === 'supply' && x.supply, lb = String(x.label || 'إضافة');
-            if(all){ u[e + 'paid'] = true; u[e + 'paidAt'] = ts; u[e + 'paidWith'] = 'cash'; u[e + 'recNo'] = no; u[e + 'by'] = by; parts.push({ t:'extra', mk:mk, id:id, amt:g / 1000, label:lb }); return; }
+            if(all){ u[e + 'paid'] = true; u[e + 'paidAt'] = ts; u[e + 'paidWith'] = PW; u[e + 'recNo'] = no; u[e + 'by'] = by; parts.push({ t:'extra', mk:mk, id:id, amt:g / 1000, label:lb }); return; }
             /* دفعة: سطر خالص + الأصل يقعد «الباقي» (نفس نافذة الخلاص) */
             var base = lb.replace(/ — (الباقي|تسبقة|دفعة)$/, ''), nid = (sp ? 'sup_' + x.supply : id) + '_p' + o.id.replace(/[^A-Za-z0-9]/g, '') + i, rec = {}; Object.keys(x).forEach(function(f){ if(['paid','paidAt','paidWith','recNo','by','addToMonthly'].indexOf(f) === -1) rec[f] = x[f]; });
-            rec.amount = g / 1000; rec.label = base + ' — دفعة'; rec.paid = true; rec.paidAt = ts; rec.paidWith = 'cash'; rec.recNo = no; rec.by = by; rec.partOf = id; rec.createdAt = ts;
+            rec.amount = g / 1000; rec.label = base + ' — دفعة'; rec.paid = true; rec.paidAt = ts; rec.paidWith = PW; rec.recNo = no; rec.by = by; rec.partOf = id; rec.createdAt = ts;
             u[e + 'amount'] = (d - g) / 1000; u[P + 'extras/' + o.cid + '/' + mk + '/' + nid] = rec; parts.push({ t:'extra', mk:mk, id:nid, amt:g / 1000, label:base + ' — دفعة (الباقي ' + dn(d - g) + ')' });
         });
-        if(al.length){ var ta = r3(sum(al, function(x){ return x.amt; })); u[P + 'mealPays/' + o.cid + '/' + o.id] = { amount:ta, date:day, ts:ts, by:by, note:'قبضة ' + no, how:'نقداً', recNo:no, payLog:o.id, qb:o.id, alloc:al }; parts.unshift({ t:'meals', amt:ta, mp:o.id, n:al.length, label:'🍽️ الوجبات (' + al.length + ')', det:al.map(function(x){ return IC[x.key] + ' ' + x.iso.slice(8) + '/' + x.iso.slice(5, 7); }).join(' ') }); }
+        if(al.length){ var ta = r3(sum(al, function(x){ return x.amt; })); u[P + 'mealPays/' + o.cid + '/' + o.id] = { amount:ta, date:day, ts:ts, by:by, note:(ad ? 'طفل ضيف، وصل ' : 'قبضة ') + no, how:HW, recNo:no, payLog:o.id, alloc:al }; if(!ad) u[P + 'mealPays/' + o.cid + '/' + o.id].qb = o.id; parts.unshift({ t:'meals', amt:ta, mp:o.id, n:al.length, label:'🍽️ الوجبات (' + al.length + ')', det:al.map(function(x){ return IC[x.key] + ' ' + x.iso.slice(8) + '/' + x.iso.slice(5, 7); }).join(' ') }); }
         if(st.length) parts.push({ t:'sat', amt:r3(sum(st, function(x){ return x.amt; })), label:'🗓️ حضور السبت (' + st.length + ')', det:st.map(function(x){ return dm(x.d) + (x.whole ? '' : ' (جزء)'); }).join(' • '), sat:st.map(function(x){ return { mk:x.mk, id:x.id, amt:x.amt, whole:x.whole }; }) });
         var tot = r3(sum(parts, function(x){ return x.amt; })), kd = b.kid(o.cid) || { id:o.cid }, log = null;
-        if(tot > 0){ log = { id:o.id, recNo:no, cid:String(o.cid), name:o.nm, fam:b.famOf(kd), date:day, time:b.HM(ts), ts:ts, amount:tot, how:'نقداً', by:by, qb:o.id, qbu:o.uid, parts:parts }; u[P + 'payLog/' + o.cid + '/' + o.id] = log; }
+        if(ad && rest) return Promise.reject(new Error('chg'));   /* حاجة تخلّصت توّا من بلاصة أخرى: ما نكتبو شي */
+        if(tot > 0){ log = { id:o.id, recNo:no, cid:String(o.cid), name:o.nm, fam:gst(o.cid) ? '' : b.famOf(kd), date:day, time:b.HM(ts), ts:ts, amount:tot, how:HW, by:by, parts:parts }; if(gst(o.cid)){ log.guest = 1; log.cls = 'طفل ضيف'; } if(ad){ if(ad.chq) log.chq = ad.chq; } else { log.qb = o.id; log.qbu = o.uid; } u[P + 'payLog/' + o.cid + '/' + o.id] = log; }
+        if(ad) return lim(db.ref().update(u), 12000).then(function(){ return log; });
         var ap = { st:'done', t:Math.round(now()), by:b.who() }; if(log) ap.pid = o.id; if(rest) ap.left = rest;
         u[T + '_qabd/' + o.id + '/ap'] = ap; u[T + '_qabdK/' + o.cid + '/p/' + o.id] = null;
         return db.ref().update(u).then(function(){ if(log && window.rcpAfter) window.rcpAfter(log, { n:0 }); if(rest) db.ref(P + 'adminNotifs').push({ type:'qabd', title:'⚠️ قبضة فيها زايد', body:o.by + '، ' + o.nm + ': ' + dn(rest) + ' د.ت تخلّصو من بلاصة أخرى قبل', ts:Date.now(), seen:false }).catch(function(){}); });
+    }
+    /* الإدارة تخلّص الضيف: نفس الكتيبة، بلا عهدة. الوصل يتطبع كيما كلّ خلاص */
+    function admGo(){
+        if(!window.rcpPick.ok()) return; var pk = window.rcpPick.get(), s = S, R = s.R, c = s.cid, id = db.ref(P + 'payLog/' + c).push().key, no = 'M-' + String(Date.now()).slice(-6), K0 = Object.keys(R.L); try{ no = getOrCreateSerial('pay_' + id, 'M') || no; }catch(e){}
+        s.st = 'go'; drawS(); var o = { id:id, cid:c, nm:(KD(c) || {}).name || '', uid:b.uid(), by:b.who(), ts:Math.round(now()), amt:R.amt, L:R.L }; Object.keys(R.c).forEach(function(k){ o[k] = R.c[k]; });
+        lim(Promise.all(K0.map(function(k){ var z = k.split('|'); return get(z[0] === 'm' ? P + 'mealOrders/' + z[1] + '/' + c + '/' + z[2] : P + 'extras/' + c + '/' + z[1] + '/' + z.slice(2).join('|')); })), 9000).then(function(D){ return write(o, K0, D, { how:pk.how, no:no, chq:pk.chq }); }).then(function(log){
+            S = null; off(); window.rcpAfter(log, { n:pk.n }); if(window.dhfOpen) window.dhfOpen(); b.sheet('<h3>تسجّل ' + dn(o.amt) + ' د.ت</h3><div class="sub">' + esc(o.nm) + '، وصل ' + esc(no) + '، ' + esc(pk.how) + '</div>' + window.rcpSlot(log, pk.n) + '<div class="one">' + B('عاود اطبع الوصل', 'rcpPrint(' + q(c) + ',' + q(id) + ',1)', 'l', 'printer') + B('تمام', 'bbX()', '', 'check') + '</div>');
+        }, function(e){ window.bbX(); S = null; b.draw(); var m = String((e && (e.code || e.message)) || ''); b.toast(m === 'chg' ? 'الحساب تبدّل توّا. راجع من جديد' : m === 'net' ? 'السيرفر ما جاوبش. شوف حساب الضيف قبل ما تعاود' : 'ما تسجّلش. عاود', 1); });
     }
     /* وجبات قديمة موش خالصة: قائمة صغيرة للفريق عوض ما يحمّل العام الكلّ */
     var D0 = null;
@@ -347,7 +364,7 @@
         aBind(); PU = u; var e = E('acQb'); if(!e) return; if(!A.an){ setTimeout(function(){ pmSec(u); }, 300); return; }
         var a = A.an[u] || {}, z = a.qb || {}, on = CAT.some(function(c){ return z[c[0]]; }), hd = function(t){ return '<div style="margin:14px 2px 2px;font-size:15px;font-weight:900;">' + t + '</div>'; }, R = function(k, i, t, s){ return window.acPmRow('QBU.set(' + q(k) + ')', i, t, s, z[k]); };
         var h = hd('القبض نقداً') + CAT.map(function(c){ return R(c[0], EM[c[0]], c[0] === 'sat' ? 'تقبض خلاص السبت' : c[0] === 'oth' ? 'تقبض معاليم أخرى' : 'تقبض ' + c[1], c[0] === 'oth' ? 'نوادي، نقل وقتي، حفلات' : ''); }).join('')
-            + (on ? R('multi', '📋', 'برشا أنواع في قبضة وحدة', '') + R('part', '💵', 'دفعة جزئية', 'تقبل أقلّ من المطلوب') + R('re', '🖨️', 'تعاود تطبع وصل', 'عليه «نسخة ثانية»')
+            + R('gst', '👋', 'طفل ضيف للسبت', 'تسجّلو وتقبض عليه، وتشوف تليفون وليّو') + (on ? R('multi', '📋', 'برشا أنواع في قبضة وحدة', '') + R('part', '💵', 'دفعة جزئية', 'تقبل أقلّ من المطلوب') + R('re', '🖨️', 'تعاود تطبع وصل', 'عليه «نسخة ثانية»')
                 + '<label style="display:flex;align-items:center;gap:10px;padding:11px 2px;border-bottom:1px solid #f0f0f0;"><span style="font-size:22px;">💰</span><div style="flex:1;min-width:0;"><b style="font-size:14.5px;">أكثر عهدة (د.ت)</b><div style="font-size:12px;color:#888;line-height:1.5;">كي توصلها، يلزمها تسلّم. فارغ = بلا سقف</div></div><input id="qbCap" inputmode="numeric" autocomplete="off" style="flex:none;width:80px;box-sizing:border-box;margin:0;padding:9px;border:2px solid #e0e0e0;border-radius:10px;text-align:center;font-family:Cairo;font-size:16px;font-weight:900;" value="' + esc(z.cap || '') + '" onchange="QBU.cap(this.value)"></label>' : '')
             + '<div style="margin:8px 2px 0;font-size:12px;color:#777;line-height:1.7;">المعلوم الشهري، الترسيم، الشيك والتحويل ديما عند الإدارة.' + (lastL(u) ? '<br>' + lastL(u) : '') + '</div>' + hd('صلاحيات أخرى');
         if(e._h !== h){ e._h = h; e.innerHTML = h; }
@@ -356,10 +373,11 @@
     function save(u, up, k, v){ var a = A.an[u] || {}, w = {}; Object.keys(up).forEach(function(x){ w[P + 'anissas/' + u + '/qb/' + x] = up[x]; }); w[T + '_qabdL/' + db.ref(T + '_qabdL').push().key] = { u:u, nm:a.name || '', k:k, v:v == null ? null : v, by:b.who(), ts:SV.TIMESTAMP }; return db.ref().update(w).then(pub).catch(b.err); }
     function setP(k){
         var a = A.an[PU]; if(!a) return; if(!b.net()) return b.toast('ما فماش أنترنت', 1); var z = Object.assign({}, a.qb), up = {}, first = !a.qb; z[k] = !z[k]; up[k] = z[k] || null; var on = CAT.some(function(c){ return z[c[0]]; }); up.on = on || null;
+        if(k === 'gst' && z.gst){ if(!z.sat){ z.sat = true; up.sat = true; } up.on = true; } if(k === 'sat' && !z.sat && z.gst){ z.gst = false; up.gst = null; }
         if(first){ up.multi = true; up.part = true; up.cap = 50; } save(PU, up, k, z[k]);
     }
     function cap(v){ v = parseInt(String(v).replace(/\D/g, ''), 10); save(PU, { cap:v > 0 ? v : null }, 'cap', v > 0 ? v : null); }
 
-    window.QBU = { open:open, home:function(){ b.page(pHome); }, pick:pick, q:function(v){ Q = v; var e = E('qbL'); if(e) e.innerHTML = kidsH(); }, kid:kidGo, tog:tog, amt:function(v){ V.amt = v.trim() === '' ? '0' : v; var due = sum(chosen(), function(g){ return g.due; }), r = E('qbR'), e = E('qbE'); if(r) r.textContent = restT(due); if(e) e.textContent = errT(); }, review:review, go:go, print:print, pr2:function(id){ V.done = Object.assign({ id:id }, HIS[id]); b.page(pDone, function(){ b.page(pHome); return false; }); print(id); }, op:opS, fix:fix, fixGo:fixGo,
+    window.QBU = { ty:function(v){ TY = v; Q = ''; if(v === 'g' && window.dhfNeed) window.dhfNeed(function(){ window.DHF.bind(); b.draw(); }); b.draw(); }, wait:function(c){ var L = admin() ? vals(A.ops) : vals(HIS); return sum(L.filter(function(o){ return o.cid === c && !(o.ap && o.ap.st === 'done'); }), function(o){ return o.amt; }) / 1000; }, open:open, home:function(){ b.page(pHome); }, pick:pick, q:function(v){ Q = v; var e = E('qbL'); if(e) e.innerHTML = kidsH(); }, kid:kidGo, tog:tog, amt:function(v){ V.amt = v.trim() === '' ? '0' : v; var due = sum(chosen(), function(g){ return g.due; }), r = E('qbR'), e = E('qbE'); if(r) r.textContent = restT(due); if(e) e.textContent = errT(); }, review:review, go:go, print:print, pr2:function(id){ V.done = Object.assign({ id:id }, HIS[id]); b.page(pDone, function(){ b.page(pHome); return false; }); print(id); }, op:opS, fix:fix, fixGo:fixGo,
         aop:aop, lx:lx, seen:seen, aprint:function(id){ var o = A.ops[id]; if(o && window.rcpPrint) window.rcpPrint(o.cid, id, 1); }, take:take, cnt:cnt, takeGo:takeGo, perms:perms, perm:function(u){ leave(); window.acPmW(u); }, pm:pmSec, set:setP, cap:cap, bind:function(){ if(admin()) aBind(); else bindMe(); }, held:function(){ return A.ops ? heldSum() : 0; }, info:function(){ return { h:heldSum(), n:held().length, x:asks().length + ops().filter(left).length }; } };
 })();
