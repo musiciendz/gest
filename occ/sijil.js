@@ -191,6 +191,8 @@
     }
     function lock(L){ return db.ref(P + 'payLog/' + L.cid + '/' + L.id + '/cxL').transaction(function(v){ return v && now() - num(v) < 60000 ? undefined : now(); }, null, false).then(function(r){ if(!r || !r.committed) throw bad('واحد آخر يصلّح في نفس الوصل توّا'); }); }
     function unlock(L){ return db.ref(P + 'payLog/' + L.cid + '/' + L.id + '/cxL').remove().catch(function(){}); }
+    /* دفتر الحركات يسجّل اللي جا بعد ضغطة بأقلّ من 10 ثواني. القراية من السيرفر تنجّم تطوّل، والتصحيح لازم يدخل في التسكير ديما */
+    function mine(){ try{ document.dispatchEvent(new Event('keydown')); }catch(e){} }
     function busy(t){ var x = document.querySelector('#bbS .one button'); if(x){ x.disabled = true; x.textContent = t; } }
     function fgo(){
         if(LK || !S) return; var w = String((E('sjW') || {}).value || '').trim(); if(w.length < 3) return b.toast('اكتب السبب', 1); if(!S.ix.length) return b.toast('اختار شنوّة يتنحّى', 1); if(!b.net()) return b.toast('ما فماش أنترنت: ما يتبدّل شي', 1);
@@ -208,7 +210,7 @@
                 if(out) u[P + 'cashDrawer/log/' + b.today() + '/cx_' + id] = { at:n, why:'refund', amt:sum, note:(s.k === 'ret' ? 'ترجيع' : 'تصحيح، يتعاود يتسجّل') + ' وصل ' + (L.recNo || ''), name:L.name || '', by:by, dev:'phone', cx:id };
                 u[P + 'payCx/' + id] = { cid:String(L.cid), pid:L.id, no:L.recNo || '', nm:L.name || '', k:s.k, a:sum, w:w, by:by, uid:b.uid(), ts:n, how:L.how || 'نقداً', ls:PS.map(function(p){ return clean(p.label); }).join('، ').slice(0, 200), out:out || null, td:(cash && td && !L.qb) || null };
                 if(L.fam) u[P + 'parentNotifs/' + L.fam + '/_rcp/' + L.id + '/cx'] = { t:n, a:sum, all:all || null };
-                sent = 1; return lim(db.ref().update(u), 15000).then(function(){ return L; });
+                sent = 1; mine(); return lim(db.ref().update(u), 15000).then(function(){ return L; });
             });
         }).then(function(L){
             LK = 0; S = null; window.bbX(); if(window.rcpForget) window.rcpForget(L.id); if(L.fam) try{ b.pn(b.kid(L.cid) || { id:L.cid, familyId:L.fam }, s.k === 'ret' ? 'رجعولك ' + f1(sum) + ' د.ت' : 'تصحيح في وصل ' + (L.recNo || ''), (L.name || '') + ': وصل ' + (L.recNo || '') + (s.k === 'ret' ? ' ترجّعت فلوسو' : ' تلغى خاطر تسجّل بالغلط') + '. الحساب في التطبيقة تحيّن.', '↩️', 'cx_' + id); }catch(e){}
@@ -238,7 +240,7 @@
                 if(p.t === 'meals' && p.mp){ u[P + 'mealPays/' + L.cid + '/' + p.mp + '/how'] = to; return null; } if(p.t === 'extra' && p.mk){ u[P + 'extras/' + L.cid + '/' + p.mk + '/' + p.id + '/paidWith'] = pw; return null; } if(p.t === 'sat'){ Object.keys(p.sat || {}).forEach(function(i){ var z = p.sat[i]; if(z.whole) u[P + 'extras/' + L.cid + '/' + z.mk + '/' + z.id + '/paidWith'] = pw; }); return null; }
                 if(p.t === 'month' || p.t === 'adv'){ var hp = P + 'payments/' + L.cid + '/' + p.mk + '/history'; return get(hp).then(function(H){ Object.keys(H || {}).forEach(function(i){ if(H[i] && H[i].payId === L.id) u[hp + '/' + i + '/how'] = to; }); }); } return null; })), 12000).then(function(){
                 u[P + 'payCx/' + id] = { cid:String(L.cid), pid:L.id, no:L.recNo || '', nm:L.name || '', k:'how', a:eff(L), w:'طريقة غالطة', by:by, uid:b.uid(), ts:n, how:fr, to:to }; if(L.fam) u[P + 'parentNotifs/' + L.fam + '/_rcp/' + L.id + '/how'] = to + (to === 'شيك' && c ? ' رقم ' + c : '');
-                sent = 1; return lim(db.ref().update(u), 15000); });
+                sent = 1; mine(); return lim(db.ref().update(u), 15000); });
         }).then(function(){ LK = 0; W1 = null; window.bbX(); if(window.rcpForget) window.rcpForget(L0.id); b.toast('تبدّلت الطريقة: ' + to); load(); }, function(e){ LK = 0; if(got && !sent) unlock(L0); window.bbX(); b.toast(e && e.tx ? e.tx : sent ? 'السيرفر ما جاوبش. حدّث الصفحة وشوف الوصل' : 'ما تبدّل شي. عاود', 1); if(sent) setTimeout(load, 4000); });
     }
 
