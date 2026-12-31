@@ -57729,7 +57729,7 @@ function boot(){
             csLoaded = true; csDenied = false; csTry = 0;
             try{ refreshOpen(); }catch(e){}
         }, function(){
-            if(admin()){ csDenied = true; csLoaded = true; return; }
+            if(admin() && csTry >= 5){ csDenied = true; csLoaded = true; return; }   /* 31/12: الإدارة تعاود زادة. قبل كانت من أوّل رفضة وقتية تورّي الحصص القديمة متاع الإعدادات */
             /* الوليّ، الأنيسة، التلفاز: ما وصلتش القائمة = ما نقولو شي (قبل كانت الحصص الكلّ تظهر موجودة)، و نعاودو نجيبوها */
             csLoaded = false; csRef = null; setTimeout(function(){ if(!csLoaded && csUid === uid) csUid = null; }, Math.min(60000, 3000 * Math.pow(2, csTry++)));
         });
@@ -57738,7 +57738,7 @@ function boot(){
     function wErr(e){
         if(e && /PERMISSION|permission/.test(String(e.code || e.message || '')) && Date.now() - deniedMsg > 20000){
             deniedMsg = Date.now();
-            toast('⚠️ زيد القاعدة متاع «clubSess» في Firebase<br><span style="font-weight:400;font-size:12px;">"clubSess": {".read": "auth != null", ".write": "auth.token.email === \'musiciendz@gmail.com\'"}</span>', '#c62828');
+            toast('❌ الحصّة ما تسجّلتش. عاود جرّب، وكان تعاودت سكّر التطبيقة وعاود حلّها', '#c62828');
         }
     }
     function wr(path, v){ return db.ref(P + 'clubSess/' + path).set(v).catch(function(e){ wErr(e); throw e; }); }
@@ -59055,7 +59055,7 @@ function boot(){
         if(!isAdmin()) return;
         var k = 'hvDenied_' + today();
         try{ if(localStorage.getItem(k)) return; localStorage.setItem(k, '1'); }catch(x){}
-        toast('⚠️ Firebase رفض «healthFam» حتّى للإدارة — ثبّت إنّ القاعدة داخل «GestionPetitAnge»', '#c62828');
+        toast('⚠️ معلومات الصحّة ما تحمّلتش. سكّر التطبيقة وعاود حلّها', '#c62828');
     }
     function wAct(e){ wErr(e); if(!isAdmin()) toast('❌ ما تسجّلش — عاود بعد شويّة', '#c62828'); }
     /* الدور الحقيقي توّا (موش بقايا حساب قديم في نفس الصفحة) */
@@ -64133,17 +64133,18 @@ function boot(){
     }
 
     /* ── البيانات الحيّة: tah/{جمعة} ── */
-    var T = {}, bound = {}, denied = false;
+    var T = {}, bound = {}, nTry = {};
     function bindDay(i){
         if(bound[i] || !uid()) return; bound[i] = 1;
-        try{ db.ref(P + 'tah/' + i).on('value', function(s){ T[i] = s.val() || {}; refresh(); }, function(e){ denied = true; warnRule(); }); }catch(e){}
+        /* 31/12: رفضة وقتية (وقت الدخول ولّا تبديل الحساب) = نعاودو وحدنا: 3 ث، 6، 12… حتّى دقيقة. الرسالة كان بعد 5 مرّات والحساب داخل */
+        try{ db.ref(P + 'tah/' + i).on('value', function(s){ nTry[i] = 0; T[i] = s.val() || {}; refresh(); }, function(){ var n = nTry[i] = (nTry[i] || 0) + 1; if(n >= 5 && uid()) warnRule(); setTimeout(function(){ bound[i] = 0; if(uid()) bindDay(i); }, Math.min(60000, 3000 * Math.pow(2, n - 1))); }); }catch(e){}
     }
     function warnRule(){
         if(!admin() || ls('tahRule_' + today())) return; ls('tahRule_' + today(), '1');
-        toast('⚠️ زيد في Firebase القاعدة: "tah": {".read": "auth != null", ".write": "auth != null"}', '#c62828');
+        toast('⚠️ تحريشة الجمعة ما تحمّلتش. سكّر التطبيقة وعاود حلّها', '#c62828');
     }
     function D(i){ return T[i] || {}; }
-    function wr(path, val){ return db.ref(P + 'tah/' + path).set(val).catch(function(e){ denied = true; warnRule(); if(!admin()) toast('❌ ما تسجّلش — كلّم الإدارة', '#c62828'); throw e; }); }
+    function wr(path, val){ return db.ref(P + 'tah/' + path).set(val).catch(function(e){ toast(admin() ? '❌ ما تسجّلش. عاود جرّب، وكان تعاودت سكّر التطبيقة وعاود حلّها' : '❌ ما تسجّلش — كلّم الإدارة', '#c62828'); throw e; }); }
 
     /* ── شكون معني: العائلات اللي أطفالها حاضرين، و شكون يروّح بالكار ── */
     function busHome(s, i){
