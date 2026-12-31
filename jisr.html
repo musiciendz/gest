@@ -226,6 +226,13 @@ function forgot(){
         });
     }).catch(function(){ X.fg = ''; });
 }
+/* ── 09:00: كلّ الضربات وصلت؟ نأكّدو للفريق، وبعدها برك اللي ما عداش يتحسب غايب. الجسر ساكت ولّا الكمبيوتر توّا فاق = ما نأكّدوش ── */
+var UP0 = Date.now(), LT = Date.now();
+function ok9(){
+    var s = X.st, t = iso(now()), h = hm(now()), g = L(now()).getUTCDay(), c = ((X.cfg || {}).close || {}).c || '09:00'; if(X.k9 === t || mins(h) < mins(c) || h >= '12:00' || g === 0 || g === 6 || !uid || !X.net || X.deaf || !s || !s.dev || X.seq == null || s.seq > X.seq || !X.day || (X.cfg && X.cfg.off) || Date.now() - UP0 < 180000) return;
+    var n = Object.keys(X.day).filter(function(k){ return X.day[k] && X.day[k].in; }).length; if(n < 5) return; X.k9 = t;
+    db.ref(P + 'adminNotifs/hikOk_' + t).set({ type:'hik', title:'🔑 الحضور على ' + h, body:n + ' أطفال دخلو بالـporte-clé', n:n, ts:now(), seen:true }).catch(function(e){ if(!/permission/i.test(String(e && (e.code || e.message)))) X.k9 = ''; });
+}
 function prune(){
     var lim = iso(now() - 35 * 864e5); ['ev', 'alert', 'fg'].forEach(function(n){ db.ref(H + n).orderByKey().endAt(lim).limitToFirst(10).once('value').then(function(s){ var u = {}; s.forEach(function(c){ u[c.key] = null; }); if(Object.keys(u).length) db.ref(H + n).update(u); }).catch(function(){}); });
     db.ref(H + 'cmd').once('value').then(function(s){ var u = {}, t0 = now() - 864e5; s.forEach(function(c){ var v = c.val(); if(!v || +v.ts < t0) u[c.key] = null; }); if(Object.keys(u).length) db.ref(H + 'cmd').update(u); }).catch(function(){});
@@ -249,7 +256,8 @@ db.ref('.info/connected').on('value', function(s){ X.net = !!s.val(); paint(); i
 window.addEventListener('pagehide', function(){ if(uid && !X.dup && X.net) try{ db.ref(H + 'hb/bye').set(SV); }catch(e){} }); db.ref('.info/serverTimeOffset').on('value', function(s){ OFF = +s.val() || 0; });
 var n = 0;
 function tick(){
-    if(X.dup) return; n++;
+    if(Date.now() - LT > 120000) UP0 = Date.now(); LT = Date.now();   /* الكمبيوتر كان راقد */
+    if(X.dup) return; n++; if(n % 10 === 7) ok9();
     if(n % 2 === 1) req('/beb/st', null, 5000).then(function(j){ X.st = j && j.ok && j.v >= 6 ? j : null; X.ok = Date.now(); }, function(){ X.st = null; }).then(function(){ paint(); ppl(); pull(); });
     if(n % 60 === 3) req('/ping', null, 5000).then(function(j){ X.prn = !!j.prn; }, function(){ X.prn = null; });
     dayBind(); if(n % 3 === 0) doorAO(); if(n % 300 === 25) handDay().catch(function(){});

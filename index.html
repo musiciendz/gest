@@ -18468,10 +18468,11 @@ function adminLogout(){
         try{ var r=db.ref(path); var h=r.on('value',cb,function(){}); ST.refs.push({r:r,h:h}); }catch(e){}
     }
     function bindAtt(){
-        try{ if(ST.attRef) ST.attRef.off(); }catch(e){}
+        try{ if(ST.attRef) ST.attRef.off('value', ST.attCb); }catch(e){}
         try{
             ST.attRef=db.ref('GestionPetitAnge/attendance/'+ST.attDate);
-            ST.attRef.on('value',function(s){ ST.att=s.val()||{}; if(ST.view==='att') render(); },function(){});
+            ST.attCb=function(s){ ST.att=s.val()||{}; if(ST.view==='att') render(); };   /* 31/12: off() بلا هذي تقطع الحضور على البقيّة (الوجبات، التسليم، المسؤولة) */
+            ST.attRef.on('value',ST.attCb,function(){});
         }catch(e){}
     }
     function show(info){
@@ -18508,7 +18509,7 @@ function adminLogout(){
         if(ST.tick){ clearInterval(ST.tick); ST.tick=null; }
         ST.refs.forEach(function(o){ try{ o.r.off('value',o.h); }catch(e){} });
         ST.refs=[];
-        try{ if(ST.attRef) ST.attRef.off(); }catch(e){}
+        try{ if(ST.attRef) ST.attRef.off('value', ST.attCb); }catch(e){}
         var d=document.getElementById('anissaApp'); if(d) d.remove();
     }
 
@@ -27208,13 +27209,13 @@ function adminLogout(){
             if(v==='list') window._anissaChild=null;
             if(v==='att'){
                 window._attDate=isoD();
-                try{ if(window._attRef) window._attRef.off(); }catch(e){}
+                try{ if(window._attRef) window._attRef.off('value', window._attCb); }catch(e){}
                 try{
                     window._attRef=db.ref('GestionPetitAnge/attendance/'+window._attDate);
-                    window._attRef.on('value',function(s){
+                    window._attCb=function(s){
                         window._att=s.val()||{};
                         if(window._anView==='att') draw();
-                    },function(){});
+                    }; window._attRef.on('value',window._attCb,function(){});
                 }catch(e){}
             }
             var a=document.getElementById('anissaApp'); if(a) a.scrollTop=0;
@@ -59640,7 +59641,8 @@ function boot(){
             if(i <= today()) need(i);
             var x = attRec(i, cid);
             /* تسجيل مكتوب قبل ما يبدا النهار متاعو = قديم/غالط ← ما يتحسبش */
-            if(x && x.st === 'absent' && !(x.ts && x.ts < dayStart(i))){
+            if(x && x.st === 'absent' && (x.auto || x.np)) put({ src:'att', by:x.auto ? 'ما عداش' : x.by || '', at:x.at || '', kind:'att', half:'', force:true, late:false });   /* 🔑 ما عداش قبل 09:00: يتنحّى من الطبخ ديما */
+            else if(x && x.st === 'absent' && !(x.ts && x.ts < dayStart(i))){
                 put({ src:'att', by:x.by || '', at:x.at || '', kind:'att', half:'',
                       late:x.ts ? (x.ts >= ct) : (String(x.at || '99:99') >= cutOf(side)) });
             }
@@ -60030,6 +60032,8 @@ function boot(){
             /* 🗑️ غياب غالط: الأنيسة تمسحو مرّة وحدة (بعد تأكيد) و الطفل يولّي حاضر */
             if(!window._isAdmin){
                 var vd = viewDay(), cur = attRec(vd, cid);
+                if(cur && cur.st === 'absent' && cur.auto && vd === today() && window.a9Set){ if(st !== 'absent') window.a9Set(cid, st === 'late' ? 'late' : 'present'); return; }   /* موش غلطتها: بلا سؤال وبلا حدّ */
+                if(st === 'absent' && vd === today() && !(cur && cur.st) && nowHM() >= cut() && nowHM() < '11:00' && window.a9Set && window.att9Done && window.att9Done()){ window.a9Set(cid, 'absent'); return; }
                 if(cur && cur.st === 'absent'){ fixAsk(cid, st === 'late' ? 'late' : 'present', vd, cur); return; }
                 if(st === 'absent' && cur && cur.fixN){
                     var rr = f.apply(this, arguments);
@@ -60083,6 +60087,9 @@ function boot(){
             return !(r && r.st);
         });
     }
+    /* 🔑 نفس القائمة للكلّ الأقسام (الحضور وحدو) */
+    window.attUnrec = function(i){ var C = {}; stu().forEach(function(s){ if(s && clsOf(s)) C[clsOf(s)] = 1; }); return unrec(i, Object.keys(C)); };
+    window.attUnrec.off = offDay; window.attUnrec.rest = function(){ var m = window._anissaInfo || {}; return !worksOn(m.uid || uidMe(), today()); };
     /* النهارات اللي نحاسبو عليها: اليوم (بعد آخر وقت) + آخر نهار خدمة قبلو */
     function lateDays(){ var t = today(), L = [prevWork(t)]; if(!offDay(t) && nowHM() >= attTo()) L.unshift(t); return L; }
     function clsList(a){ var c = a && a.classes; return Array.isArray(c) ? c : (c ? Object.keys(c).map(function(k){ return c[k]; }) : []); }
@@ -80083,7 +80090,7 @@ function printAugustList() {
         var t = today(); try{ if(!firebase.auth().currentUser) return; }catch(e){ return; }
         if(B.d !== t && (on() || window._isAdmin)){
             B.d = t; try{ if(B.o) B.o.off(); B.o = db.ref(P + 'tah/_anOpen/' + t); B.o.on('value', function(s){ OPN = s.val() || {}; soon(); if(window._isAdmin && E('covM') && window.covRe) window.covRe(); }, function(){}); }catch(e){}
-            if(on()) try{ if(B.a) B.a.off(); ATT = null; B.a = db.ref(P + 'attendance/' + t); B.a.on('value', function(s){ ATT = s.val() || {}; soon(); }, function(){ ATT = {}; }); }catch(e){}
+            if(on()) try{ if(B.a) B.a.off('value', B.ac); ATT = null; B.a = db.ref(P + 'attendance/' + t); B.ac = function(s){ ATT = s.val() || {}; soon(); }; B.a.on('value', B.ac, function(){ ATT = {}; }); }catch(e){}
         }
         if(on() && B.u !== uid()){
             B.u = uid();
@@ -80258,6 +80265,7 @@ function printAugustList() {
         o += late() + mir('erAn') + live + mir('pmBar') + cover() + nowCard(T);
         o += '<div class="qk">' + (A ? tile('user-check', 'g', '✅', 'الحضور', as, "an3Go('att')") : '') + (R ? tile('file-pen-line', 'v', '📝', 'التقرير', rs, "an3Go('rep')") : '') + (M ? tile('pill', 'r', '💊', 'الدواء', M.s, "an3Go('med')") : '') + tile('utensils', 'o', '🍽️', 'الوجبات', mn.length ? mn.reduce(function(a, b){ return a + +b; }, 0) + ' اليوم' : 'شكون ياكل', 'anMealsWin()') + '</div>';
         var sR = window.slmRow ? window.slmRow() : null; if(sR) o += row('🤝', sR.t, esc(sR.s), 'slmOpen()', sR.b ? pill(sR.b, '#c62828', '#ffe9e9') : '');
+        var nR = window.a9Row ? window.a9Row() : null; if(nR) o += row('👶', nR.t, esc(nR.s), 'a9Open()', nR.n ? pill(nR.n, '#c62828', '#ffe9e9') : '');
         var qR = window.qabdRow ? window.qabdRow() : null; if(qR) o += row('💰', qR.t, esc(qR.s), 'qabdOpen()', '');
         o += mir('frCard') + mir('asCard') + mir('asMine') + mir('hvAn') + compCard() + todayBox(K, N);
         o += waBox() + mir('calStaff') + COVF + mir('cvUp') + mir('trAnC') + mir('tqAn');
@@ -87674,7 +87682,7 @@ function printAugustList() {
 
     /* ══ ④ 🗂️ كرت واحد لكل موضوع + ✓ تمّ / ⏰ غدوة (فوق «مدير التنبيهات») ══ */
     var TOP = [
-        ['clubs', '🎭 النوادي', /النوادي|نادي|المدرب|حصّة|حصص|🎭|🎪/],
+        ['clubs', '🎭 النوادي', /النوادي|نادي(?![\u0621-\u064A])|المدرب|حصّة|حصص|🎭|🎪/],
         ['doc', '🩺 الطبيبة', /الطبيبة|الزيارة الطبية|🩺/],
         ['meal', '🍽️ الوجبات', /الوجبات|وجبة|المطبخ|لمجة|فطور|🍽️|الطبّاخ/],
         ['trans', '🚌 النقل', /النقل|🚌|السائق/],
@@ -87684,7 +87692,7 @@ function printAugustList() {
         ['kids', '👶 الأطفال', /غياب|غايب|الترسيم|ملفّات|ملفّ ناقص/],
         ['money', '💰 المالية', /خلاص|د\.ت|المالية|مصروف|الكاسة|💰|💳/]
     ];
-    function topicOf(t){ for(var i = 0; i < TOP.length; i++){ if(TOP[i][2].test(t)) return TOP[i]; } return null; }
+    function topicOf(t){ if(/^\W*الفريق اليوم/.test(t)) return TOP[6]; for(var i = 0; i < TOP.length; i++){ if(TOP[i][2].test(t)) return TOP[i]; } return null; }
     function hKey(){ return 'hmHide_' + today(); }
     function hidMap(){ return LS(hKey()) || {}; }
     function setHid(m){ LS(hKey(), m); }
@@ -97400,6 +97408,11 @@ function printAugustList() {
        ════════════════════════════════════════════════════════════════ */
     var P = 'GestionPetitAnge/', CUT = '11:00', CALL = '10:30', LAST = '13:30';
     var TIMES = ['11:00', '12:00', '14:00'];
+    /* 31/12: نهار الخروج بكري. ما يرجعش كان يقعدلو أقلّ من ساعة قبل التسكير (الخروج 14:00 ← ما فماش «يرجع 14:00») */
+    function shutAt(i){ var e = ''; try{ e = window.earlyAt ? window.earlyAt(i) : ''; }catch(x){} return e || ((S().hours || {}).to) || '18:00'; }
+    function can(t, i){ return addM(t, 60) <= shutAt(i || today()); }
+    function left(){ return TIMES.filter(function(x){ return HM() < x && can(x); }); }
+    function dead(x0, i){ return !!x0 && !!x0.t && !x0.arr && !x0.nos && !can(x0.t, i); }
     function E(id){ return document.getElementById(id); }
     function esc(x){ return String(x == null ? '' : x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
     function q(x){ return esc(JSON.stringify(String(x == null ? '' : x))); }
@@ -97466,7 +97479,7 @@ function printAugustList() {
             if(r === 'cook' || r === 'driver') return;
             try{ if(B.hr) B.hr.off(); B.hr = db.ref(P + 'tah/_absH/' + t); B.hr.on('value', function(s){ HALF = s.val() || {}; seek(); }, function(){}); }catch(e){}
             if(r !== 'parent'){
-                try{ if(B.ar) B.ar.off(); B.ar = db.ref(P + 'attendance/' + t); B.ar.on('value', function(s){ ATT = s.val() || {}; seek(); autoArr(); }, function(){}); }catch(e){}
+                try{ if(B.ar) B.ar.off('value', B.ac); B.ar = db.ref(P + 'attendance/' + t); B.ac = function(s){ ATT = s.val() || {}; seek(); autoArr(); }; B.ar.on('value', B.ac, function(){}); }catch(e){}
             }
         }
         if(r === 'cook' || r === 'driver') return;
@@ -97499,7 +97512,7 @@ function printAugustList() {
     function push(cid, key){
         if(ls('rtSeen_' + key)) return; ls('rtSeen_' + key, '1');
         var g = new Date(today() + 'T12:00:00').getDay(); if(g === 0 || g === 6) return;
-        if(R(today(), cid) || multiToday(cid) || HM() >= LAST) return;
+        if(R(today(), cid) || multiToday(cid) || HM() >= LAST || !left().length) return;
         var s = kid(cid); if(!s && role() !== 'parent') return;
         if(QUE.indexOf(String(cid)) === -1) QUE.push(String(cid));
         clearTimeout(qT); qT = setTimeout(openAsk, 2500);
@@ -97548,7 +97561,7 @@ function printAugustList() {
         if(!t){
             h += '<div style="font-size:12.5px;color:#555;margin:6px 0;">🕛 يرجع للروضة اليوم؟</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">'
                 + btn('🏠 ما يرجعش', 'rtT(' + q(cid) + ',\'no\')', '#f5f5f5', '#555')
-                + TIMES.filter(function(x){ return HM() < x; }).map(function(x){ return btn('🕛 ' + x, 'rtT(' + q(cid) + ',' + q(x) + ')', '#e0f2f1', '#00695c'); }).join('') + '</div>';
+                + left().map(function(x){ return btn('🕛 ' + x, 'rtT(' + q(cid) + ',' + q(x) + ')', '#e0f2f1', '#00695c'); }).join('') + '</div>';
         } else {
             h += '<div style="font-size:12.5px;color:#00695c;margin:6px 0;font-weight:900;">🕛 يرجع مع ' + t + ' — 🍽️ يفطر في الروضة؟</div>';
             if(par && late){
@@ -97564,16 +97577,16 @@ function printAugustList() {
         return h + '</div>';
     }
     function openAsk(){
-        QUE = QUE.filter(function(cid){ return !R(today(), cid) || ST[cid]; });
+        QUE = QUE.filter(function(cid){ return !R(today(), cid) || cid in ST; });   /* '' = «بدّل الوقت»: قبل كانت النافذة تتسكّر */
         if(!QUE.length){ var m0 = E('rtAskM'); if(m0) m0.remove(); return; }
         var m = win('rtAskM', '🕛 يرجع اليوم؟', QUE.map(askRow).join('') + '<div style="font-size:11px;color:#888;line-height:1.8;">🍽️ الفطور يرجع للطبخ كان الجواب قبل ' + CUT + '. • 🌙 لمجة العشية ترجع وحدها.</div>');
         m.onclick = function(ev){ if(ev.target === m) m.remove(); };
     }
-    window.rtAsk = function(cid){ var c = String(cid); delete ST[c]; if(QUE.indexOf(c) === -1) QUE.push(c); var r0 = R(today(), c); if(r0 && r0.t) ST[c] = r0.t; openAsk(); };
+    window.rtAsk = function(cid){ var c = String(cid); delete ST[c]; if(QUE.indexOf(c) === -1) QUE.push(c); var r0 = R(today(), c); if(r0 && r0.t) ST[c] = dead(r0, today()) ? '' : r0.t; openAsk(); };
     window.rtT = function(cid, t){
         cid = String(cid);
         if(t === 'no'){ QUE = QUE.filter(function(x){ return x !== cid; }); ls('rtNo_' + today() + '_' + cid, '1'); openAsk(); return; }
-        if(!t){ delete ST[cid]; openAsk(); return; }
+        if(!t){ ST[cid] = ''; openAsk(); return; }
         ST[cid] = t;
         if(t === '14:00'){ save(cid, t, 'n').then(function(){ done(cid); }); return; }
         openAsk();
@@ -97641,7 +97654,7 @@ function printAugustList() {
     function fix(r, i){
         var Dd = RET[i]; if(!Dd || !r || (r.day && r.day.off)) return r;
         Object.keys(Dd).forEach(function(cid){
-            var x0 = Dd[cid]; if(!x0 || !x0.t || x0.nos) return;
+            var x0 = Dd[cid]; if(!x0 || !x0.t || x0.nos || dead(x0, i)) return;
             var noon = x0.t === '11:00' || x0.t === '12:00';
             ['breakfast', 'evening'].forEach(function(k){
                 if(k === 'breakfast' && !(noon && (x0.eat === 'y' || x0.eat === 'ask'))) return;
@@ -97741,7 +97754,7 @@ function printAugustList() {
     function needCall(){
         var i = today(), Dd = RET[i] || {}, now = HM();
         return Object.keys(Dd).filter(function(cid){
-            var x0 = Dd[cid]; if(!x0 || x0.eat !== 'ask' || x0.arr || x0.nos || !mine(cid)) return false;
+            var x0 = Dd[cid]; if(!x0 || x0.eat !== 'ask' || x0.arr || x0.nos || !mine(cid) || dead(x0, i)) return false;
             if(SNZ[cid] && Date.now() < SNZ[cid]) return false;
             return now >= CALL || Date.now() - (+x0.eatAt || 0) > 20 * 60000;
         });
@@ -97790,7 +97803,7 @@ function printAugustList() {
     }
     function staffRows(i, only){
         var Dd = RET[i] || {}, now = HM();
-        return Object.keys(Dd).filter(function(cid){ var x0 = Dd[cid]; return x0 && x0.t && mine(cid) && (!only || only(x0)); }).sort(function(a, b){ return String(Dd[a].t).localeCompare(String(Dd[b].t)); }).map(function(cid){
+        return Object.keys(Dd).filter(function(cid){ var x0 = Dd[cid]; return x0 && x0.t && mine(cid) && !dead(x0, i) && !(i === today() && !x0.arr && !x0.nos && x0.eat !== 'y' && now >= shutAt(i)) && (!only || only(x0)); }).sort(function(a, b){ return String(Dd[a].t).localeCompare(String(Dd[b].t)); }).map(function(cid){
             var x0 = Dd[cid], st = '', act = '';
             if(x0.arr) st = chip('✅ وصل ' + esc(x0.arr.at || ''), '#2e7d32', '#e8f5e9');
             else if(x0.nos) st = chip('⚠️ ما جاش', '#c62828', '#ffebee');
@@ -97848,6 +97861,7 @@ function printAugustList() {
             var x0 = R(t, cid), nm = esc(nameOf(cid));
             if(x0 && x0.t){
                 if(x0.arr || x0.nos) return;
+                if(dead(x0, t)){ rows.push('<div style="border-top:1px dashed #b2dfdb;padding:8px 0;font-size:12.5px;"><b>' + nm + '</b> — الروضة تسكّر اليوم ' + esc(shutAt(t)) + '، ما عادش فمّا وقت يرجع فيه.</div>'); return; }
                 if(x0.eat === 'ask' && now < CUT && (x0.t === '11:00' || x0.t === '12:00')){
                     rows.push('<div style="border-top:1px dashed #b2dfdb;padding:8px 0;"><b>🍽️ ' + nm + ' يفطر في الروضة؟</b><div style="font-size:11.5px;color:#777;margin:3px 0 6px;">يرجع مع ' + esc(x0.t) + ' — جاوب قبل ' + CUT + '</div>'
                         + '<div style="display:flex;gap:6px;">' + btn('✅ يفطر معانا', 'rtPE(' + q(cid) + ',\'y\')', '#2e7d32', '#fff', 'flex:1;') + btn('🏠 يفطر في الدار', 'rtPE(' + q(cid) + ',\'n\')', '#eceff1', '#455a64', 'flex:1;') + '</div></div>');
@@ -97857,7 +97871,7 @@ function printAugustList() {
                     rows.push('<div style="border-top:1px dashed #b2dfdb;padding:8px 0;font-size:12.5px;display:flex;align-items:center;gap:6px;"><span style="flex:1;"><b>' + nm + '</b> — 🕛 يرجع ' + esc(x0.t) + ' • ' + EATL[x0.eat] + '</span>'
                         + (now < CUT && x0.src === 'parent' ? btn('✏️ بدّل', 'rtAsk(' + q(cid) + ')', '#f5f5f5', '#555', 'padding:5px 9px;font-size:11px;') : '') + '</div>');
                 }
-            } else if(absentNow(cid) && now < LAST && !ls('rtNo_' + t + '_' + cid)){
+            } else if(absentNow(cid) && now < LAST && left().length && !ls('rtNo_' + t + '_' + cid)){
                 rows.push('<div style="border-top:1px dashed #b2dfdb;padding:8px 0;font-size:12.5px;display:flex;align-items:center;gap:6px;"><span style="flex:1;">🕛 <b>' + nm + '</b> غايب اليوم — يرجع للروضة؟</span>' + btn('جاوب', 'rtAsk(' + q(cid) + ')', '#00897b', '#fff', 'padding:6px 12px;font-size:11.5px;') + '</div>');
             }
         });
@@ -105073,9 +105087,9 @@ function printAugustList() {
     }
     setInterval(function(){ try{ prsTick(); }catch(e){} }, 30000); setInterval(function(){ try{ if(admin() && B0.lk) stfBind(); }catch(e){} }, 3000);
     /* وقت التسكير: الجسر يرجّع الـporte-clés يحلّو قبل ما يطفى الكمبيوتر */
-    function clNorm(){ var h = {}; try{ h = settings || {}; }catch(e){} var i = today(), n = (h.hours && h.hours.to) || '18:00', s = h.satTo || '14:00', e = window.earlyAt ? window.earlyAt(i) : ''; return { d:i, t:e || (new Date().getDay() === 6 ? s : n), n:n, s:s }; }
+    function clNorm(){ var h = {}; try{ h = settings || {}; }catch(e){} var i = today(), n = (h.hours && h.hours.to) || '18:00', s = h.satTo || '14:00', e = window.earlyAt ? window.earlyAt(i) : ''; return { d:i, t:e || (new Date().getDay() === 6 ? s : n), n:n, s:s, c:/^\d\d:\d\d$/.test(h.mealAbsCut || '') ? h.mealAbsCut : '09:00' }; }
     window.hikClose = function(){ return clNorm().n; };   /* التسكير العادي: نهار الخروج بكري فمّا أولياء يجيو بعد */
-    setInterval(function(){ try{ if(!admin() || !HB || !HB.page || !B0.cf || document.hidden) return; var c = clNorm(), o = CFG.close || {}; if(['d','t','n','s'].every(function(k){ return c[k] === o[k]; })) return; CFG.close = c; (window.paAuto || function(f){ return f(); })(function(){ return db.ref(H + 'cfg/close').set(c); }).catch(function(){}); }catch(e){} }, 20000);
+    setInterval(function(){ try{ if(!admin() || !HB || !HB.page || !B0.cf || document.hidden) return; var c = clNorm(), o = CFG.close || {}; if(['d','t','n','s','c'].every(function(k){ return c[k] === o[k]; })) return; CFG.close = c; (window.paAuto || function(f){ return f(); })(function(){ return db.ref(H + 'cfg/close').set(c); }).catch(function(){}); }catch(e){} }, 20000);
     /* الكمبيوتر طفى وفمّا أطفال الجهاز ما يحلّلهمش: إعلام مرّة في العشيّة */
     window.hikStuck = function(){ return Object.keys(LINK).filter(function(k){ var l = LINK[k]; return l && l.t === 'k' && USERS[k] && USERS[k].ao === true && !(AB[l.id] || {}).blocked && !(window.pkLost && window.pkLost(l.id)); }).length; };
     setInterval(function(){ try{
@@ -105661,6 +105675,7 @@ function printAugustList() {
         if(ST.att === null) return empty('نجيبو في الحضور…'); var L = act().map(function(s){ return { s:s, a:att(s.id) }; }), H = L.filter(function(x){ return here(x.a); }), O = H.filter(function(x){ return gone(x.s, x.a) && gone(x.s, x.a) !== 'ask'; }), Q = H.filter(function(x){ return gone(x.s, x.a) === 'ask'; }), D = window.hikDay ? window.hikDay() : {}, lt = H.filter(function(x){ return (D[x.s.id] || {}).late || x.a.st === 'late'; }).length, shut = window.hikClose ? mins(HM()) >= mins(window.hikClose()) + 30 : false, or = function(t){ return '<span style="display:block;color:#a85605;font-weight:700">' + t + '</span>'; }, pk = function(s){ return '<button type="button" class="s l" onclick="event.stopPropagation();slmPick(' + q(s.id) + ')">سجّل</button>'; };
         var h = '<div class="q"><div><b>' + H.length + '</b>دخلو</div><div><b style="color:#0f7d5c">' + (H.length - O.length) + '</b>' + (shut ? 'بلا خروج' : 'في الروضة') + '</div><div><b>' + O.length + '</b>خرجو</div><div><b style="color:#a85605">' + lt + '</b>متأخّرين</div></div>';
         if(Q.length) h += '<div class="c">' + Q.map(function(x){ return row('user-round-x', 'x', esc(x.s.name), esc(x.a.slm.n) + ' موش في القائمة', '<button type="button" class="s rr" onclick="slmAskWin(' + q(x.s.id) + ')">قرّر</button>'); }).join('') + '</div>';
+        if(window.a9Body) h += window.a9Body();
         if(!H.length) return h + empty('ما دخل حدّ مازال.');
         var V = H.filter(function(x){ return gone(x.s, x.a) !== 'ask'; }).sort(function(x, y){ return (gone(x.s, x.a) ? 1 : 0) - (gone(y.s, y.a) ? 1 : 0) || String(x.a.hikIn || x.a.at || '').localeCompare(String(y.a.hikIn || y.a.at || '')); });
         return h + '<div class="c">' + V.map(function(x){ var a = x.a, s = x.s, z = gone(s, a), l = (D[s.id] || {}).late; return row(z ? 'door-open' : 'baby', z ? 'n' : '', esc(s.name), 'دخل' + g(s, '', 'ت') + ' ' + esc(a.hikIn || a.at || '') + (a.hikIn ? '' : '، ' + esc(first(a.by))) + (z ? '. خرج' + g(s, '', 'ت') + ' ' + esc(sl(s, a) && sl(s, a).st === 'done' ? sl(s, a).hm + ' مع ' + sl(s, a).n : a.hikOut || (a.early === true ? '' : a.early) || '') : '') + (l ? or('متأخّر' + g(s, '', 'ة') + ' ' + dur(l)) : '') + (z && z !== 'done' ? or('ما تسجّلش مع شكون خرج' + g(s, '', 'ت')) : !z && shut ? or('ما تسجّلش خروج' + g(s, 'و', 'ها')) : ''), (z && z !== 'done') || (!z && shut) ? pk(s) : '', 'bbLog(' + q(s.id) + ')'); }).join('') + '</div><div class="sub">«متأخّر» محسوب من ' + esc((window.hikCfg && window.hikCfg().late) || '08:45') + '. تتبدّل من «الأجهزة».</div>';
@@ -105686,6 +105701,7 @@ function printAugustList() {
         if(bl.length) o += '<div class="w o">' + (bl.length === 1 ? 'porte-clé موقوف مازال يحلّ' : bl.length + ' porte-clés موقوفين مازالو يحلّو') + ' الباب. ' + (fr ? 'يتوقّفو في دقيقة.' : 'يتوقّفو كي يشعل كمبيوتر الكاسة.') + '</div>';
         if(sk) o += '<div class="w o"><b style="font-weight:700">شعّل كمبيوتر الكاسة قبل الدخول.</b> فمّا ' + (sk === 1 ? 'طفل' : sk + ' أطفال') + ' الجهاز ما يحلّلهمش الباب حتّى يشعل.</div>';
         o += '<div class="c">' + row('door-open', CF0.exitOpen ? 'g' : '', 'الباب في الخروج', CF0.exitOpen ? 'يتحلّ بالـporte-clé، ويتسجّل' : 'يتسجّل الخروج برك، والفريق يحلّ', '<button type="button" class="s l" onclick="bebExit()">بدّل</button>') + '</div>';
+        o += '<div class="c">' + row('user-round-x', S().att9Off ? '' : 'g', 'الغياب وحدو على ' + esc(S().mealAbsCut || '09:00'), S().att9Off ? 'موقّف. الأنيسات يسجّلو الغياب باليد' : 'اللي ما عداش بالـporte-clé يتحسب غايب، ووجباتو تتنحّى', '<button type="button" class="s l" onclick="bebA9()">' + (S().att9Off ? 'شعّلو' : 'وقّفو') + '</button>') + '</div>';
         var CF = window.hikCfg ? window.hikCfg() : {}, UK = window.hikUnk ? window.hikUnk() : {}, uk = Object.keys(UK).filter(function(c){ return UK[c] && Date.now() - (+UK[c].ts || 0) < 7 * 864e5; });
         if(uk.length) o += '<h4>بطاقات موش معروفة</h4><div class="c">' + uk.map(function(c){ return row('key-round', 'o', esc(c), esc(UK[c].i.slice(8) + '/' + UK[c].i.slice(5, 7)) + ' ' + esc(UK[c].hm) + '. سجّلها في الجهاز على صاحبها', '<button type="button" class="s l" onclick="hkUnkX(' + q(c) + ')">نحّيها</button>'); }).join('') + '</div>';
         o += '<div class="c" style="padding:11px 15px"><div style="display:flex;gap:9px;align-items:center"><b style="flex:1;font-weight:700">متأخّر بعد</b><input id="hkLate" type="time" value="' + esc(CF.late || '08:45') + '" style="width:128px;margin:0"><button type="button" class="s" onclick="hkSaveLate()">احفظ</button></div></div>';
@@ -105724,6 +105740,7 @@ function printAugustList() {
     /* السبب يقعد قدّامو، موش 4 ثواني */
     function bebNo(t){ sheet('<h3 class="r">الباب ما تحلّش</h3><div class="sub">' + esc(t) + '</div><div class="w n">حلّ الباب بيدّك توّا.</div><div class="one">' + B('عاود جرّب', 'bebDoor()', '', 'door-open') + B('سكّر', 'bbX()', 'l') + '</div>'); }
     window.bebExit = function(){ var x = !!((window.hikCfg && window.hikCfg()) || {}).exitOpen; sheet('<h3>' + (x ? 'الخروج: ما يتحلّش بالـporte-clé؟' : 'الخروج: يتحلّ بالـporte-clé؟') + '</h3><div class="sub">' + (x ? 'الباب يتحلّ في الدخول برك. في الخروج يتسجّل الوقت، والفريق يحلّ الباب.' : 'أيّ واحد عندو porte-clé متاع طفل ينجّم يحلّ الباب في الخروج.') + '</div><div class="one">' + B('نعم، بدّل', 'bebExitGo(' + (x ? 0 : 1) + ')', '', 'check') + B('رجوع', 'bbX()', 'l') + '</div>'); };
+    window.bebA9 = function(){ var x = !!S().att9Off; db.ref(P + 'settings/att9Off').set(x ? null : true).then(function(){ toast(x ? 'رجع يخدم' : 'توقّف'); draw(); }).catch(err); };
     window.bebExitGo = function(v){ window.bbX(); db.ref(P + 'tah/_hik/cfg/exitOpen').set(v ? true : null).then(function(){ toast('تبدّل. يوصل للجهاز في دقيقة كان الكمبيوتر شاعل'); draw(); }).catch(err); };
     window.bebAO = function(){ window.bebCmd('ao', 90000); };
     window.bebCmd = function(op, ms){
@@ -107546,12 +107563,120 @@ function printAugustList() {
     setInterval(function(){ if(window._isAdmin) go(); }, 500);
 })();
 </script>
+<!-- ══ 🔑 الحضور وحدو (31/12): اللي ما عداش بالـporte-clé قبل 09:00 = غايب، ووجباتو تتنحّى عند الإدارة والأنيسة والطبخ. كي يوصل ولّا الأنيسة تقول «هو هنا» يرجعو ══ -->
+<script>
+(function(){
+    if(window._att9V1) return; window._att9V1 = 1;
+    /* ════════════════════════════════════════════════════════════════
+       وقتاش يخدم: نهار خدمة، والجسر أكّد بعد 09:00 اللي كلّ الضربات وصلت (adminNotifs/hikOk_{نهار})، و5 أطفال على الأقلّ عداو.
+       ما يمسّوش: اللي حضورو مسجّل، اللي غيابو معلن (حتّى نصّ نهار)، اللي ما عندوش porte-clé يخدم، واللي السوّاق وصّلو. هاذم تقرّر فيهم الأنيسة.
+       كان اللي ما عداوش أكثر من اللي دخلو: ما يتسجّل شي، الإدارة تأكّد.
+       attendance/{نهار}/{طفل} = { st:'absent', auto:1, by:'🔑 الباب', at, ts }   (np:1 = الأنيسة قالت غايب بعد 09:00 وما عداش)
+       tah/_att9/{نهار} = { at, done, n } ولّا { hold, n }   (أعداد برك، بلا أسامي)      settings/att9Off = موقّف
+       ════════════════════════════════════════════════════════════════ */
+    var P = 'GestionPetitAnge/', BY = '🔑 الباب', C = window._bb; if(!C) return;
+    var X = { d:'' }, R = {}, SEEN = {};
+    function S(){ return C.S(); }
+    function cut(){ return /^\d\d:\d\d$/.test(S().mealAbsCut || '') ? S().mealAbsCut : '09:00'; }
+    function mn(t){ var m = /^(\d\d?):(\d\d)/.exec(t || ''); return m ? +m[1] * 60 + +m[2] : 0; }
+    function now(){ return window.paLink ? Math.round(window.paLink.now()) : Date.now(); }
+    function ls(k, v){ try{ if(v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); }catch(e){} return null; }
+    function staff(){ return /^(admin|an|sup)$/.test(C.role()); }
+    function on(k, p){ var r = db.ref(P + p), f = function(s){ X[k] = s.val() || 0; X[k + 'L'] = 1; re(); }; R[k] = function(){ r.off('value', f); }; r.on('value', f, function(){}); }
+    function bind(){ var d = C.today(), u = C.uid(); if(!u || !staff()) return; if(X.d === d + u) return; Object.keys(R).forEach(function(k){ R[k](); }); R = {}; X = { d:d + u }; on('att', 'attendance/' + d); on('tl', 'transportLog/' + d); on('pk', 'tah/_pk'); on('hk', 'adminNotifs/hikOk_' + d); on('st', 'tah/_att9/' + d); }
+    function off(d){ try{ var c = window.calDay ? window.calDay(d) : null; if(c && c.closed) return true; }catch(e){} return !window.attUnrec || window.attUnrec.off(d); }
+    window.att9On = function(){ return !S().att9Off; };
+    window.att9Done = function(){ return !!(X.st && X.st.done); };
+    function key(c){ var p = (X.pk || {})[c]; return !!p && p.st === 'ok' && !(p.req && /lost|broken/.test(p.req.t) && p.req.at > (p.at || 0)); }
+    function bus(c){ var t = (X.tl || {})[c] || {}; return !!(t.arrived || t.atNursery); }
+    /* أطفالي (الأنيسة: القسم اللي معاها اليوم) */
+    function mine(L){ if(C.role() !== 'an') return L; var K = null; try{ K = window.an3Kids ? window.an3Kids() : null; }catch(e){} var c = (window._anissaInfo || {}).classes || []; return L.filter(function(s){ return K && K.length ? K.some(function(z){ return String(z.id) === String(s.id); }) : c.indexOf((s.life || {}).cls) !== -1; }); }
+    /* null = المعطيات مازالت ما وصلتش */
+    function open(){ if(!X.attL || !X.pkL || !X.tlL) return null; return window.attUnrec(C.today()); }
+    function autoL(){ var A = X.att || {}; return C.STU().filter(function(s){ var a = s && A[s.id]; return a && !s.archived && a.st === 'absent' && a.auto; }); }
+    function inN(){ var A = X.att || {}; return Object.keys(A).filter(function(c){ return A[c] && /^(present|late)$/.test(A[c].st); }).length; }
+    function lab(L, m){ return L.slice(0, m || 6).map(function(s){ return s.name; }).join('، ') + (L.length > (m || 6) ? ' و' + (L.length - (m || 6)) + ' أخرين' : ''); }
+
+    /* ══ ① التسجيل: أيّ تطبيقة محلولة عند الفريق، واحد برك يكتب ══ */
+    var MKS = [['breakfast', 'الفطور'], ['morning', 'لمجة الصباح'], ['evening', 'لمجة العشية']];
+    function eats(ids, less){ var c = window.mealCount ? window.mealCount(C.today()) : null, o = []; if(!c || c.off) return ''; MKS.forEach(function(m){ var L = (c.k[m[0]] || {}).eat || [], n = L.filter(function(x){ return ids[String(x._sid != null ? x._sid : x.s && x.s.id)]; }).length; if(n) o.push(m[1] + ' ' + (less ? (L.length - n) + ' (ناقص ' + n + ')' : '+' + n)); }); return o.join('، '); }
+    function once(p, v){ return db.ref(P + p).transaction(function(c){ return c ? undefined : v; }).catch(function(){}); }
+    var BZ = 0;
+    function run(force){
+        var d = C.today(), L = open(); if(BZ || !L || (!force && !X.hk)) return; BZ = 1; var by = C.who(), t0 = now(), W = db.ref(P + 'tah/_att9/' + d);
+        var G = L.filter(function(s){ return key(s.id) && !bus(s.id); }), ask = L.length - G.length, mass = !force && G.length > 5 && G.length > inN();
+        return W.transaction(function(v){ if(v && (v.done || (!force && v.hold) || (v.at && !v.hold && t0 - v.at < 60000))) return undefined; return mass ? { hold:1, n:G.length, at:t0 } : { at:t0 }; }).then(function(r){
+            if(!r || !r.committed) return;
+            if(mass) return once('adminNotifs/att9h_' + d, { type:'hik', title:'🔑 ' + G.length + ' أطفال ما عداوش بالـporte-clé', body:'برشا، على هاذاكا ما تسجّل حدّ غايب وحدو. حلّ «الباب» وأكّد. الوجبات تقعد محسوبة حتّى تأكّد.', ts:t0, seen:false });
+            var ids = {}, done = []; G.forEach(function(s){ ids[String(s.id)] = 1; });
+            return db.ref(P + 'attendance/' + d).once('value').then(function(s){ var A = s.val() || {}; G = G.filter(function(z){ return !(A[z.id] && A[z.id].st); }); ids = {}; G.forEach(function(z){ ids[String(z.id)] = 1; }); var tx = eats(ids, 1);
+                return Promise.all(G.map(function(z){ return db.ref(P + 'attendance/' + d + '/' + z.id).transaction(function(v){ return v && v.st ? undefined : Object.assign({}, v || {}, { st:'absent', at:C.HM(), by:BY, uid:'', ts:now(), auto:1 }); }).then(function(r2){ if(r2 && r2.committed) done.push(z); }); })).then(function(){
+                    return W.set({ at:t0, done:now(), n:done.length, ask:ask }); }).then(function(){
+                    if(done.length && tx) once('tah/_cookN/' + d + '/att9', { t:'على ' + cut() + ': ' + (done.length === 1 ? 'طفل ما جاش' : done.length + ' ما جاوش') + '. يتطبخ: ' + tx, ts:now(), by:'الحضور' });
+                    if(done.length || ask) once('adminNotifs/att9_' + d, { type:'hik', title:'🔑 ' + (done.length ? done.length + ' تحسبو غايبين' : 'الحضور على ' + cut()), body:(done.length ? lab(done, 12) + '. وجباتهم اليوم تنحّات.' : '') + (ask ? ' ' + ask + ' بلا porte-clé يستنّاو الأنيسة.' : ''), ts:now(), seen:false });
+                }); });
+        }).catch(function(e){ if(force) C.err(e); }).then(function(){ BZ = 0; re(); });
+    }
+
+    /* ══ ② «هو هنا» / «غايب» من الأنيسة، المسؤولة، ولّا الإدارة ══ */
+    window.a9Set = function(c, st){
+        c = String(c); var d = C.today(), s = C.kid(c); if(!s) return; var np = st === 'absent' && C.HM() >= cut() && C.HM() < '11:00', adm = C.role() === 'admin', un = {}; un[c] = 1; var tx = np ? eats(un, 1) : '';
+        db.ref(P + 'attendance/' + d + '/' + c).transaction(function(v){
+            if(v && v.st && !(v.auto && v.st === 'absent')) return undefined; var r = { st:st, at:C.HM(), by:adm ? 'الإدارة' : C.who(), uid:adm ? '' : C.uid(), ts:now() }; if(np) r.np = 1;
+            if(v && v.auto && st !== 'absent') r.fixed = { from:'absent', fromAt:v.at || '', fromBy:BY, who:C.role(), name:C.who(), ts:now() }; if(v && v.early) r.early = v.early; return window.attKeep ? window.attKeep(v, r) : r;
+        }).then(function(r){ if(!r || !r.committed) return C.toast('تسجّل من قبل'); if(window.attLg) window.attLg(d, c, 'st', st); C.toast(C.first(s.name) + (st === 'absent' ? ': غايب' : ': حاضر، ووجباتو مسجّلة')); if(tx) once('tah/_cookN/' + d + '/np_' + c, { t:'➖ ' + s.name + ' غايب. يتطبخ: ' + tx, ts:now(), by:C.who() }); }).catch(C.err);
+    };
+    /* تحسب غايب ومن بعد جا (porte-clé ولّا الأنيسة): الطبخ يعرف */
+    function back(){ var A = X.att || {}, d = C.today(); Object.keys(A).forEach(function(c){ var a = A[c]; if(!a || !a.fixed || a.fixed.fromBy !== BY || a.fixed.from !== 'absent' || !/^(present|late)$/.test(a.st) || SEEN[c]) return; if(now() - (+a.fixed.ts || +a.ts || 0) > 3600000){ SEEN[c] = 1; return; }
+        var s = C.kid(c), u = {}; if(!s) return; SEEN[c] = 1; u[c] = 1; setTimeout(function(){ var t = eats(u); if(t) (window.paAuto || function(f){ return f(); })(function(){ return once('tah/_cookN/' + d + '/back_' + c, { t:'➕ ' + s.name + ' وصل ' + (a.hikRet || a.hikIn || a.at) + ': ' + t, ts:now(), by:'الحضور' }); }); }, 2500); }); }
+
+    /* ══ ③ السطر، الصفحة، والنافذة ══ */
+    function state(){ var L = open(), h = C.HM(), c = cut(), a = mn(h) >= mn(c); if(!L || !window.att9On() || off(C.today()) || mn(h) < mn(c) - 15 || mn(h) >= 780 || C.role() === 'an' && window._anissaInfo && window.attUnrec.rest()) return null; L = mine(L); return { after:a, wait:L, auto:mine(autoL()), hold:!!(X.st && X.st.hold && !X.st.done) }; }
+    window.a9Row = function(){
+        var z = state(); if(!z || (!z.wait.length && !z.auto.length)) return null; if(!z.after && !inN()) return null;
+        return z.wait.length ? { t:z.wait.length === 1 ? 'طفل ما تسجّلش' : z.wait.length + ' ما تسجّلوش', s:lab(z.wait, 2), n:z.wait.length } : { t:z.auto.length === 1 ? 'واحد تحسب غايب' : z.auto.length + ' تحسبو غايبين', s:lab(z.auto, 2), n:0 };
+    };
+    function two(s, b){ var q = C.q(s.id); return '<span style="display:flex;gap:7px;flex:none"><button type="button" class="s gg" onclick="a9Set(' + q + ',\'present\')">هنا</button>' + (b ? '<button type="button" class="s l" onclick="a9Set(' + q + ',\'absent\')">غايب</button>' : '') + '</span>'; }
+    function why(s){ return bus(s.id) ? 'السوّاق وصّلو، وما تسجّلش' : key(s.id) ? 'ما عداش بالـporte-clé' : 'ما عندوش porte-clé يخدم'; }
+    function body(){
+        var z = state(), c = cut(), h = ''; if(!z) return C.empty('ما فمّا شي يستنّى.');
+        if(z.hold && C.role() === 'admin') h += '<div class="w o">' + X.st.n + ' ما عداوش، أكثر من اللي دخلو. ما تسجّل حدّ وحدو. كان بالحقّ غايبين، أكّد.</div><div class="one">' + C.B('أكّد: اللي ما عداوش غايبين', 'a9Force()', '', 'check') + '</div>';
+        if(z.wait.length) h += '<div class="w n">' + (z.after ? 'هاذم يستنّاو قرارك. وجباتهم محسوبة حتّى تقول غايب.' : 'على ' + c + ' اللي عندو porte-clé وما عداش يتحسب غايب، ووجباتو تتنحّى. كان في القسم، اضغط «هنا».') + '</div><div class="c">' + z.wait.map(function(s){ return C.row('baby', 'o', C.esc(s.name), why(s), two(s, C.HM() >= '08:30')); }).join('') + '</div>';
+        if(z.auto.length) h += '<h4>تحسبو غايبين</h4><div class="c">' + z.auto.map(function(s){ return C.row('baby', 'x', C.esc(s.name), 'ما عداش قبل ' + c + '. وجباتو تنحّات', two(s)); }).join('') + '</div><div class="sub">كي يوصل ويعدّي الـporte-clé يولّي حاضر وحدو، ووجباتو ترجع. ما عندوش؟ اضغط «هنا».</div>';
+        return h || C.empty('الحضور كامل.');
+    }
+    window.a9Open = function(){ C.page(function(){ return { t:'شكون ما وصلش', s:'اليوم، ' + C.HM().slice(0, 5), h:body() }; }); };
+    window.a9Body = function(){ var z = state(); return z && (z.wait.length || z.auto.length) ? body() : ''; };
+    window.a9Force = function(){ var L = open() || [], n = L.filter(function(s){ return key(s.id) && !bus(s.id); }).length; if(!n || !confirm(n + ' أطفال يتحسبو غايبين اليوم، ووجباتهم تتنحّى. تأكّد؟')) return; run(1); };
+    /* نافذة وحدة قبل الوقت بعشر دقايق، ووحدة كي يتسجّلو. كان الأنيسة وسط حاجة أخرى، تستنّى */
+    function pop(){
+        var r = C.role(), d = C.today(), z; if(!/^(an|sup)$/.test(r) || E('bbS') || E('bbP') || E('srRemPop') || E('pjRem') || E('erPop') || document.hidden || (window._anView && window._anView !== 'list')) return; z = state(); if(!z) return;
+        var k = !z.after && mn(C.HM()) >= mn(cut()) - 10 && z.wait.length && inN() ? 'a' : z.after && X.st && X.st.done && z.auto.length && mn(C.HM()) < 690 ? 'b' : ''; if(!k || r === 'sup' && k === 'a' || ls('a9_' + k + d + C.uid()) || Date.now() - (SEEN['p' + k] || 0) < 60000) return; SEEN['p' + k] = Date.now();   /* نافذة أخرى غطّاتها: ترجع بعد دقيقة، حتّى تجاوب */
+        var L = k === 'a' ? z.wait : z.auto; C.sheet('<h3>' + (k === 'a' ? 'ما عداوش بالـporte-clé' : 'تحسبو غايبين') + '</h3><div class="sub">' + C.esc(lab(L)) + '.<br>' + (k === 'a' ? 'على ' + cut() + ' يتحسبو غايبين ووجباتهم تتنحّى. فمّا شكون معاك في القسم؟' : 'وجباتهم اليوم تنحّات. فمّا شكون منهم معاك في القسم؟') + '</div><div class="two">' + C.B('إيه، نسجّلو', 'a9Ok(\'' + k + '\');a9Open()', '', 'check') + C.B('لا، موش هنا', 'a9Ok(\'' + k + '\')', 'l') + '</div>');
+    }
+    window.a9Ok = function(k){ ls('a9_' + k + C.today() + C.uid(), '1'); window.bbX(); };
+    function E(i){ return document.getElementById(i); }
+    /* الإدارة: كارت في الرئيسية كان فمّا قرار */
+    function card(){
+        if(C.role() !== 'admin') return; var hb = E('homeAlerts'), e = E('hxA9'), z = state(), t = z && z.after ? (z.hold ? '🔑 ' + X.st.n + ' ما عداوش بالـporte-clé: أكّد غيابهم' : z.wait.length && X.st && X.st.done ? '🔑 ' + (z.wait.length === 1 ? 'طفل ما تسجّلش' : z.wait.length + ' أطفال ما تسجّلوش') + ': ' + lab(z.wait, 4) : '') : '';
+        if(!t || !hb){ if(e) e.remove(); return; } if(!e){ e = document.createElement('div'); e.id = 'hxA9'; e.setAttribute('onclick', 'a9Open()'); e.style.cssText = 'max-width:650px;margin:12px auto;background:#fff3e0;border:2px solid #ffcc80;border-radius:16px;padding:12px 15px;cursor:pointer;font-family:Cairo,sans-serif;direction:rtl;font-weight:900;color:#e65100;font-size:13.5px;'; } if(e.parentNode !== hb) hb.appendChild(e); if(e.textContent !== t) e.textContent = t;
+    }
+    var rT = 0, rS = ''; function re(){ clearTimeout(rT); rT = setTimeout(function(){ try{ C.draw(); card(); back(); var x = JSON.stringify(window.a9Row()); if(x !== rS){ rS = x; if(window.ahDress) window.ahDress(); if(window.an3Tick) window.an3Tick(); } }catch(e){} }, 200); }
+    function tick(){
+        if(!staff()) return; bind(); if(!X.attL || !X.stL || !window.attUnrec) return; re(); pop(); var h = C.HM(), d = C.today(); if(!window.att9On() || off(d) || mn(h) < mn(cut()) || h >= '12:00' || (X.st && (X.st.done || X.st.hold)) || !window.paLink || !window.paLink.ok(15000)) return;
+        if(X.hk && +X.hk.n >= 5) return (window.paAuto || function(f){ return f(); })(function(){ return run(); });
+        /* الجسر ما أكّدش: ما نخمّنوش، الإدارة تعرف مرّة */
+        if(mn(h) >= mn(cut()) + 10 && X.hkL && inN() + (open() || []).length > 5 && !SEEN.nb){ SEEN.nb = 1; (window.paAuto || function(f){ return f(); })(function(){ return once('adminNotifs/att9x_' + d, { type:'hik', title:'🔑 الحضور وحدو ما خدمش اليوم', body:'الجسر ما أكّدش الضربات على ' + cut() + '. الأنيسات يسجّلو الحضور باليد، وحتّى وجبة ما تنحّات وحدها.', ts:now(), seen:false }); }); }
+    }
+    setInterval(function(){ try{ tick(); }catch(e){} }, 10000); setTimeout(function(){ try{ tick(); }catch(e){} }, 5000);
+})();
+</script>
 <!-- ══ 🎨 شكل الوليّ والفريق (26/12): occ/ahl.js، بلون كلّ قسم. يتحمّل عند الوليّ والأنيسات والمسؤولة برك ══ -->
 <script>
 (function(){
     if(window._ahLoad) return; window._ahLoad = 1;
     var on = 0; function ls(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
-    function go(){ if(on || window._ahV1) return; on = 1; var s = document.createElement('script'); s.src = '/occ/ahl.js?v=959c92b7'; s.async = true; s.onerror = function(){ s.remove(); setTimeout(function(){ on = 0; }, 15000); }; document.head.appendChild(s); }
+    function go(){ if(on || window._ahV1) return; on = 1; var s = document.createElement('script'); s.src = '/occ/ahl.js?v=aeb7e60e'; s.async = true; s.onerror = function(){ s.remove(); setTimeout(function(){ on = 0; }, 15000); }; document.head.appendChild(s); }
     if(ls('paAdm') !== '1' && !/[?&]tv\b/.test(location.search)) setTimeout(go, ls('paAhl') === '1' ? 0 : 1500);   /* يوصل قبل الدخول: ما يبانش الشكل القديم */
     setInterval(function(){ if(!window._isAdmin && (window.isParentMode || document.getElementById('anissaApp'))) go(); }, 300);
 })();
