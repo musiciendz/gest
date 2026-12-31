@@ -109,7 +109,8 @@ html:not(.navOld) #adminNav2>button[onclick^="navTop("]{display:none!important}
         if(!LQ.length || lzIv) return; lazyT0 = lazyT0 || now();
         var iv = lzIv = setInterval(function(){
             var late = now() - lazyT0 > 120000;
-            LQ = LQ.filter(function(x){ if(late || lazyDone[x.node] || document.getElementById(LAZY[x.node])){ lazyDone[x.node] = 1; try{ if(x.run) x.run(); else { mRel(x.ref); x.on.apply(x.ref, x.args); } }catch(e){} return false; } return true; });
+            /* 31/12: القائمة الكاملة (الكلّ مع بعضو) تستنّى صفحتها ديما. الأجزاء الصغيرة (vid_، evt_، cs_) تمشي بعد دقيقتين كيما قبل */
+            LQ = LQ.filter(function(x){ var open = lazyDone[x.node] || document.getElementById(LAZY[x.node]); if(open) lazyDone[x.node] = 1; if(open || (late && (x.run || typeof x.ref.set !== 'function'))){ try{ if(x.run) x.run(); else { mRel(x.ref); x.on.apply(x.ref, x.args); } }catch(e){} return false; } return true; });
             if(!LQ.length){ clearInterval(iv); lzIv = null; }
         }, 400);
     }
@@ -18476,6 +18477,9 @@ function adminLogout(){
         }catch(e){}
     }
     function show(info){
+        /* 31/12: كي الشاشة تتفتح مرّتين وقت الدخول، القديم يتقصّ بعد ما الجديد يتربط. كان يتقصّ قبل وقائمة الأطفال تتنزّل مرّتين */
+        var old=ST.refs; ST.refs=[];
+        if(old.length) setTimeout(function(){ old.forEach(function(o){ try{ o.r.off('value',o.h); }catch(e){} }); },1500);
         hide();
         ST.info=info; window._anissaInfo=info;
         ST.view='list'; ST.child=null; ST.loaded=false; ST.attDate=isoD();
@@ -22634,13 +22638,19 @@ function adminLogout(){
 
     /* ── ③ بيانات اللوحات ── */
     window._boards={};
-    try{
-        db.ref('GestionPetitAnge/tvBoards').on('value',function(sn){
-            window._boards=sn.val()||{};
-            if(document.getElementById('boardModal')) renderBoardModal();
-            try{ boardTick(); }catch(e){}
-        },function(){});
-    }catch(e){}
+    /* 📉 31/12: التلفاز والإدارة برك. كان أيّ وليّ ولّا أنيسة يحلّ التطبيقة ينزّل تصاور التلفاز الكلّ بلا ما يستعملهم */
+    var bdOn=false;
+    function bdBind(){
+        if(bdOn||!(document.getElementById('tvApp')||window._isAdmin)) return;
+        try{ if(!firebase.auth().currentUser) return; bdOn=true;
+            db.ref('GestionPetitAnge/tvBoards').on('value',function(sn){
+                window._boards=sn.val()||{};
+                if(document.getElementById('boardModal')) renderBoardModal();
+                try{ boardTick(); }catch(e){}
+            },function(){ bdOn=false; });
+        }catch(e){ bdOn=false; }
+    }
+    setInterval(bdBind,1000);
 
     function activeBoards(){
         var b=window._boards||{}, t=isoD(), out=[];
@@ -22795,8 +22805,8 @@ function adminLogout(){
     /* العقد اللي كل الأدوار يحتاجوها */
     var LIVE = [
         'settings','students','mealMenu','mealOrders','absences','medications',
-        'photos','gallery','tvBoards','monthlyNeeds','dailyReports','appointments',
-        'attendance/'+isoD(), 'medDoses/'+isoD(), 'mealPrep/'+isoD(),
+        'photos','monthlyNeeds','appointments',      /* 31/12: تصاور التلفاز و المعرض تنحّاو (التلفاز و الإدارة عندهم ربطهم)، و التقارير اليوم برك */
+        'dailyReports/'+isoD(), 'attendance/'+isoD(), 'medDoses/'+isoD(), 'mealPrep/'+isoD(),
         'workShifts','punch/'+isoD(),'photoOfDay','toolRequests','transportLog/'+isoD()
     ];
     var _bound={};
@@ -22868,7 +22878,7 @@ function adminLogout(){
         var t=isoD();
         if(t!==_day){
             _day=t;
-            ['attendance','medDoses','mealPrep','punch','transportLog'].forEach(function(n){
+            ['attendance','medDoses','mealPrep','punch','transportLog','dailyReports'].forEach(function(n){
                 var old=n+'/'+_day;
                 try{ if(_bound[old]){ _bound[old].off(); delete _bound[old]; } }catch(e){}
                 bind(n+'/'+t);
@@ -37393,9 +37403,9 @@ function sendCampaignMsg(phone, name, type) {
     }
     function soft(){ try{ if(typeof window.liveRefresh === 'function') window.liveRefresh(); }catch(e){} }
 
-    var LIVE = ['settings','students','mealOrders','absences','medications','monthlyNeeds','dailyReports',
+    var LIVE = ['settings','students','mealOrders','absences','medications','monthlyNeeds',
                 'appointments','workShifts','toolRequests'];
-    var DAILY = ['attendance','medDoses','mealPrep','punch','transportLog'];
+    var DAILY = ['attendance','medDoses','mealPrep','punch','transportLog','dailyReports'];   /* 31/12: التقارير اليوم برك. كانت تتنزّل السنة الكلّ، وما يستعملها حدّ (كلّ شاشة تجيب نهارها وحدها) */
 
     function bindFor(u){
         offAll();
@@ -37447,6 +37457,7 @@ function sendCampaignMsg(phone, name, type) {
     var stuDay = '';
     function tvStudentsOnce(){
         if(!isTvAcc || stuDay === today()) return;
+        if(!stuDay){ try{ if(students && students.length){ stuDay = today(); call('tvFillBody'); return; } }catch(e){} }   /* توّا تنزّلو وقت الحلّان */
         db.ref(P + 'students').once('value').then(function(sn){
             var d = sn.val() || {}, arr = [];
             Object.keys(d).forEach(function(k){ var s = d[k]; if(s){ s.firebaseKey = k; arr.push(s); } });
@@ -40167,7 +40178,7 @@ function sendCampaignMsg(phone, name, type) {
         var t = iso(today0());
         if(lastClean === t) return;
         lastClean = t;
-        db.ref(P + 'tvBoards').once('value').then(function(s){
+        db.ref(P + 'tvBoards').orderByKey().startAt('club_').endAt('club_\uf8ff').once('value').then(function(s){
             var v = s.val() || {}, upd = {};
             Object.keys(v).forEach(function(k){
                 if(k.indexOf('club_') !== 0) return;
@@ -40506,8 +40517,8 @@ function sendCampaignMsg(phone, name, type) {
         var want = {}, sig = 'live';      /* الأفيشات تترسم وحدها في التلفاز (csFeed)؛ النسخ القدم cb_/club_ تتفسخ من لوحات التلفاز */
         if(sig === lastSig) return;
         lastSig = sig;
-        db.ref(P + 'tvBoards').once('value').then(function(s){
-            var cur = s.val() || {}, upd = {}, t = iso(today0());
+        Promise.all([db.ref(P + 'tvBoards').orderByKey().startAt('cb_').endAt('cs_\uf8ff').once('value'), db.ref(P + 'tvBoards').orderByKey().equalTo('vz_post').once('value')]).then(function(z){
+            var cur = Object.assign({}, z[0].val(), z[1].val()), upd = {}, t = iso(today0());
             Object.keys(cur).forEach(function(k){
                 if(!/^(cb_|club_|cs_)|^vz_post$/.test(k)) return;
                 if(!want[k]) upd[P + 'tvBoards/' + k] = null;
@@ -58313,7 +58324,7 @@ function boot(){
                 var x = want[k], when = x.o.date === t ? 'اليوم' : 'غدوة';
                 u[P + 'tvBoards/' + k] = { d:pd, on:true, sec:12, ord:40, from:t, to:x.o.date, title:when + ': ' + x.c.name + (x.o.time ? ' — ' + x.o.time : '') + (x.o.kind === 'comp' ? ' (تعويض)' : ' (وقت جديد)'), fit:'contain', anim:'fade' };
             });
-            return db.ref(P + 'tvBoards').once('value').then(function(sn){
+            return db.ref(P + 'tvBoards').orderByKey().startAt('cb_').endAt('cs_\uf8ff').once('value').then(function(sn){
                 var cur = sn.val() || {};
                 Object.keys(cur).forEach(function(k){ if(k.indexOf('cs_') === 0 && !want[k]) u[P + 'tvBoards/' + k] = null; });
                 Object.keys(u).forEach(function(k){ var kk = k.replace(P + 'tvBoards/', ''); if(u[k] === null && !cur[kk]) delete u[k]; });
@@ -67241,7 +67252,7 @@ function boot(){
     function boardsEnd(){
         if(!admin() || !xb) return;
         if(!X.bSince){ X.bSince = Date.now(); db.ref(P + 'tah/_tvx/bSince').set(X.bSince).catch(function(){}); return; }
-        var b = window._boards || {}, u = {};
+        var b = Object.assign({}, window._vidB, window._boards), u = {};
         Object.keys(b).forEach(function(id){
             var r = b[id]; if(!r || /^(cb_|club_)/.test(id) || r.toSet || !(r.at > X.bSince)) return;
             u[P + 'tvBoards/' + id + '/toSet'] = true;
@@ -85828,7 +85839,9 @@ function printAugustList() {
         var cl = {}; STU().forEach(function(s){ if(s && !s.archived && !s.test && cls(s)) cl[cls(s)] = 1; });
         var rows = Object.keys(cl).sort().map(function(c){ return [c, C[safe(c)] || 0]; });
         var sig = wk + JSON.stringify(w.L) + JSON.stringify(w.N) + JSON.stringify(w.H || '') + JSON.stringify(rows) + 'v2';
-        if(sig === tvSig || tvBusy) return; tvT = Date.now(); tvBusy = true;
+        if(sig === tvSig || tvBusy) return; tvT = Date.now();
+        if(!tvPoster.ck){ tvPoster.ck = 1; tvBusy = true; db.ref(P + 'tvBoards/gm_week/sig').once('value').then(function(z){ if(z.val() === sig.slice(0, 700)) tvSig = sig; }).catch(function(){}).then(function(){ tvBusy = false; tvT = 0; }); return; }
+        tvBusy = true;
         (tvNoImg ? Promise.resolve(null) : svgImg('<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">' + SD + sStar(70, 70, 26, '#ffd23f') + sStar(1210, 70, 26, '#ff9ec7') + (w.L != null ? sKid(true, 770, 610, 3.2, -10, 'wand') + sKid(false, 1150, 610, 3.2, 10, 'wand') : '') + (w.N != null ? sStar(120, 470, 18, '#4fb3f6') + sStar(520, 470, 18, '#7ed957') : '') + '</svg>')).then(function(im){ tvBusy = false;
         var c = document.createElement('canvas'); c.width = 1280; c.height = 720; var x = c.getContext('2d');
         var g = x.createLinearGradient(0, 0, 1280, 720); g.addColorStop(0, '#fff8e1'); g.addColorStop(.6, '#fce4ec'); g.addColorStop(1, '#e1f5fe'); x.fillStyle = g; x.fillRect(0, 0, 1280, 720);
@@ -85840,7 +85853,7 @@ function printAugustList() {
         x.font = '700 26px Cairo, Arial'; x.fillStyle = '#888'; x.fillText('العبو في الدار من تويلة «ألعاب Petit Ange» ♥', 640, 670);
         if(im) try{ x.drawImage(im, 0, 0, 1280, 720); }catch(e){}
         var dURL; try{ dURL = c.toDataURL('image/jpeg', 0.82); }catch(e){ tvNoImg = true; tvSig = ''; tvT = 0; return; }
-        db.ref(P + 'tvBoards/gm_week').set({ d:dURL, on:true, sec:12, ord:60, from:wk, to:addD(wk, 6), title:'', fit:'contain', anim:'fade' }).then(function(){ tvSig = sig; }).catch(function(){});
+        db.ref(P + 'tvBoards/gm_week').set({ d:dURL, on:true, sec:12, ord:60, from:wk, to:addD(wk, 6), title:'', fit:'contain', anim:'fade', sig:sig.slice(0, 700) }).then(function(){ tvSig = sig; }).catch(function(){});
         });
     }
 
@@ -91546,7 +91559,7 @@ function printAugustList() {
     function bind(){
         var r = role(); if(!r || !uid() || bound === r) return; bound = r;
         if(r === 'admin' || r === 'tv'){
-            try{ db.ref(P + 'tvBoards').on('value', function(s){ var v = s.val() || {}, o = {}; Object.keys(v).forEach(function(k){ if(k.indexOf('vid_') === 0 && v[k]) o[k] = v[k]; }); VB = o; tick(); }, function(){}); }catch(e){}
+            try{ (r === 'tv' ? db.ref(P + 'tvBoards') : db.ref(P + 'tvBoards').orderByKey().startAt('vid_').endAt('vid_\uf8ff')).on('value', function(s){ var v = s.val() || {}, o = {}; Object.keys(v).forEach(function(k){ if(k.indexOf('vid_') === 0 && v[k]) o[k] = v[k]; }); VB = o; window._vidB = o; tick(); }, function(){}); }catch(e){}
         }
         if(r === 'admin' || r === 'anissa' || r === 'sup' || r === 'cook'){
             try{ db.ref(TV + 'req').on('value', function(s){ RQ = s.val() || {}; tick(); }, function(){}); }catch(e){}
@@ -94570,7 +94583,7 @@ function printAugustList() {
     var TVB = null, tvBound = false;
     function tvJob(){
         if(tvBusy) return;
-        if(!tvBound){ tvBound = true; db.ref(P + 'tvBoards').on('value', function(s){ var v = s.val() || {}, o = {}; Object.keys(v).forEach(function(k){ if(k.indexOf('evt_') === 0 || k.indexOf('vid_evt_') === 0) o[k] = v[k]; }); TVB = o; soon(); }, function(){ TVB = {}; }); }
+        if(!tvBound){ tvBound = true; var TP = [null, null]; [['evt_', 'evt_'], ['vid_', 'vid_evt_']].forEach(function(z, n){ db.ref(P + 'tvBoards').orderByKey().startAt(z[0]).endAt(z[0] + '\uf8ff').on('value', function(s){ var v = s.val() || {}, o = {}; Object.keys(v).forEach(function(k){ if(k.indexOf(z[1]) === 0) o[k] = v[k]; }); TP[n] = o; if(TP[0] && TP[1]){ TVB = Object.assign({}, TP[0], TP[1]); soon(); } }, function(){ TP[n] = {}; if(TP[0] && TP[1]) TVB = Object.assign({}, TP[0], TP[1]); }); }); }
         if(!TVB) return;
         var t = today(), u = {}, rm = 0;
         Object.keys(TVB).forEach(function(k){ var vk = k.indexOf('vid_evt_') === 0, id = k.slice(vk ? 8 : 4), e = EV[id]; if(!e || e.status !== 'published' || (e.x || {}).tvOff || normD(e.date) < t || (vk && !(e.x || {}).vid)){ u[P + 'tvBoards/' + k] = null; rm++; } });
