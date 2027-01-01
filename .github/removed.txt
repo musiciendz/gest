@@ -53,3 +53,5 @@ w:pConfirm
 w:parBD
 i:tvpNight
 i:tvxNight
+f:ckey # 1/1/2027: الرئيسية ولّات بقائمة ثابتة (PHORD)
+f:hcSave # 1/1/2027: نفس السبب

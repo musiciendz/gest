@@ -84,4 +84,32 @@ if (fs.existsSync('occ/sijil.js')) {
   try { new Function(m); } catch (e) { console.log('❌ occ/sijil.js: ' + e.message); bad++; }
   if (!n.length || n.some((x) => !x.endsWith(v))) { console.log('❌ رقم ملفّ سجلّ القبض في الصفحة غالط (لازم ' + v + ')'); bad++; } else console.log('✓ occ/sijil.js سليم (' + v + ')');
 }
+// 🏠 رئيسية الوليّ: كلّ كارت لازم عندو بلاصة في القائمة الثابتة (PHORD في index.html). كارت جديد بلا بلاصة = النشر يوقف.
+if (fs.existsSync('index.html')) {
+  const H = fs.readFileSync('index.html', 'utf8'), om = H.match(/var PHORD = \[([\s\S]*?)\];/), O = om ? (om[1].match(/'(\w+)'/g) || []).map((x) => x.slice(1, -1)) : [];
+  // موش كروت رئيسية: داخل صفحة أخرى، ولّا قطعة ثابتة من الهيكل
+  const NO = new Set(['payFinB', 'pPassBtn', 'parTeamRow', 'lv2InIds', 'tahNavB']), seen = new Map();
+  for (const f of ['index.html', ...(fs.existsSync('occ') ? fs.readdirSync('occ').filter((x) => x.endsWith('.js')).map((x) => 'occ/' + x) : [])]) {
+    const L = fs.readFileSync(f, 'utf8').split('\n').map((x) => x.slice(0, 4000));
+    L.forEach((l, i) => {
+      if (!/insertBefore\(|insertAdjacentHTML\('afterbegin'|inject\(/.test(l)) return;
+      const near = L.slice(Math.max(0, i - 40), i + 1), app = (near.join('\n').match(/(?:E|getElementById)\('(\w+App)'\)/g) || []).pop();
+      if (!app || !app.includes("'parentApp'")) return;
+      const add = (id) => { if (id && !seen.has(id)) seen.set(id, f + ':' + (i + 1)); };
+      for (const x of l.matchAll(/inject\((?:app|a|[^,()]*\?\s*app\s*:\s*null),\s*'(\w+)'/g)) add(x[1]);
+      if (/insertAdjacentHTML\('afterbegin'/.test(l)) { const x = L.slice(Math.max(0, i - 16), i + 1).join('\n').match(/html\s*=\s*'<div id="(\w+)"/g); if (x) add(x.pop().match(/id="(\w+)"/)[1]); }
+      for (const x of l.matchAll(/insertBefore\((\w+),\s*([^;]{1,60}?)\)/g)) {
+        if (!/^(grid|g|ref|top|a|head\.nextSibling|line\.nextSibling|app\.firstChild|[^,]*nextSibling)$/.test(x[2].trim())) continue;
+        const y = L.slice(Math.max(0, i - 30), i + 1).join('\n').match(new RegExp('\\b' + x[1] + "\\.id\\s*=\\s*'(\\w+)'", 'g')); if (y) add(y.pop().match(/'(\w+)'/)[1]);
+      }
+    });
+  }
+  const miss = [...seen].filter(([id]) => !O.includes(id) && !NO.has(id));
+  if (!O.length) { console.log('❌ القائمة الثابتة متاع رئيسية الوليّ (PHORD) ما عادش موجودة'); bad++; }
+  else if (new Set(O).size !== O.length) { console.log('❌ كارت مكرّر في القائمة الثابتة متاع رئيسية الوليّ'); bad++; }
+  else if (miss.length) { console.log('❌ كروت في رئيسية الوليّ بلا بلاصة في القائمة الثابتة: ' + miss.map(([a, b]) => a + ' (' + b + ')').join('، ') + ' ← زيدهم في PHORD'); bad++; }
+  else console.log('✓ رئيسية الوليّ: ' + O.length + ' كارت كلّ واحد ببلاصتو (تلقاو ' + [...seen.keys()].filter((x) => O.includes(x)).length + ' في الكود)');
+  if (/phTogB|phTodayAll'\)\s*===/.test(H)) { console.log('❌ «عرض الكلّ» رجع لرئيسية الوليّ: الكروت ما لازمهاش تتخبّى'); bad++; }
+  if (process.env.HOME_DBG) console.log('ما تلقاوش بالفحص:', O.filter((x) => !seen.has(x)).join(' '));
+}
 if (bad) { console.log('⛔ الـdeploy توقّف باش ما يفسدش الموقع'); process.exit(1); }
